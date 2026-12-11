@@ -9,7 +9,7 @@
   'use strict';
 
   global.WINDALLS_DEFAULT_DATA = {
-    version: '1.1.2',
+    version: '1.1.3',
     brand: {
       name: 'Windalls',
       tagline: 'A Fresh Way Forward.',

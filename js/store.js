@@ -71,8 +71,11 @@
       // while preserving any custom uploaded data:image URLs or user edits
       const isLegacyPath = (val, expectedOld) => typeof val === 'string' && !val.startsWith('data:') && val === expectedOld;
 
-      if (d.home && isLegacyPath(d.home.heroImage, 'assets/images/hero-bg.jpg')) {
+      if (d.home && (isLegacyPath(d.home.heroImage, 'assets/images/hero-bg.jpg') || (typeof d.home.heroImage === 'string' && !d.home.heroImage.startsWith('data:') && d.home.heroImage.includes('hero-bg.jpg')))) {
         d.home.heroImage = defaults.home.heroImage;
+      }
+      if (d.home && !d.home.serviceAreas && defaults.home.serviceAreas) {
+        d.home.serviceAreas = deepClone(defaults.home.serviceAreas);
       }
       if (d.brand) {
         if (!d.brand.facebookUrl) d.brand.facebookUrl = defaults.brand.facebookUrl;

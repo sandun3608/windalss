@@ -150,11 +150,14 @@
               </div>
 
               <div class="feature-list" data-stagger>
-                ${(h.whyPillars || []).map((p) => `
-                  <div class="feature-row">
+                ${(h.whyPillars || []).map((p, idx) => `
+                  <div class="feature-row ${idx === 0 ? 'is-expanded' : ''}">
                     <div class="feature-icon-circle">${icon(p.icon || 'shieldCheck', 22)}</div>
-                    <div>
-                      <div class="feature-row-title">${esc(p.num)} — ${esc(p.title)}</div>
+                    <div class="feature-row-content">
+                      <div class="feature-row-head">
+                        <div class="feature-row-title">${esc(p.num)} — ${esc(p.title)}</div>
+                        <span class="feature-row-toggle" aria-hidden="true"></span>
+                      </div>
                       <p class="feature-row-desc">${esc(p.description)}</p>
                     </div>
                   </div>
@@ -295,7 +298,7 @@
                 <span class="eyebrow" style="margin-bottom:0;">${esc(h.qualityEyebrow)}</span>
                 <h2 class="h3-display">${esc(h.qualityHeadline)}</h2>
                 <p>${esc(h.qualityP1)}</p>
-                <p>${esc(h.qualityP2)}</p>
+                <p class="quality-extra-copy">${esc(h.qualityP2)}</p>
                 <div style="margin-top:10px;">
                   ${buttonL('Quality & Compliance', '#/quality-compliance', 'is-primary')}
                 </div>
@@ -322,7 +325,7 @@
               </div>
             </div>
 
-            <div class="insights-grid" data-stagger>
+            <div class="insights-grid is-home-insights" data-stagger>
               ${insights.map((article) => `
                 <article class="insight-card">
                   <div>
@@ -500,6 +503,9 @@
           imgs.forEach((img, i) => img.classList.toggle('is-active', i === idx));
           if (badge) badge.textContent = tab.badge || '';
           if (panel) {
+            panel.classList.remove('is-tab-anim');
+            void panel.offsetWidth;
+            panel.classList.add('is-tab-anim');
             panel.innerHTML = `
               <p class="service-tab-desc">${esc(tab.description)}</p>
               <div class="service-pill-list">
@@ -510,6 +516,16 @@
         });
       });
     }
+
+    // Mobile Why Windalls interactive tap-to-expand accordion
+    document.querySelectorAll('.feature-row').forEach((row) => {
+      row.addEventListener('click', () => {
+        if (window.innerWidth > 768) return;
+        const wasOpen = row.classList.contains('is-expanded');
+        document.querySelectorAll('.feature-row.is-expanded').forEach((r) => r.classList.remove('is-expanded'));
+        if (!wasOpen) row.classList.add('is-expanded');
+      });
+    });
 
     initServiceAreasMap(data);
   }

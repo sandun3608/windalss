@@ -180,6 +180,7 @@
         return;
       }
 
+      const isMobile = window.innerWidth <= 768;
       const obs = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
@@ -187,7 +188,7 @@
             obs.unobserve(entry.target);
           }
         });
-      }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+      }, { threshold: isMobile ? 0.04 : 0.1, rootMargin: isMobile ? '0px 0px -10px 0px' : '0px 0px -40px 0px' });
 
       revealEls.forEach((el) => obs.observe(el));
       this.observers.push(obs);
