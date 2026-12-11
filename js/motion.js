@@ -1,0 +1,242 @@
+/* ==========================================================================
+   WINDALLS — Silky Smooth Scroll & Motion Engine (60fps rAF)
+   - Lenis-inspired damped smooth wheel scroll on desktop
+   - Scrubbed Sticky Orbital Convergence (.p-home-intro)
+   - Scroll-triggered reveal animations & numeric counters
+   - Adaptive frosted-glass floating header
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const Motion = {
+    rafId: null,
+    targetScroll: 0,
+    currentScroll: 0,
+    isSmoothEnabled: false,
+    isWheelActive: false,
+    observers: [],
+    scrollListeners: [],
+    prefersReduced: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+
+    initSmoothScroll() {
+      // Enable inertial smooth wheel scroll on non-touch desktop viewports
+      const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+      this.isSmoothEnabled = !this.prefersReduced && !isTouch && window.innerWidth > 1024;
+      this.currentScroll = window.scrollY || 0;
+      this.targetScroll = this.currentScroll;
+
+      window.addEventListener('resize', () => {
+        const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+        this.isSmoothEnabled = !this.prefersReduced && !touch && window.innerWidth > 1024;
+        if (window.innerWidth <= 768) {
+          this.resetOrbitalInlineStyles();
+        }
+      }, { passive: true });
+
+      window.addEventListener('wheel', (e) => {
+        if (!this.isSmoothEnabled) return;
+        // Let scrollable overlays/modals/admin sidebars scroll natively
+        const scrollable = e.target.closest('.mega-menu, .portal-sidebar, .cms-table-wrap, textarea, [data-native-scroll]');
+        if (scrollable) return;
+        if (document.body.classList.contains('is-admin-route')) return;
+
+        e.preventDefault();
+        if (!this.isWheelActive) {
+          this.currentScroll = window.scrollY;
+          this.targetScroll = window.scrollY;
+          this.isWheelActive = true;
+        }
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const delta = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
+        this.targetScroll = Math.max(0, Math.min(maxScroll, this.targetScroll + delta * 0.92));
+      }, { passive: false });
+
+      window.addEventListener('scroll', () => {
+        if (!this.isWheelActive) {
+          this.currentScroll = window.scrollY;
+          this.targetScroll = window.scrollY;
+        }
+        this.onScrollFrame(window.scrollY);
+      }, { passive: true });
+
+      // Animation loop
+      const tick = () => {
+        if (this.isSmoothEnabled && this.isWheelActive) {
+          const diff = this.targetScroll - this.currentScroll;
+          if (Math.abs(diff) > 0.35) {
+            this.currentScroll += diff * 0.1; // Silky Lenis-like damping
+            window.scrollTo(0, this.currentScroll);
+          } else {
+            this.currentScroll = this.targetScroll;
+            window.scrollTo(0, this.currentScroll);
+            this.isWheelActive = false;
+          }
+        }
+        this.updateOrbitalScrub();
+        this.rafId = requestAnimationFrame(tick);
+      };
+      if (this.rafId) cancelAnimationFrame(this.rafId);
+      this.rafId = requestAnimationFrame(tick);
+    },
+
+    scrollToTop() {
+      this.isWheelActive = false;
+      this.currentScroll = 0;
+      this.targetScroll = 0;
+      window.scrollTo(0, 0);
+    },
+
+    onScrollFrame(y) {
+      const header = document.getElementById('site-header');
+      if (header) {
+        if (y > 60) header.classList.add('is-scrolled');
+        else header.classList.remove('is-scrolled');
+      }
+    },
+
+    resetOrbitalInlineStyles() {
+      const intro = document.querySelector('.p-home-intro');
+      if (!intro) return;
+      const titleWrap = intro.querySelector('.home-intro-title-wrap');
+      if (titleWrap) {
+        titleWrap.style.transform = '';
+        titleWrap.style.opacity = '';
+      }
+      intro.querySelectorAll('.orbit-card').forEach((card) => {
+        card.style.transform = '';
+        card.style.opacity = '';
+      });
+      const heroCard = intro.querySelector('.orbit-card-hero');
+      if (heroCard) {
+        heroCard.style.transform = '';
+        heroCard.style.opacity = '';
+      }
+    },
+
+    /* Signature Synex Sticky Orbital Convergence Scrub */
+    updateOrbitalScrub() {
+      const intro = document.querySelector('.p-home-intro');
+      if (!intro || window.innerWidth <= 768 || this.prefersReduced) return;
+
+      const rect = intro.getBoundingClientRect();
+      const totalTravel = intro.offsetHeight - window.innerHeight;
+      if (totalTravel <= 0) return;
+
+      const rawProgress = -rect.top / totalTravel;
+      const p = Math.max(0, Math.min(1, rawProgress));
+
+      const titleWrap = intro.querySelector('.home-intro-title-wrap');
+      const cards = intro.querySelectorAll('.orbit-card');
+      const heroCard = intro.querySelector('.orbit-card-hero');
+
+      if (titleWrap) {
+        const titleScale = 1 - p * 0.48;
+        const titleOpacity = Math.max(0, 1 - p * 1.55);
+        titleWrap.style.transform = `translate3d(0, ${-p * 30}px, 0) scale(${titleScale.toFixed(4)})`;
+        titleWrap.style.opacity = titleOpacity.toFixed(3);
+      }
+
+      // Converge outer 5 cards smoothly toward viewport center & fade behind hero card
+      const targets = [
+        { x: 0, y: 180 },    // l1 top center
+        { x: 340, y: 80 },   // l2 mid left
+        { x: -340, y: 80 },  // l3 mid right
+        { x: 320, y: -110 }, // l4 bottom left
+        { x: -320, y: -110 } // l5 bottom right
+      ];
+
+      cards.forEach((card, i) => {
+        const t = targets[i] || { x: 0, y: 0 };
+        const easeP = 1 - Math.pow(1 - Math.min(1, p * 1.25), 3);
+        const scale = 1 - easeP * 0.34;
+        const opacity = Math.max(0, 1 - Math.max(0, p - 0.52) * 2.6);
+        const baseX = i === 0 ? '-50%' : '0px';
+        card.style.transform = `translate3d(calc(${baseX} + ${(t.x * easeP).toFixed(1)}px), ${(t.y * easeP).toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+        card.style.opacity = opacity.toFixed(3);
+      });
+
+      // Expand central showcase card smoothly from p = 0.25 -> 0.88
+      if (heroCard) {
+        const hp = Math.max(0, Math.min(1, (p - 0.22) / 0.64));
+        const eased = 1 - Math.pow(1 - hp, 3);
+        const scale = 0.32 + eased * 0.68;
+        const opacity = Math.min(1, hp * 1.65);
+        heroCard.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
+        heroCard.style.opacity = opacity.toFixed(3);
+        if (hp > 0.6) heroCard.classList.add('is-interactive');
+        else heroCard.classList.remove('is-interactive');
+      }
+    },
+
+    /* Bind IntersectionObservers for all [data-reveal], [data-stagger], and [data-count] */
+    refreshAnimations() {
+      this.observers.forEach((obs) => obs.disconnect());
+      this.observers = [];
+
+      const revealEls = document.querySelectorAll('[data-reveal], [data-stagger]');
+      if (this.prefersReduced || !('IntersectionObserver' in window)) {
+        revealEls.forEach((el) => el.classList.add('is-revealed'));
+        return;
+      }
+
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+      revealEls.forEach((el) => obs.observe(el));
+      this.observers.push(obs);
+
+      // Animated counters
+      const countEls = document.querySelectorAll('[data-count]');
+      const countObs = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            this.animateCounter(entry.target);
+            countObs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.25 });
+
+      countEls.forEach((el) => countObs.observe(el));
+      this.observers.push(countObs);
+
+      // Run initial scrub frame
+      this.updateOrbitalScrub();
+      this.onScrollFrame(window.scrollY || 0);
+    },
+
+    animateCounter(el) {
+      const raw = el.getAttribute('data-count') || '';
+      const match = raw.match(/^([^0-9]*)([0-9]+(?:\.[0-9]+)?)(.*)$/);
+      if (!match) {
+        el.textContent = raw;
+        return;
+      }
+      const prefix = match[1];
+      const target = parseFloat(match[2]);
+      const suffix = match[3];
+      const isInt = Number.isInteger(target);
+      const start = target > 1900 ? target - 18 : 0;
+      const duration = 1100;
+      const startTime = performance.now();
+
+      const step = (now) => {
+        const progress = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = start + (target - start) * eased;
+        el.textContent = prefix + (isInt ? Math.round(current) : current.toFixed(1)) + suffix;
+        if (progress < 1) requestAnimationFrame(step);
+        else el.textContent = raw;
+      };
+      requestAnimationFrame(step);
+    }
+  };
+
+  global.WindallsMotion = Motion;
+})(window);

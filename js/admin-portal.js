@@ -1,0 +1,1376 @@
+/* ==========================================================================
+   WINDALLS — Executive Admin CMS Studio + Client & Employee Portals
+   - Manage EVERY Logo & EVERY Image on EVERY Section of EVERY Page
+   - Smart HTML5 Canvas compression on upload so large images save seamlessly
+   - Quick-Pick Built-In Gallery + Direct File Upload + URL Support
+   - Full CRUD for Services, Industries, Insights, Sites Worked At, Users & Inbox
+   - 100% Responsive across Desktop, Tablet & Mobile
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const esc = (s) => global.WindallsPagesCore.esc(s);
+  const icon = (name, size) => global.WindallsIcons.get(name, size);
+
+  let activeAdminTab = 'dashboard';
+
+  const BUILTIN_IMAGES = [
+    { label: 'Hero Exterior Property (New Hero)', val: 'assets/images/hero-house-bg.jpg' },
+    { label: 'Commercial Cleaning (Window Specialist)', val: 'assets/images/hero-bg.jpg' },
+    { label: 'Melbourne CBD Skyline & Yarra River', val: 'assets/images/melbourne-sydney.jpg' },
+    { label: 'Melbourne Corporate Office', val: 'assets/images/service-commercial.jpg' },
+    { label: 'Sydney Harbour Glass Atrium', val: 'assets/images/service-specialist.jpg' },
+    { label: 'Commercial Strata Lobby', val: 'assets/images/service-facilities.jpg' },
+    { label: 'Pristine Medical & Dental Clinic', val: 'assets/images/sector-healthcare.jpg' },
+    { label: 'Childcare & Early Learning Room', val: 'assets/images/sector-childcare.jpg' },
+    { label: 'Sunlit School & University Classroom', val: 'assets/images/sector-school.jpg' },
+    { label: 'Modern Shopping Centre & Retail Atrium', val: 'assets/images/sector-retail.jpg' },
+    { label: 'Automotive Dealership Showroom', val: 'assets/images/sector-automotive.jpg' },
+    { label: 'Industrial Logistics Warehouse', val: 'assets/images/sector-warehouse.jpg' },
+    { label: 'Hospitality & Café Interior', val: 'assets/images/sector-hospitality.jpg' },
+    { label: 'Modern Commercial Fitness Gym', val: 'assets/images/sector-gym.jpg' },
+    { label: 'Commercial Construction & Fit-Out Site', val: 'assets/images/sector-construction.jpg' },
+    { label: 'Luxury Harbour Hotel Lounge', val: 'assets/images/hero-harbour-bg.jpg' },
+    { label: 'Calm Sunlit Residential Strata Lounge', val: 'assets/images/hero-calm-bg.jpg' },
+    { label: 'Twilight Corporate Floor Scrubber', val: 'assets/images/hero-twilight-bg.jpg' },
+    { label: 'Electric Blue CTA Glass Banner', val: 'assets/images/cta-banner-bg.jpg' },
+    { label: 'Abstract Windalls Blue Glass Waves', val: 'assets/images/hero-abstract-bg.jpg' }
+  ];
+
+  const BUILTIN_LOGOS = [
+    { label: 'Blue Circle + White Bars (Recommended)', val: 'assets/logos/windalls-mark-blue-white.svg' },
+    { label: 'Full-Colour Blue Circle Mark', val: 'assets/logos/windalls-mark-fullcolour.svg' },
+    { label: 'Pure White Circle Mark', val: 'assets/logos/windalls-mark-white.svg' },
+    { label: 'Pure Black Circle Mark', val: 'assets/logos/windalls-mark-black.svg' },
+    { label: 'White Wordmark', val: 'assets/logos/windalls-wordmark-white.svg' },
+    { label: 'Full-Colour Blue Wordmark', val: 'assets/logos/windalls-wordmark-fullcolour.svg' },
+    { label: 'Full-Colour Wordmark + Tagline', val: 'assets/logos/windalls-primary-tagline-fullcolour.svg' },
+    { label: 'White Wordmark + Tagline', val: 'assets/logos/windalls-primary-tagline-white.svg' }
+  ];
+
+  function setByPath(obj, path, value) {
+    const parts = path.split('.');
+    let cur = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const k = /^\d+$/.test(parts[i]) ? Number(parts[i]) : parts[i];
+      if (!cur[k]) cur[k] = {};
+      cur = cur[k];
+    }
+    const last = /^\d+$/.test(parts[parts.length - 1]) ? Number(parts[parts.length - 1]) : parts[parts.length - 1];
+    cur[last] = value;
+  }
+
+  /* Inline Image/Logo Field for Section Editors */
+  function imageFieldHtml(label, path, currentVal, opts) {
+    const o = opts || {};
+    const isLogo = !!o.isLogo;
+    const isDark = !!o.isDark;
+    const presetList = isLogo ? BUILTIN_LOGOS : BUILTIN_IMAGES;
+    const previewCls = isDark ? 'cms-img-preview is-dark' : isLogo ? 'cms-img-preview is-contain' : 'cms-img-preview';
+
+    return `
+      <div class="form-group is-full">
+        <label class="form-label">${esc(label)}</label>
+        <div class="cms-img-row">
+          <img class="${previewCls}" src="${esc(currentVal || 'assets/images/hero-bg.jpg')}" alt="Preview" data-preview-for="${esc(path)}" />
+          <div class="cms-img-controls">
+            <input type="text" class="form-input" data-cms-path="${esc(path)}" value="${esc(currentVal || '')}" placeholder="Image path, URL, or upload a file..." />
+            <div class="cms-img-actions">
+              <label class="btn-sm is-blue" style="cursor:pointer;">
+                ${icon('upload', 14)} <span>Upload ${isLogo ? 'Logo' : 'Image'}</span>
+                <input type="file" accept="image/*" style="display:none;" data-cms-upload="${esc(path)}" data-is-logo="${isLogo ? '1' : '0'}" />
+              </label>
+              <select class="form-select" style="width:auto;min-width:190px;padding:7px 12px;font-size:0.8rem;" data-cms-preset="${esc(path)}">
+                <option value="">Quick-pick built-in ${isLogo ? 'logo' : 'photo'}...</option>
+                ${presetList.map((p) => `<option value="${esc(p.val)}" ${currentVal === p.val ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  /* Visual Media Card for the Central Logos & All Images Hub */
+  function mediaHubCard(title, where, path, currentVal, opts) {
+    const o = opts || {};
+    const isLogo = !!o.isLogo;
+    const isDark = !!o.isDark;
+    const presetList = isLogo ? BUILTIN_LOGOS : BUILTIN_IMAGES;
+    const boxCls = isDark
+      ? 'cms-media-preview-box is-dark-preview'
+      : isLogo
+        ? 'cms-media-preview-box is-logo-preview'
+        : 'cms-media-preview-box';
+
+    return `
+      <div class="cms-media-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+          <strong style="font-size:0.94rem;color:var(--w-navy);">${esc(title)}</strong>
+          <span class="cms-media-where">${esc(where)}</span>
+        </div>
+        <div class="${boxCls}">
+          <img src="${esc(currentVal || 'assets/images/hero-bg.jpg')}" alt="${esc(title)}" data-preview-for="${esc(path)}" />
+        </div>
+        <input type="text" class="form-input" style="padding:9px 12px;font-size:0.82rem;" data-cms-path="${esc(path)}" value="${esc(currentVal || '')}" placeholder="Image path or URL" />
+        <div class="cms-img-actions">
+          <label class="btn-sm is-blue" style="cursor:pointer;flex:1;">
+            ${icon('upload', 14)} <span>Upload New</span>
+            <input type="file" accept="image/*" style="display:none;" data-cms-upload="${esc(path)}" data-is-logo="${isLogo ? '1' : '0'}" />
+          </label>
+          <select class="form-select" style="flex:1;min-width:140px;padding:8px 10px;font-size:0.78rem;" data-cms-preset="${esc(path)}">
+            <option value="">Built-in gallery...</option>
+            ${presetList.map((p) => `<option value="${esc(p.val)}" ${currentVal === p.val ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    `;
+  }
+
+  function floatingSaveBar(label) {
+    return `
+      <div class="cms-floating-save">
+        <div style="font-size:0.86rem;color:rgba(255,255,255,0.85);">
+          <strong style="color:#fff;">${esc(label)}</strong> · Changes publish live immediately after saving.
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="#/" class="btn-sm is-white">${icon('eye', 14)} <span>Preview Website</span></a>
+          <button type="button" class="btn-sm is-blue" data-save-cms>${icon('check', 14)} <span>Save &amp; Publish Changes</span></button>
+        </div>
+      </div>
+    `;
+  }
+
+  /* ========================================================================
+     ADMIN PANEL SHELL RENDERER
+     ======================================================================== */
+  function renderAdmin(data, session) {
+    const b = data.brand || {};
+    const proposalsCount = (data.proposals || []).length;
+    const enquiriesCount = (data.enquiries || []).length;
+    const appsCount = (data.applications || []).length;
+    const pendingUsers = (data.users || []).filter((u) => u.status === 'pending').length;
+
+    const navGroups = [
+      {
+        heading: 'Studio Overview',
+        items: [
+          { id: 'dashboard', label: 'Dashboard & Sync', ic: 'grid' },
+          { id: 'logos-media', label: 'Logos & All Images', ic: 'sparkles' },
+          { id: 'brand', label: 'Brand & Contact Info', ic: 'settings' }
+        ]
+      },
+      {
+        heading: 'Page & Section Editors',
+        items: [
+          { id: 'home', label: '01 · Home Page', ic: 'home' },
+          { id: 'about', label: '02 · About Windalls', ic: 'building' },
+          { id: 'services', label: '03 · Our Services', ic: 'layers' },
+          { id: 'industries', label: '04 · Industries (14)', ic: 'globe' },
+          { id: 'approach-quality', label: '05–06 · Approach & Quality', ic: 'shieldCheck' },
+          { id: 'insights', label: '07 · Insights Blog', ic: 'fileText', count: (data.insights || []).length },
+          { id: 'careers', label: '08 · Careers & Sites', ic: 'user' }
+        ]
+      },
+      {
+        heading: 'Leads & Accounts',
+        items: [
+          { id: 'inbox', label: 'Proposals & Enquiries', ic: 'inbox', count: proposalsCount + enquiriesCount + appsCount },
+          { id: 'users', label: 'Portal Accounts', ic: 'lock', count: pendingUsers || null }
+        ]
+      }
+    ];
+
+    const tabTitles = {
+      'dashboard': 'Studio Overview',
+      'logos-media': 'Logos & All Website Images',
+      'brand': 'Brand Identity & Contact Details',
+      'home': '01 · Home Page Sections & Visuals',
+      'about': '02 · About Windalls Page',
+      'services': '03 · Services & Category Visuals',
+      'industries': '04 · All 14 Industries & Card Photos',
+      'approach-quality': '05–06 · Approach & Quality Standards',
+      'insights': '07 · Insights & Newsroom CMS',
+      'careers': '08 · Careers & Sites Worked At Logos',
+      'inbox': 'Proposals, Enquiries & Applications',
+      'users': 'Portal Accounts & Approvals'
+    };
+
+    return `
+      <div class="portal-shell">
+        <div class="portal-backdrop" id="portal-backdrop"></div>
+        <aside class="portal-sidebar" id="portal-sidebar">
+          <div class="portal-sidebar-header">
+            <a href="#/" style="display:flex;align-items:center;gap:9px;">
+              <img src="${esc(b.logoMark || 'assets/logos/windalls-mark-blue-white.svg')}" alt="" style="width:26px;height:26px;object-fit:contain;" />
+              <img src="${esc(b.logoWordmarkWhite || 'assets/logos/windalls-wordmark-white.svg')}" alt="Windalls" style="height:18px;width:auto;object-fit:contain;" />
+            </a>
+            <span class="portal-role-tag">CMS Admin</span>
+          </div>
+
+          <nav class="portal-nav">
+            ${navGroups.map((g) => `
+              <div class="portal-nav-section">${g.heading}</div>
+              ${g.items.map((item) => `
+                <button type="button" class="portal-nav-btn ${activeAdminTab === item.id ? 'is-active' : ''}" data-admin-tab="${item.id}">
+                  <span class="portal-nav-btn-left">${icon(item.ic, 16)}<span>${item.label}</span></span>
+                  ${item.count ? `<span class="portal-nav-count">${item.count}</span>` : ''}
+                </button>
+              `).join('')}
+            `).join('')}
+          </nav>
+
+          <div class="portal-sidebar-footer">
+            <a href="#/" class="portal-nav-btn">
+              <span class="portal-nav-btn-left">${icon('eye', 16)}<span>View Live Website</span></span>
+            </a>
+            <button type="button" class="portal-nav-btn" id="portal-logout-btn">
+              <span class="portal-nav-btn-left">${icon('logout', 16)}<span>Sign Out (${esc(session.name.split(' ')[0])})</span></span>
+            </button>
+          </div>
+        </aside>
+
+        <div class="portal-main">
+          <header class="portal-topbar">
+            <div class="portal-topbar-left">
+              <button type="button" class="portal-mobile-toggle" id="portal-mobile-toggle" aria-label="Toggle Menu">${icon('menu', 20)}</button>
+              <div>
+                <div style="font-weight:700;font-size:1.02rem;color:var(--w-navy);">${esc(tabTitles[activeAdminTab] || 'Windalls CMS')}</div>
+                <div style="font-size:0.76rem;color:var(--w-g500);">${global.WindallsStore.serverSyncAvailable ? 'Live GoDaddy Server Sync Active' : 'Instant Live Preview · Upload Logos & Images Anytime'}</div>
+              </div>
+            </div>
+            <div class="portal-topbar-actions">
+              <button type="button" class="btn-sm is-ghost" id="cms-export-btn">${icon('download', 15)} <span>Export Backup</span></button>
+              <a href="#/" class="btn-sm is-blue">${icon('eye', 15)} <span>Live Site</span></a>
+            </div>
+          </header>
+
+          <main class="portal-content" id="admin-tab-content">
+            ${renderAdminTabBody(activeAdminTab, data)}
+          </main>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAdminTabBody(tab, data) {
+    const b = data.brand || {};
+    const h = data.home || {};
+    const pi = data.pageImages || {};
+
+    if (tab === 'dashboard') {
+      return `
+        <div class="admin-hero-banner">
+          <div>
+            <span class="label-caps" style="color:#8FC4FF;margin-bottom:6px;">Windalls Website Studio</span>
+            <h1>Manage Every Logo, Image &amp; Section Visually.</h1>
+            <p>Update your navbar &amp; footer logos, upload photos for any page or industry card, publish Insights articles, and review live client proposals from one responsive workspace.</p>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn-sm is-white" data-admin-tab="logos-media">${icon('sparkles', 15)} <span>Manage Logos &amp; Images</span></button>
+            <button type="button" class="btn-sm is-blue" style="border:1px solid rgba(255,255,255,0.28);" data-admin-tab="home">${icon('edit', 15)} <span>Edit Home Page</span></button>
+          </div>
+        </div>
+
+        <div class="admin-stats-grid">
+          <div class="admin-stat-card">
+            <span class="label-caps">Proposal Requests</span>
+            <div class="admin-stat-val">${(data.proposals || []).length}</div>
+          </div>
+          <div class="admin-stat-card">
+            <span class="label-caps">Contact Enquiries</span>
+            <div class="admin-stat-val">${(data.enquiries || []).length}</div>
+          </div>
+          <div class="admin-stat-card">
+            <span class="label-caps">Published Insights</span>
+            <div class="admin-stat-val">${(data.insights || []).filter((a) => a.published !== false).length}</div>
+          </div>
+          <div class="admin-stat-card">
+            <span class="label-caps">Sites Worked At</span>
+            <div class="admin-stat-val">${(data.sitesWorkedAt || []).length}</div>
+          </div>
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <span class="cms-section-badge">Quick Access</span>
+              <h2 class="h5-body">Jump to Any Section Editor</h2>
+            </div>
+          </div>
+          <div class="bento-3" style="gap:14px;">
+            ${[
+              ['logos-media', 'Logos & All Page Images', 'Swap Navbar/Footer logos, Hero backgrounds, and every page banner in one place'],
+              ['home', '01 · Home Page', 'Edit Hero, 5 Orbital Scroll Cards, Why Windalls, Metrics, Service Tabs & CTA'],
+              ['about', '02 · About Windalls', 'Edit Story, Mission, Vision, 6 Values & About section photos'],
+              ['services', '03 · Our Services', 'Manage all 3 service categories, category cover photos & 24 services'],
+              ['industries', '04 · Industries (14)', 'Edit all 14 industry cards, service areas & cover images'],
+              ['careers', '08 · Sites & Careers', 'Upload/edit Sites We Have Worked At logos & open career roles']
+            ].map(([id, title, desc]) => `
+              <button type="button" class="bento-card" style="text-align:left;padding:20px;" data-admin-tab="${id}">
+                <div style="font-weight:700;color:var(--w-navy);">${title}</div>
+                <div style="font-size:0.84rem;color:var(--w-g500);line-height:1.45;">${desc}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <h2 class="h5-body">Backup, Publish &amp; Restore</h2>
+              <p class="body-r" style="font-size:0.84rem;">Export all edits &amp; uploaded images to JSON, import a previous backup, or reset back to original Windalls defaults.</p>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn-sm is-blue" id="cms-export-btn-2">${icon('download', 15)} Download site-data.json</button>
+            <label class="btn-sm is-ghost" style="cursor:pointer;">
+              ${icon('upload', 15)} Import site-data.json
+              <input type="file" accept="application/json" id="cms-import-input" style="display:none;" />
+            </label>
+            <button type="button" class="btn-sm is-danger" id="cms-reset-btn">Reset All Content to Defaults</button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* CENTRAL VISUAL LOGOS & ALL WEBSITE IMAGES HUB */
+    if (tab === 'logos-media') {
+      return `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <span class="cms-section-badge">Brand Identity</span>
+              <h2 class="h5-body">All Website Logos (Navbar, Footer, Login &amp; Watermarks)</h2>
+              <p class="body-r" style="font-size:0.85rem;">Upload SVG or PNG logos directly — every location across the website updates automatically.</p>
+            </div>
+            <button type="button" class="btn-sm is-blue" data-save-cms>Save Logos</button>
+          </div>
+          <div class="cms-media-grid">
+            ${mediaHubCard('Circular Logo Icon', 'Navbar · Footer · Admin Sidebar', 'brand.logoMark', b.logoMark || 'assets/logos/windalls-mark-blue-white.svg', { isLogo: true, isDark: true })}
+            ${mediaHubCard('Navbar White Wordmark', 'Top Floating Glass Navbar & Sidebar', 'brand.logoWordmarkWhite', b.logoWordmarkWhite || 'assets/logos/windalls-wordmark-white.svg', { isLogo: true, isDark: true })}
+            ${mediaHubCard('Footer Primary Logo + Tagline', 'White Footer Brand Column', 'brand.logoPrimaryColor', b.logoPrimaryColor || 'assets/logos/windalls-primary-tagline-fullcolour.svg', { isLogo: true })}
+            ${mediaHubCard('Portal White Logo + Tagline', 'Login / Register / Forgot Screens', 'brand.logoPrimaryWhite', b.logoPrimaryWhite || 'assets/logos/windalls-primary-tagline-white.svg', { isLogo: true, isDark: true })}
+            ${mediaHubCard('Subtle Watermark Emblem', 'Metric Cards & Footer Corner', 'brand.logoWatermark', b.logoWatermark || 'assets/logos/windalls-mark-black.svg', { isLogo: true })}
+            ${mediaHubCard('Mega Menu Featured Card Image', 'Top Menu Drawer · Left Card', 'brand.megaMenuImage', b.megaMenuImage || 'assets/images/cta-banner-bg.jpg')}
+          </div>
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <span class="cms-section-badge">Home Page Visuals</span>
+              <h2 class="h5-body">Home Page Hero, Orbital Scroll, Services &amp; CTA Images</h2>
+            </div>
+            <button type="button" class="btn-sm is-blue" data-save-cms>Save Images</button>
+          </div>
+          <div class="cms-media-grid">
+            ${mediaHubCard('Home Hero Main Background', 'Home · Section 01 Hero', 'home.heroImage', h.heroImage)}
+            ${mediaHubCard('Hero Frosted Glass Card Thumb', 'Home · Hero CTA Card', 'home.heroCardThumb', h.heroCardThumb)}
+            ${mediaHubCard('Orbital Expanded Center Image', 'Home · Section 02 Scroll Showcase', 'home.orbitCenterImage', h.orbitCenterImage)}
+            ${mediaHubCard('Quality & Responsibility Photo', 'Home · Section 07 Split Banner', 'home.qualityImage', h.qualityImage)}
+            ${mediaHubCard('Footer Blue CTA Banner', 'All Pages · Top Blue Footer CTA', 'home.ctaImage', h.ctaImage)}
+            ${(h.orbitCards || []).map((c, i) => mediaHubCard(`Orbital Floating Card 0${i + 1} (${c.tag})`, 'Home · Section 02 Orbit', `home.orbitCards.${i}.image`, c.image)).join('')}
+          </div>
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <span class="cms-section-badge">Inner Pages</span>
+              <h2 class="h5-body">All Inner Page Heroes &amp; Feature Photos (Pages 02–10 + Login)</h2>
+            </div>
+            <button type="button" class="btn-sm is-blue" data-save-cms>Save Page Images</button>
+          </div>
+          <div class="cms-media-grid">
+            ${mediaHubCard('About Page Hero Banner', '02 · About Windalls', 'pageImages.aboutHero', pi.aboutHero || 'assets/images/hero-harbour-bg.jpg')}
+            ${mediaHubCard('About "Who We Are" Photo', '02 · About Windalls', 'pageImages.aboutIntro', pi.aboutIntro || 'assets/images/service-commercial.jpg')}
+            ${mediaHubCard('About "Our Commitment" Photo', '02 · About Windalls', 'pageImages.aboutCommitment', pi.aboutCommitment || 'assets/images/service-facilities.jpg')}
+            ${mediaHubCard('Services Page Hero Banner', '03 · Our Services', 'pageImages.servicesHero', pi.servicesHero || 'assets/images/service-commercial.jpg')}
+            ${mediaHubCard('Industries Page Hero Banner', '04 · Industries We Serve', 'pageImages.industriesHero', pi.industriesHero || 'assets/images/service-facilities.jpg')}
+            ${mediaHubCard('Our Approach Hero Banner', '05 · Our Approach', 'pageImages.approachHero', pi.approachHero || 'assets/images/service-specialist.jpg')}
+            ${mediaHubCard('Quality & Compliance Hero', '06 · Quality & Compliance', 'pageImages.qualityHero', pi.qualityHero || 'assets/images/service-specialist.jpg')}
+            ${mediaHubCard('Responsible Cleaning Photo', '06 · Quality & Compliance', 'pageImages.qualityResponsible', pi.qualityResponsible || 'assets/images/sector-healthcare.jpg')}
+            ${mediaHubCard('Insights Page Hero Banner', '07 · Insights', 'pageImages.insightsHero', pi.insightsHero || 'assets/images/hero-calm-bg.jpg')}
+            ${mediaHubCard('Careers Page Hero Banner', '08 · Careers & Partnerships', 'pageImages.careersHero', pi.careersHero || 'assets/images/service-commercial.jpg')}
+            ${mediaHubCard('Request Proposal Hero Banner', '09 · Request a Proposal', 'pageImages.proposalHero', pi.proposalHero || 'assets/images/cta-banner-bg.jpg')}
+            ${mediaHubCard('Contact Page Hero Banner', '10 · Contact Windalls', 'pageImages.contactHero', pi.contactHero || 'assets/images/hero-harbour-bg.jpg')}
+            ${mediaHubCard('Login / Register Left Visual', 'Portal Auth Screens', 'pageImages.authHero', pi.authHero || 'assets/images/hero-bg.jpg')}
+          </div>
+        </div>
+
+        ${floatingSaveBar('Logos & All Website Images')}
+      `;
+    }
+
+    if (tab === 'brand') {
+      return `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <span class="cms-section-badge">Company Details</span>
+              <h2 class="h5-body">Brand Identity, Contact &amp; Footer Locations</h2>
+            </div>
+            <button type="button" class="btn-sm is-blue" data-save-cms>Save Changes</button>
+          </div>
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label">Company Name</label><input class="form-input" data-cms-path="brand.name" value="${esc(b.name)}" /></div>
+            <div class="form-group"><label class="form-label">Tagline</label><input class="form-input" data-cms-path="brand.tagline" value="${esc(b.tagline)}" /></div>
+            <div class="form-group"><label class="form-label">Business Email</label><input class="form-input" data-cms-path="brand.email" value="${esc(b.email)}" /></div>
+            <div class="form-group"><label class="form-label">Phone Number</label><input class="form-input" data-cms-path="brand.phone" value="${esc(b.phone)}" /></div>
+            <div class="form-group"><label class="form-label">Melbourne Headquarters</label><input class="form-input" data-cms-path="brand.melbourneHQ" value="${esc(b.melbourneHQ)}" /></div>
+            <div class="form-group"><label class="form-label">Sydney Service Coverage</label><input class="form-input" data-cms-path="brand.sydneyOffice" value="${esc(b.sydneyOffice)}" /></div>
+            <div class="form-group is-full"><label class="form-label">Melbourne Description</label><textarea class="form-textarea" style="min-height:76px;" data-cms-path="brand.melbourneDetail">${esc(b.melbourneDetail)}</textarea></div>
+            <div class="form-group is-full"><label class="form-label">Sydney Description</label><textarea class="form-textarea" style="min-height:76px;" data-cms-path="brand.sydneyDetail">${esc(b.sydneyDetail)}</textarea></div>
+            <div class="form-group"><label class="form-label">LinkedIn URL</label><input class="form-input" data-cms-path="brand.linkedinUrl" value="${esc(b.linkedinUrl)}" /></div>
+            <div class="form-group"><label class="form-label">Instagram URL</label><input class="form-input" data-cms-path="brand.instagramUrl" value="${esc(b.instagramUrl)}" /></div>
+            <div class="form-group"><label class="form-label">Facebook URL</label><input class="form-input" data-cms-path="brand.facebookUrl" value="${esc(b.facebookUrl || 'https://www.facebook.com')}" /></div>
+            <div class="form-group"><label class="form-label">Footer Copyright Line</label><input class="form-input" data-cms-path="brand.copyright" value="${esc(b.copyright)}" /></div>
+          </div>
+        </div>
+        ${floatingSaveBar('Brand & Contact Info')}
+      `;
+    }
+
+    if (tab === 'home') {
+      return `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div><span class="cms-section-badge">Section 01</span><h2 class="h5-body">Home Hero Banner</h2></div>
+            <button type="button" class="btn-sm is-blue" data-save-cms>Save Home Page</button>
+          </div>
+          <div class="form-grid">
+            <div class="form-group is-full"><label class="form-label">Top Badge Text</label><input class="form-input" data-cms-path="home.heroBadge" value="${esc(h.heroBadge)}" /></div>
+            <div class="form-group"><label class="form-label">Hero Main Title</label><input class="form-input" data-cms-path="home.heroTitle" value="${esc(h.heroTitle)}" /></div>
+            <div class="form-group"><label class="form-label">Hero Sub-Headline</label><input class="form-input" data-cms-path="home.heroSubTitle" value="${esc(h.heroSubTitle)}" /></div>
+            <div class="form-group is-full"><label class="form-label">Hero Description</label><textarea class="form-textarea" style="min-height:80px;" data-cms-path="home.heroDescription">${esc(h.heroDescription)}</textarea></div>
+            <div class="form-group"><label class="form-label">Primary Glass Card CTA</label><input class="form-input" data-cms-path="home.heroPrimaryCta" value="${esc(h.heroPrimaryCta)}" /></div>
+            <div class="form-group"><label class="form-label">Secondary Button CTA</label><input class="form-input" data-cms-path="home.heroSecondaryCta" value="${esc(h.heroSecondaryCta)}" /></div>
+            ${imageFieldHtml('Hero Background Image', 'home.heroImage', h.heroImage)}
+            ${imageFieldHtml('Hero Glass Card Thumbnail', 'home.heroCardThumb', h.heroCardThumb)}
+          </div>
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div><span class="cms-section-badge">Section 02</span><h2 class="h5-body">Smooth Scroll Orbital Showcase (5 Floating Cards + Center Frame)</h2></div>
+            <button type="button" class="btn-sm is-blue" data-save-cms>Save Changes</button>
+          </div>
+          <div class="form-grid" style="margin-bottom:18px;">
+            <div class="form-group"><label class="form-label">Giant Blue Headline (Use Enter for lines)</label><textarea class="form-textarea" style="min-height:92px;" data-cms-path="home.orbitHeadline">${esc(h.orbitHeadline)}</textarea></div>
+            <div class="form-group"><label class="form-label">Expanded Center Card Title</label><input class="form-input" data-cms-path="home.orbitCenterTitle" value="${esc(h.orbitCenterTitle)}" /></div>
+            <div class="form-group is-full"><label class="form-label">Expanded Center Card Copy</label><textarea class="form-textarea" style="min-height:76px;" data-cms-path="home.orbitCenterText">${esc(h.orbitCenterText)}</textarea></div>
+            ${imageFieldHtml('Expanded Center Showcase Image', 'home.orbitCenterImage', h.orbitCenterImage)}
+          </div>
+          ${(h.orbitCards || []).map((card, i) => `
+            <div class="cms-item-card">
+              <div class="form-grid">
+                <div class="form-group is-full"><label class="form-label">Orbital Card 0${i + 1} Label Tag</label><input class="form-input" data-cms-path="home.orbitCards.${i}.tag" value="${esc(card.tag)}" /></div>
+                ${imageFieldHtml(`Orbital Card 0${i + 1} Photo`, `home.orbitCards.${i}.image`, card.image)}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div><span class="cms-section-badge">Section 03</span><h2 class="h5-body">About, Why Windalls &amp; 3 Metric Cards</h2></div>
+            <button type="button" class="btn-sm is-blue" data-save-cms>Save Changes</button>
+          </div>
+          <div class="form-grid" style="margin-bottom:20px;">
+            <div class="form-group"><label class="form-label">About Headline</label><input class="form-input" data-cms-path="home.aboutHeadline" value="${esc(h.aboutHeadline)}" /></div>
+            <div class="form-group"><label class="form-label">Button Label</label><input class="form-input" data-cms-path="home.aboutButtonText" value="${esc(h.aboutButtonText)}" /></div>
+            <div class="form-group is-full"><label class="form-label">About Intro Copy</label><textarea class="form-textarea" style="min-height:80px;" data-cms-path="home.aboutDescription">${esc(h.aboutDescription)}</textarea></div>
+          </div>
+          <div class="bento-3" style="gap:12px;margin-bottom:20px;">
+            ${(h.metrics || []).map((m, i) => `
+              <div class="cms-item-card" style="margin:0;">
+                <div class="form-group" style="margin-bottom:8px;"><label class="form-label">Metric ${i + 1} Label</label><input class="form-input" data-cms-path="home.metrics.${i}.label" value="${esc(m.label)}" /></div>
+                <div class="form-group" style="margin-bottom:8px;"><label class="form-label">Value</label><input class="form-input" data-cms-path="home.metrics.${i}.value" value="${esc(m.value)}" /></div>
+                <div class="form-group"><label class="form-label">Subtitle</label><input class="form-input" data-cms-path="home.metrics.${i}.sub" value="${esc(m.sub)}" /></div>
+              </div>
+            `).join('')}
+          </div>
+          ${(h.whyPillars || []).map((p, i) => `
+            <div class="cms-item-card">
+              <div class="form-grid">
+                <div class="form-group"><label class="form-label">Pillar ${p.num} Title</label><input class="form-input" data-cms-path="home.whyPillars.${i}.title" value="${esc(p.title)}" /></div>
+                <div class="form-group"><label class="form-label">Description</label><input class="form-input" data-cms-path="home.whyPillars.${i}.description" value="${esc(p.description)}" /></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div><span class="cms-section-badge">Sections 04, 07 &amp; 09</span><h2 class="h5-body">Service Tabs, Quality Split &amp; Footer CTA Banner</h2></div>
+            <button type="button" class="btn-sm is-blue" data-save-cms>Save Changes</button>
+          </div>
+          ${(h.serviceTabs || []).map((t, i) => `
+            <div class="cms-item-card">
+              <div class="form-grid">
+                <div class="form-group"><label class="form-label">Tab ${t.num} Title</label><input class="form-input" data-cms-path="home.serviceTabs.${i}.title" value="${esc(t.title)}" /></div>
+                <div class="form-group"><label class="form-label">Image Badge</label><input class="form-input" data-cms-path="home.serviceTabs.${i}.badge" value="${esc(t.badge)}" /></div>
+                <div class="form-group is-full"><label class="form-label">Description</label><textarea class="form-textarea" style="min-height:66px;" data-cms-path="home.serviceTabs.${i}.description">${esc(t.description)}</textarea></div>
+                ${imageFieldHtml(`Service Tab ${t.num} Photo`, `home.serviceTabs.${i}.image`, t.image)}
+              </div>
+            </div>
+          `).join('')}
+
+          <div class="cms-item-card">
+            <div class="form-grid">
+              <div class="form-group is-full"><label class="form-label">Section 07 — Quality &amp; Responsibility Headline</label><input class="form-input" data-cms-path="home.qualityHeadline" value="${esc(h.qualityHeadline)}" /></div>
+              ${imageFieldHtml('Quality & Responsibility Section Image', 'home.qualityImage', h.qualityImage)}
+            </div>
+          </div>
+
+          <div class="cms-item-card">
+            <div class="form-grid">
+              <div class="form-group"><label class="form-label">Footer CTA Headline</label><input class="form-input" data-cms-path="home.ctaHeadline" value="${esc(h.ctaHeadline)}" /></div>
+              <div class="form-group"><label class="form-label">CTA Description</label><input class="form-input" data-cms-path="home.ctaDescription" value="${esc(h.ctaDescription)}" /></div>
+              ${imageFieldHtml('Footer Blue Banner Background', 'home.ctaImage', h.ctaImage)}
+            </div>
+          </div>
+        </div>
+        ${floatingSaveBar('01 · Home Page')}
+      `;
+    }
+
+    if (tab === 'about') {
+      const a = data.about;
+      return `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div><span class="cms-section-badge">Page 02</span><h2 class="h5-body">About Windalls — Content &amp; Images</h2></div>
+            <button type="button" class="btn-sm is-blue" data-save-cms>Save About Page</button>
+          </div>
+          <div class="form-grid">
+            <div class="form-group is-full"><label class="form-label">Hero Headline</label><input class="form-input" data-cms-path="about.heroHeadline" value="${esc(a.heroHeadline)}" /></div>
+            ${imageFieldHtml('About Hero Banner Image', 'pageImages.aboutHero', pi.aboutHero || 'assets/images/melbourne-sydney.jpg')}
+            ${imageFieldHtml('"Who We Are" Section Photo', 'pageImages.aboutIntro', pi.aboutIntro || 'assets/images/service-commercial.jpg')}
+            ${imageFieldHtml('"Our Commitment" Section Photo', 'pageImages.aboutCommitment', pi.aboutCommitment || 'assets/images/service-facilities.jpg')}
+            <div class="form-group is-full"><label class="form-label">Mission Statement</label><textarea class="form-textarea" style="min-height:80px;" data-cms-path="about.mission">${esc(a.mission)}</textarea></div>
+            <div class="form-group is-full"><label class="form-label">Vision Statement</label><textarea class="form-textarea" style="min-height:80px;" data-cms-path="about.vision">${esc(a.vision)}</textarea></div>
+            <div class="form-group is-full"><label class="form-label">Our Story Title</label><input class="form-input" data-cms-path="about.storyTitle" value="${esc(a.storyTitle)}" /></div>
+            <div class="form-group is-full"><label class="form-label">Our Commitment Text</label><textarea class="form-textarea" style="min-height:80px;" data-cms-path="about.commitmentText">${esc(a.commitmentText)}</textarea></div>
+          </div>
+          <h3 class="h6-body" style="margin:22px 0 12px;">Our 6 Core Values</h3>
+          ${(a.values || []).map((v, i) => `
+            <div class="cms-item-card">
+              <div class="form-grid">
+                <div class="form-group"><label class="form-label">Value 0${i + 1} Title</label><input class="form-input" data-cms-path="about.values.${i}.title" value="${esc(v.title)}" /></div>
+                <div class="form-group"><label class="form-label">Description</label><input class="form-input" data-cms-path="about.values.${i}.desc" value="${esc(v.desc)}" /></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        ${floatingSaveBar('02 · About Windalls')}
+      `;
+    }
+
+    if (tab === 'services') {
+      return `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div><span class="cms-section-badge">Page 03</span><h2 class="h5-body">Services Catalog &amp; Category Images</h2></div>
+            <button type="button" class="btn-sm is-blue" data-save-cms>Save Services</button>
+          </div>
+          <div class="form-grid" style="margin-bottom:20px;">
+            <div class="form-group is-full"><label class="form-label">Page Headline</label><input class="form-input" data-cms-path="services.heroHeadline" value="${esc(data.services.heroHeadline)}" /></div>
+            <div class="form-group is-full"><label class="form-label">Intro Paragraph</label><textarea class="form-textarea" style="min-height:72px;" data-cms-path="services.intro">${esc(data.services.intro)}</textarea></div>
+            ${imageFieldHtml('Services Page Hero Banner', 'pageImages.servicesHero', pi.servicesHero || 'assets/images/service-commercial.jpg')}
+          </div>
+          ${(data.services.categories || []).map((cat, ci) => `
+            <div class="cms-panel" style="background:#F8FAFD;">
+              <div class="cms-panel-header">
+                <h3 class="h6-body">${esc(cat.num)}. ${esc(cat.name)} (${cat.items.length} services)</h3>
+                <button type="button" class="btn-sm is-ghost" data-add-service="${ci}">${icon('plus', 15)} Add Service</button>
+              </div>
+              <div class="form-grid" style="margin-bottom:16px;">
+                <div class="form-group"><label class="form-label">Category Name</label><input class="form-input" data-cms-path="services.categories.${ci}.name" value="${esc(cat.name)}" /></div>
+                <div class="form-group"><label class="form-label">Category Subtitle</label><input class="form-input" data-cms-path="services.categories.${ci}.subtitle" value="${esc(cat.subtitle)}" /></div>
+                ${imageFieldHtml(`Category ${cat.num} Cover Photo`, `services.categories.${ci}.image`, cat.image)}
+              </div>
+              ${cat.items.map((item, ii) => `
+                <div class="cms-item-card" style="background:var(--w-white);">
+                  <div class="cms-item-header">
+                    <span class="label-caps">${esc(cat.num)}.${ii + 1}</span>
+                    <button type="button" class="btn-sm is-danger" data-del-service="${ci}:${ii}">${icon('trash', 14)} Remove</button>
+                  </div>
+                  <div class="form-grid">
+                    <div class="form-group is-full"><label class="form-label">Service Title</label><input class="form-input" data-cms-path="services.categories.${ci}.items.${ii}.title" value="${esc(item.title)}" /></div>
+                    <div class="form-group is-full"><label class="form-label">Description</label><textarea class="form-textarea" style="min-height:68px;" data-cms-path="services.categories.${ci}.items.${ii}.desc">${esc(item.desc)}</textarea></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `).join('')}
+        </div>
+        ${floatingSaveBar('03 · Our Services')}
+      `;
+    }
+
+    if (tab === 'industries') {
+      return `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div><span class="cms-section-badge">Page 04</span><h2 class="h5-body">Industries We Serve (${(data.industries.items || []).length} Sectors + Cover Photos)</h2></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-sm is-ghost" id="cms-add-industry">${icon('plus', 15)} Add Industry</button>
+              <button type="button" class="btn-sm is-blue" data-save-cms>Save Industries</button>
+            </div>
+          </div>
+          <div class="form-grid" style="margin-bottom:18px;">
+            ${imageFieldHtml('Industries Page Hero Banner', 'pageImages.industriesHero', pi.industriesHero || 'assets/images/sector-retail.jpg')}
+          </div>
+          ${(data.industries.items || []).map((ind, i) => {
+            const defIndImg = ((global.WINDALLS_DEFAULT_DATA && global.WINDALLS_DEFAULT_DATA.industries && global.WINDALLS_DEFAULT_DATA.industries.items[i]) || {}).image || 'assets/images/service-commercial.jpg';
+            return `
+            <div class="cms-item-card">
+              <div class="cms-item-header">
+                <span class="card-num-badge">${esc(ind.num)} · ${esc(ind.name)}</span>
+                <button type="button" class="btn-sm is-danger" data-del-industry="${i}">${icon('trash', 14)} Remove</button>
+              </div>
+              <div class="form-grid">
+                <div class="form-group"><label class="form-label">Industry Name</label><input class="form-input" data-cms-path="industries.items.${i}.name" value="${esc(ind.name)}" /></div>
+                <div class="form-group"><label class="form-label">Tagline</label><input class="form-input" data-cms-path="industries.items.${i}.tagline" value="${esc(ind.tagline)}" /></div>
+                <div class="form-group is-full"><label class="form-label">Description</label><textarea class="form-textarea" style="min-height:66px;" data-cms-path="industries.items.${i}.desc">${esc(ind.desc)}</textarea></div>
+                ${imageFieldHtml('Card Cover Image (Home & Industries Page)', `industries.items.${i}.image`, ind.image || defIndImg)}
+              </div>
+            </div>
+          `; }).join('')}
+        </div>
+        ${floatingSaveBar('04 · Industries We Serve')}
+      `;
+    }
+
+    if (tab === 'approach-quality') {
+      return `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div><span class="cms-section-badge">Page 05</span><h2 class="h5-body">Our Approach (8 Service Delivery Stages &amp; Banner)</h2></div>
+            <button type="button" class="btn-sm is-blue" data-save-cms>Save Changes</button>
+          </div>
+          <div class="form-grid" style="margin-bottom:16px;">
+            ${imageFieldHtml('Our Approach Hero Banner', 'pageImages.approachHero', pi.approachHero || 'assets/images/service-specialist.jpg')}
+          </div>
+          ${(data.approach.stages || []).map((st, i) => `
+            <div class="cms-item-card">
+              <div class="form-grid">
+                <div class="form-group"><label class="form-label">Stage ${st.num} Title</label><input class="form-input" data-cms-path="approach.stages.${i}.title" value="${esc(st.title)}" /></div>
+                <div class="form-group"><label class="form-label">Subtitle</label><input class="form-input" data-cms-path="approach.stages.${i}.subtitle" value="${esc(st.subtitle)}" /></div>
+                <div class="form-group is-full"><label class="form-label">Description</label><textarea class="form-textarea" style="min-height:66px;" data-cms-path="approach.stages.${i}.desc">${esc(st.desc)}</textarea></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div><span class="cms-section-badge">Page 06</span><h2 class="h5-body">Quality &amp; Compliance Pillars &amp; Visuals</h2></div>
+            <button type="button" class="btn-sm is-blue" data-save-cms>Save Changes</button>
+          </div>
+          <div class="form-grid" style="margin-bottom:16px;">
+            ${imageFieldHtml('Quality & Compliance Hero Banner', 'pageImages.qualityHero', pi.qualityHero || 'assets/images/service-specialist.jpg')}
+            ${imageFieldHtml('Responsible Cleaning Feature Image', 'pageImages.qualityResponsible', pi.qualityResponsible || 'assets/images/sector-healthcare.jpg')}
+          </div>
+          ${(data.quality.pillars || []).map((p, i) => `
+            <div class="cms-item-card">
+              <div class="form-grid">
+                <div class="form-group"><label class="form-label">Pillar ${p.num} Title</label><input class="form-input" data-cms-path="quality.pillars.${i}.title" value="${esc(p.title)}" /></div>
+                <div class="form-group"><label class="form-label">Description</label><input class="form-input" data-cms-path="quality.pillars.${i}.desc" value="${esc(p.desc)}" /></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        ${floatingSaveBar('05–06 · Approach & Quality')}
+      `;
+    }
+
+    if (tab === 'insights') {
+      return `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <span class="cms-section-badge">Page 07 · Blog CMS</span>
+              <h2 class="h5-body">Insights &amp; Newsroom Articles</h2>
+              <p class="body-r" style="font-size:0.84rem;">Publish industry advice, hygiene guides, and company updates directly to Home &amp; Insights.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-sm is-ghost" id="cms-add-insight">${icon('plus', 15)} New Article</button>
+              <button type="button" class="btn-sm is-blue" data-save-cms>Save Articles</button>
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-bottom:18px;">
+            ${imageFieldHtml('Insights Page Hero Banner', 'pageImages.insightsHero', pi.insightsHero || 'assets/images/hero-calm-bg.jpg')}
+          </div>
+
+          ${(data.insights || []).map((art, i) => `
+            <div class="cms-item-card">
+              <div class="cms-item-header">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                  <span class="status-badge ${art.published !== false ? 'is-published' : 'is-draft'}">${art.published !== false ? 'Published' : 'Draft'}</span>
+                  <strong>${esc(art.title)}</strong>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn-sm is-ghost" data-toggle-insight="${i}">${art.published !== false ? 'Unpublish' : 'Publish'}</button>
+                  <button type="button" class="btn-sm is-danger" data-del-insight="${i}">${icon('trash', 14)}</button>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="form-group"><label class="form-label">Article Title</label><input class="form-input" data-cms-path="insights.${i}.title" value="${esc(art.title)}" /></div>
+                <div class="form-group"><label class="form-label">Category</label><input class="form-input" data-cms-path="insights.${i}.category" value="${esc(art.category)}" /></div>
+                <div class="form-group"><label class="form-label">Date</label><input class="form-input" data-cms-path="insights.${i}.date" value="${esc(art.date)}" /></div>
+                <div class="form-group"><label class="form-label">Author</label><input class="form-input" data-cms-path="insights.${i}.author" value="${esc(art.author)}" /></div>
+                <div class="form-group is-full"><label class="form-label">Short Excerpt</label><textarea class="form-textarea" style="min-height:66px;" data-cms-path="insights.${i}.excerpt">${esc(art.excerpt)}</textarea></div>
+                <div class="form-group is-full"><label class="form-label">Full Article Body (Separate paragraphs with blank lines; prefix subheadings with ### )</label><textarea class="form-textarea" style="min-height:130px;" data-insight-body="${i}">${esc(Array.isArray(art.body) ? art.body.join('\n\n') : art.body)}</textarea></div>
+                ${imageFieldHtml('Article Cover Image', `insights.${i}.image`, art.image)}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        ${floatingSaveBar('07 · Insights Blog')}
+      `;
+    }
+
+    if (tab === 'careers') {
+      return `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div><span class="cms-section-badge">Client Site Logos</span><h2 class="h5-body">Sites We Have Worked At (Home Marquee &amp; About Grid)</h2></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-sm is-ghost" id="cms-add-site">${icon('plus', 15)} Add Site Logo</button>
+              <button type="button" class="btn-sm is-blue" data-save-cms>Save Sites</button>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:16px;">
+            <label class="form-label">Section Disclaimer Subtitle</label>
+            <input class="form-input" data-cms-path="home.sitesSubtitle" value="${esc(h.sitesSubtitle)}" />
+          </div>
+          <div class="bento-2" style="gap:14px;">
+            ${(data.sitesWorkedAt || []).map((s, i) => `
+              <div class="cms-item-card" style="margin:0;">
+                <div class="cms-item-header">
+                  <strong>${esc(s.name)}</strong>
+                  <button type="button" class="btn-sm is-danger" data-del-site="${i}">${icon('trash', 14)}</button>
+                </div>
+                <div class="form-grid">
+                  <div class="form-group"><label class="form-label">Site Name</label><input class="form-input" data-cms-path="sitesWorkedAt.${i}.name" value="${esc(s.name)}" /></div>
+                  <div class="form-group"><label class="form-label">Sector</label><input class="form-input" data-cms-path="sitesWorkedAt.${i}.sector" value="${esc(s.sector)}" /></div>
+                  ${imageFieldHtml('Brand Logo Image', `sitesWorkedAt.${i}.logo`, s.logo || '', { isLogo: true })}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div><span class="cms-section-badge">Page 08</span><h2 class="h5-body">Career Opportunities &amp; Hero Banner</h2></div>
+            <button type="button" class="btn-sm is-blue" data-save-cms>Save Careers</button>
+          </div>
+          <div class="form-grid" style="margin-bottom:16px;">
+            ${imageFieldHtml('Careers Page Hero Banner', 'pageImages.careersHero', pi.careersHero || 'assets/images/service-commercial.jpg')}
+          </div>
+          ${(data.careers.opportunities || []).map((op, i) => `
+            <div class="cms-item-card">
+              <div class="form-grid">
+                <div class="form-group"><label class="form-label">Role Title</label><input class="form-input" data-cms-path="careers.opportunities.${i}.title" value="${esc(op.title)}" /></div>
+                <div class="form-group"><label class="form-label">Description</label><input class="form-input" data-cms-path="careers.opportunities.${i}.desc" value="${esc(op.desc)}" /></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        ${floatingSaveBar('08 · Careers & Sites Worked At')}
+      `;
+    }
+
+    if (tab === 'inbox') {
+      return `
+        <div class="cms-panel">
+          <div class="cms-panel-header"><h2 class="h5-body">Proposal &amp; Site Inspection Requests (${(data.proposals || []).length})</h2></div>
+          <div class="cms-table-wrap">
+            <table class="cms-table">
+              <thead><tr><th>Date</th><th>Client / Facility</th><th>Service &amp; Location</th><th>Notes</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                ${(data.proposals || []).map((p, i) => `
+                  <tr>
+                    <td>${esc(p.date)}</td>
+                    <td><strong>${esc(p.name)}</strong><br><span style="color:var(--w-g500);">${esc(p.company)}</span><br><a href="mailto:${esc(p.email)}" style="color:var(--w-blue);">${esc(p.email)}</a><br>${esc(p.phone)}</td>
+                    <td><strong>${esc(p.serviceType)}</strong><br>${esc(p.facilityType)}<br><span style="color:var(--w-g500);">${esc(p.location)}</span></td>
+                    <td style="max-width:260px;">${esc(p.notes)}</td>
+                    <td><span class="status-badge is-${esc(p.status)}">${esc(p.status)}</span></td>
+                    <td>
+                      <button type="button" class="btn-sm is-success" data-cycle-status="proposals:${i}">Next Status</button>
+                      <button type="button" class="btn-sm is-danger" style="margin-top:4px;" data-del-inbox="proposals:${i}">${icon('trash', 14)}</button>
+                    </td>
+                  </tr>
+                `).join('') || '<tr><td colspan="6" style="color:var(--w-g500);">No proposal requests yet.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header"><h2 class="h5-body">Contact Enquiries (${(data.enquiries || []).length})</h2></div>
+          <div class="cms-table-wrap">
+            <table class="cms-table">
+              <thead><tr><th>Date</th><th>Sender</th><th>Category &amp; Subject</th><th>Message</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                ${(data.enquiries || []).map((e, i) => `
+                  <tr>
+                    <td>${esc(e.date)}</td>
+                    <td><strong>${esc(e.name)}</strong><br>${esc(e.company)}<br><a href="mailto:${esc(e.email)}" style="color:var(--w-blue);">${esc(e.email)}</a></td>
+                    <td><strong>${esc(e.subject)}</strong><br><span style="color:var(--w-g500);">${esc(e.category)}</span></td>
+                    <td style="max-width:280px;">${esc(e.message)}</td>
+                    <td><span class="status-badge is-${esc(e.status)}">${esc(e.status)}</span></td>
+                    <td>
+                      <button type="button" class="btn-sm is-success" data-cycle-status="enquiries:${i}">Next Status</button>
+                      <button type="button" class="btn-sm is-danger" style="margin-top:4px;" data-del-inbox="enquiries:${i}">${icon('trash', 14)}</button>
+                    </td>
+                  </tr>
+                `).join('') || '<tr><td colspan="6" style="color:var(--w-g500);">No enquiries yet.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header"><h2 class="h5-body">Careers, Subcontractors &amp; Partnerships (${(data.applications || []).length})</h2></div>
+          <div class="cms-table-wrap">
+            <table class="cms-table">
+              <thead><tr><th>Date</th><th>Type</th><th>Applicant / Business</th><th>Details</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                ${(data.applications || []).map((a, i) => `
+                  <tr>
+                    <td>${esc(a.date)}</td>
+                    <td><span class="card-num-badge">${esc(a.type)}</span></td>
+                    <td><strong>${esc(a.name)}</strong><br>${esc(a.email)}<br>${esc(a.location)}</td>
+                    <td style="max-width:280px;">${esc(a.details)}</td>
+                    <td><span class="status-badge is-${esc(a.status)}">${esc(a.status)}</span></td>
+                    <td>
+                      <button type="button" class="btn-sm is-success" data-cycle-status="applications:${i}">Next Status</button>
+                      <button type="button" class="btn-sm is-danger" style="margin-top:4px;" data-del-inbox="applications:${i}">${icon('trash', 14)}</button>
+                    </td>
+                  </tr>
+                `).join('') || '<tr><td colspan="6" style="color:var(--w-g500);">No applications yet.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    if (tab === 'users') {
+      return `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <h2 class="h5-body">Portal Users &amp; Approval Provisioning</h2>
+              <p class="body-r" style="font-size:0.84rem;">Approve pending Client/Employee access requests or manage existing portal accounts.</p>
+            </div>
+          </div>
+          <div class="cms-table-wrap">
+            <table class="cms-table">
+              <thead><tr><th>Name</th><th>Email</th><th>Organisation</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${(data.users || []).map((u, i) => `
+                  <tr>
+                    <td><strong>${esc(u.name)}</strong></td>
+                    <td>${esc(u.email)}</td>
+                    <td>${esc(u.organisation || '—')}</td>
+                    <td><span class="card-num-badge">${esc(u.role)}</span></td>
+                    <td><span class="status-badge is-${esc(u.status)}">${esc(u.status)}</span></td>
+                    <td>
+                      ${u.status !== 'active' ? `<button type="button" class="btn-sm is-success" data-approve-user="${i}">Approve</button>` : ''}
+                      ${u.role !== 'admin' ? `<button type="button" class="btn-sm is-danger" data-del-user="${i}">${icon('trash', 14)}</button>` : '<span style="font-size:0.78rem;color:var(--w-g500);">Primary Admin</span>'}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    return '';
+  }
+
+  /* Smart Image Optimizer (keeps SVG untouched, smoothly resizes huge photos so localStorage never overflows) */
+  function processUploadedImage(file, isLogo, callback) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result;
+      if (isLogo || file.type === 'image/svg+xml' || file.size < 350000) {
+        callback(dataUrl);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1440;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        callback(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => callback(dataUrl);
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function bindAdmin(rerenderFn) {
+    const sidebar = document.getElementById('portal-sidebar');
+    const backdrop = document.getElementById('portal-backdrop');
+    const mobToggle = document.getElementById('portal-mobile-toggle');
+
+    const closeDrawer = () => {
+      if (sidebar) sidebar.classList.remove('is-open');
+      if (backdrop) backdrop.classList.remove('is-open');
+    };
+
+    if (mobToggle && sidebar) {
+      mobToggle.addEventListener('click', () => {
+        const open = sidebar.classList.toggle('is-open');
+        if (backdrop) backdrop.classList.toggle('is-open', open);
+      });
+    }
+    if (backdrop) backdrop.addEventListener('click', closeDrawer);
+
+    document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeAdminTab = btn.getAttribute('data-admin-tab');
+        closeDrawer();
+        rerenderFn();
+      });
+    });
+
+    const logoutBtn = document.getElementById('portal-logout-btn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', () => {
+        global.WindallsStore.logout();
+        global.WindallsApp.toast('Signed out successfully.', 'info');
+        location.hash = '#/login';
+      });
+    }
+
+    const doExport = () => {
+      global.WindallsStore.exportJSON();
+      global.WindallsApp.toast('Exported windalls-site-data.json', 'success');
+    };
+    const exp1 = document.getElementById('cms-export-btn');
+    const exp2 = document.getElementById('cms-export-btn-2');
+    if (exp1) exp1.addEventListener('click', doExport);
+    if (exp2) exp2.addEventListener('click', doExport);
+
+    const impInput = document.getElementById('cms-import-input');
+    if (impInput) {
+      impInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            global.WindallsStore.importJSON(reader.result);
+            global.WindallsApp.toast('CMS data imported successfully!', 'success');
+            rerenderFn();
+          } catch (err) {
+            global.WindallsApp.toast('Import failed: ' + err.message, 'error');
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    const resetBtn = document.getElementById('cms-reset-btn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        if (confirm('Reset all Windalls website content, logos and images back to defaults?')) {
+          global.WindallsStore.resetToDefaults();
+          global.WindallsApp.toast('Website content reset to defaults.', 'info');
+          rerenderFn();
+        }
+      });
+    }
+
+    // Live URL typing updates thumbnail preview immediately
+    document.querySelectorAll('[data-cms-path]').forEach((input) => {
+      const path = input.getAttribute('data-cms-path');
+      const preview = document.querySelector(`[data-preview-for="${CSS.escape(path)}"]`);
+      if (preview) {
+        input.addEventListener('input', () => {
+          if (input.value.trim()) preview.src = input.value.trim();
+        });
+      }
+    });
+
+    // Quick-pick built-in gallery dropdown
+    document.querySelectorAll('[data-cms-preset]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        if (!sel.value) return;
+        const path = sel.getAttribute('data-cms-preset');
+        const textInput = document.querySelector(`[data-cms-path="${CSS.escape(path)}"]`);
+        const preview = document.querySelector(`[data-preview-for="${CSS.escape(path)}"]`);
+        if (textInput) textInput.value = sel.value;
+        if (preview) preview.src = sel.value;
+        global.WindallsStore.update((d) => setByPath(d, path, sel.value));
+        global.WindallsApp.toast('Updated & published live!', 'success');
+      });
+    });
+
+    // Direct Image/Logo Upload -> Smart Auto-Optimize & Auto-Save!
+    document.querySelectorAll('[data-cms-upload]').forEach((fileInput) => {
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const path = fileInput.getAttribute('data-cms-upload');
+        const isLogo = fileInput.getAttribute('data-is-logo') === '1';
+        processUploadedImage(file, isLogo, (optimizedUrl) => {
+          const textInput = document.querySelector(`[data-cms-path="${CSS.escape(path)}"]`);
+          const preview = document.querySelector(`[data-preview-for="${CSS.escape(path)}"]`);
+          if (textInput) textInput.value = optimizedUrl;
+          if (preview) preview.src = optimizedUrl;
+          global.WindallsStore.update((d) => setByPath(d, path, optimizedUrl));
+          global.WindallsApp.toast('Uploaded & published live!', 'success');
+        });
+      });
+    });
+
+    // Save all inputs in current tab
+    document.querySelectorAll('[data-save-cms]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        global.WindallsStore.update((d) => {
+          document.querySelectorAll('[data-cms-path]').forEach((el) => {
+            setByPath(d, el.getAttribute('data-cms-path'), el.value);
+          });
+          document.querySelectorAll('[data-insight-body]').forEach((el) => {
+            const idx = Number(el.getAttribute('data-insight-body'));
+            if (d.insights[idx]) {
+              d.insights[idx].body = el.value.split(/\n\n+/).map((s) => s.trim()).filter(Boolean);
+              d.insights[idx].slug = d.insights[idx].title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || ('article-' + idx);
+            }
+          });
+        });
+        global.WindallsApp.toast('All changes saved and published live!', 'success');
+      });
+    });
+
+    // Add / Delete Services
+    document.querySelectorAll('[data-add-service]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ci = Number(btn.getAttribute('data-add-service'));
+        global.WindallsStore.update((d) => {
+          d.services.categories[ci].items.push({ title: 'New Commercial Service', desc: 'Describe the service scope, schedule and standards.' });
+        });
+        rerenderFn();
+      });
+    });
+    document.querySelectorAll('[data-del-service]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [ci, ii] = btn.getAttribute('data-del-service').split(':').map(Number);
+        global.WindallsStore.update((d) => { d.services.categories[ci].items.splice(ii, 1); });
+        rerenderFn();
+      });
+    });
+
+    // Add / Delete Industry
+    const addInd = document.getElementById('cms-add-industry');
+    if (addInd) {
+      addInd.addEventListener('click', () => {
+        global.WindallsStore.update((d) => {
+          const n = String(d.industries.items.length + 1).padStart(2, '0');
+          d.industries.items.push({ num: n, icon: 'building', image: 'assets/images/service-commercial.jpg', name: 'New Commercial Sector', tagline: 'Tailored Cleaning Programme', desc: 'Describe this industry’s cleaning priorities.', areas: ['Reception & common areas', 'Amenities & floors'] });
+        });
+        rerenderFn();
+      });
+    }
+    document.querySelectorAll('[data-del-industry]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.getAttribute('data-del-industry'));
+        global.WindallsStore.update((d) => { d.industries.items.splice(i, 1); });
+        rerenderFn();
+      });
+    });
+
+    // Insights CRUD
+    const addIns = document.getElementById('cms-add-insight');
+    if (addIns) {
+      addIns.addEventListener('click', () => {
+        global.WindallsStore.update((d) => {
+          d.insights.unshift({
+            id: 'ins-' + Date.now(),
+            slug: 'new-insight-' + Date.now(),
+            category: 'FACILITIES',
+            title: 'New Commercial Cleaning Insight',
+            excerpt: 'Write a crisp 2-line summary for the Insights card.',
+            date: new Date().toISOString().slice(0, 10),
+            readTime: '4 min read',
+            author: 'Windalls Team',
+            image: 'assets/images/service-commercial.jpg',
+            published: true,
+            body: ['Write your full article content here.']
+          });
+        });
+        rerenderFn();
+      });
+    }
+    document.querySelectorAll('[data-toggle-insight]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.getAttribute('data-toggle-insight'));
+        global.WindallsStore.update((d) => { d.insights[i].published = d.insights[i].published === false ? true : false; });
+        rerenderFn();
+      });
+    });
+    document.querySelectorAll('[data-del-insight]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.getAttribute('data-del-insight'));
+        global.WindallsStore.update((d) => { d.insights.splice(i, 1); });
+        rerenderFn();
+      });
+    });
+
+    // Sites Worked At
+    const addSite = document.getElementById('cms-add-site');
+    if (addSite) {
+      addSite.addEventListener('click', () => {
+        global.WindallsStore.update((d) => {
+          d.sitesWorkedAt.push({ id: 'site-' + Date.now(), name: 'New Commercial Site', initials: 'NS', sector: 'Commercial', accent: '#0876F8', logo: '' });
+        });
+        rerenderFn();
+      });
+    }
+    document.querySelectorAll('[data-del-site]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.getAttribute('data-del-site'));
+        global.WindallsStore.update((d) => { d.sitesWorkedAt.splice(i, 1); });
+        rerenderFn();
+      });
+    });
+
+    // Inbox Actions
+    document.querySelectorAll('[data-cycle-status]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [col, idx] = btn.getAttribute('data-cycle-status').split(':');
+        const order = ['new', 'review', 'completed'];
+        global.WindallsStore.update((d) => {
+          const item = d[col][Number(idx)];
+          if (item) item.status = order[(order.indexOf(item.status) + 1) % order.length];
+        });
+        rerenderFn();
+      });
+    });
+    document.querySelectorAll('[data-del-inbox]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [col, idx] = btn.getAttribute('data-del-inbox').split(':');
+        global.WindallsStore.update((d) => { d[col].splice(Number(idx), 1); });
+        rerenderFn();
+      });
+    });
+
+    // User Approvals
+    document.querySelectorAll('[data-approve-user]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.getAttribute('data-approve-user'));
+        global.WindallsStore.update((d) => { d.users[i].status = 'active'; });
+        global.WindallsApp.toast('User account approved!', 'success');
+        rerenderFn();
+      });
+    });
+    document.querySelectorAll('[data-del-user]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.getAttribute('data-del-user'));
+        global.WindallsStore.update((d) => { d.users.splice(i, 1); });
+        rerenderFn();
+      });
+    });
+  }
+
+  /* ========================================================================
+     CLIENT PORTAL & EMPLOYEE PORTAL
+     ======================================================================== */
+  function renderClientPortal(data, session) {
+    const pd = data.portalData;
+    const b = data.brand || {};
+    return `
+      <div class="portal-shell">
+        <div class="portal-backdrop" id="portal-backdrop"></div>
+        <aside class="portal-sidebar" id="portal-sidebar">
+          <div class="portal-sidebar-header">
+            <a href="#/" style="display:flex;align-items:center;gap:9px;">
+              <img src="${esc(b.logoMark || 'assets/logos/windalls-mark-blue-white.svg')}" alt="" style="width:26px;height:26px;" />
+              <img src="${esc(b.logoWordmarkWhite || 'assets/logos/windalls-wordmark-white.svg')}" alt="Windalls" style="height:18px;width:auto;" />
+            </a>
+            <span class="portal-role-tag">Client</span>
+          </div>
+          <nav class="portal-nav">
+            <div class="portal-nav-section">Client Dashboard</div>
+            <a href="#/portal/client" class="portal-nav-btn is-active"><span class="portal-nav-btn-left">${icon('building', 17)}<span>My Sites &amp; Reports</span></span></a>
+            <a href="#/request-proposal" class="portal-nav-btn"><span class="portal-nav-btn-left">${icon('sparkles', 17)}<span>Additional Services</span></span></a>
+            <a href="#/contact" class="portal-nav-btn"><span class="portal-nav-btn-left">${icon('chat', 17)}<span>Contact Operations</span></span></a>
+          </nav>
+          <div class="portal-sidebar-footer">
+            <a href="#/" class="portal-nav-btn"><span class="portal-nav-btn-left">${icon('eye', 17)}<span>Main Website</span></span></a>
+            <button type="button" class="portal-nav-btn" id="portal-logout-btn"><span class="portal-nav-btn-left">${icon('logout', 17)}<span>Sign Out</span></span></button>
+          </div>
+        </aside>
+        <div class="portal-main">
+          <header class="portal-topbar">
+            <div class="portal-topbar-left">
+              <button type="button" class="portal-mobile-toggle" id="portal-mobile-toggle">${icon('menu', 20)}</button>
+              <div>
+                <div style="font-weight:700;">Welcome, ${esc(session.name)}</div>
+                <div style="font-size:0.78rem;color:var(--w-g500);">${esc(session.organisation || 'Windalls Commercial Client')}</div>
+              </div>
+            </div>
+            <span class="status-badge is-active">Active Contract</span>
+          </header>
+          <main class="portal-content">
+            <div class="cms-panel">
+              <div class="cms-panel-header"><h2 class="h5-body">Managed Sites &amp; Schedules</h2></div>
+              <div class="bento-2">
+                ${(pd.clientSites || []).map((st) => `
+                  <div class="cms-item-card" style="margin:0;">
+                    <h3 class="h6-body" style="font-weight:700;margin-bottom:8px;">${esc(st.name)}</h3>
+                    <p class="body-r" style="font-size:0.88rem;"><strong>Schedule:</strong> ${esc(st.schedule)}</p>
+                    <p class="body-r" style="font-size:0.88rem;"><strong>Latest Inspection:</strong> <span style="color:#15803D;font-weight:600;">${esc(st.lastInspection)}</span></p>
+                    <p class="body-r" style="font-size:0.88rem;"><strong>Next Periodic:</strong> ${esc(st.nextPeriodic)}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="cms-panel">
+              <div class="cms-panel-header"><h2 class="h5-body">Compliance &amp; Inspection Documents</h2></div>
+              ${(pd.clientDocuments || []).map((doc) => `
+                <div class="cms-item-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                  <div><strong>${esc(doc.name)}</strong><div style="font-size:0.8rem;color:var(--w-g500);">${esc(doc.type)} · Updated ${esc(doc.updated)}</div></div>
+                  <span class="status-badge is-active">Available</span>
+                </div>
+              `).join('')}
+            </div>
+          </main>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderEmployeePortal(data, session) {
+    const pd = data.portalData;
+    const b = data.brand || {};
+    return `
+      <div class="portal-shell">
+        <div class="portal-backdrop" id="portal-backdrop"></div>
+        <aside class="portal-sidebar" id="portal-sidebar">
+          <div class="portal-sidebar-header">
+            <a href="#/" style="display:flex;align-items:center;gap:9px;">
+              <img src="${esc(b.logoMark || 'assets/logos/windalls-mark-blue-white.svg')}" alt="" style="width:26px;height:26px;" />
+              <img src="${esc(b.logoWordmarkWhite || 'assets/logos/windalls-wordmark-white.svg')}" alt="Windalls" style="height:18px;width:auto;" />
+            </a>
+            <span class="portal-role-tag">Staff</span>
+          </div>
+          <nav class="portal-nav">
+            <div class="portal-nav-section">Employee Operations</div>
+            <a href="#/portal/employee" class="portal-nav-btn is-active"><span class="portal-nav-btn-left">${icon('clock', 17)}<span>Assigned Shifts &amp; Tasks</span></span></a>
+            <a href="#/quality-compliance" class="portal-nav-btn"><span class="portal-nav-btn-left">${icon('shieldCheck', 17)}<span>WHS &amp; Quality Standards</span></span></a>
+          </nav>
+          <div class="portal-sidebar-footer">
+            <a href="#/" class="portal-nav-btn"><span class="portal-nav-btn-left">${icon('eye', 17)}<span>Main Website</span></span></a>
+            <button type="button" class="portal-nav-btn" id="portal-logout-btn"><span class="portal-nav-btn-left">${icon('logout', 17)}<span>Sign Out</span></span></button>
+          </div>
+        </aside>
+        <div class="portal-main">
+          <header class="portal-topbar">
+            <div class="portal-topbar-left">
+              <button type="button" class="portal-mobile-toggle" id="portal-mobile-toggle">${icon('menu', 20)}</button>
+              <div>
+                <div style="font-weight:700;">Staff Portal · ${esc(session.name)}</div>
+                <div style="font-size:0.78rem;color:var(--w-g500);">${esc(session.organisation || 'Melbourne Operations')}</div>
+              </div>
+            </div>
+            <button type="button" class="btn-sm is-blue" id="emp-clock-btn">${icon('clock', 15)} <span>Clock In Shift</span></button>
+          </header>
+          <main class="portal-content">
+            <div class="cms-panel">
+              <div class="cms-panel-header"><h2 class="h5-body">Assigned Shifts &amp; Site Instructions</h2></div>
+              <div class="bento-2">
+                ${(pd.employeeShifts || []).map((sh) => `
+                  <div class="cms-item-card" style="margin:0;">
+                    <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+                      <strong>${esc(sh.site)}</strong>
+                      <span class="status-badge is-new">${esc(sh.date)}</span>
+                    </div>
+                    <p class="body-r" style="font-size:0.86rem;margin-bottom:6px;"><strong>Shift Hours:</strong> ${esc(sh.time)}</p>
+                    <p class="body-r" style="font-size:0.86rem;">${esc(sh.instructions)}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="cms-panel">
+              <div class="cms-panel-header"><h2 class="h5-body">Digital Cleaning Checklist</h2></div>
+              ${(pd.employeeChecklists || []).map((chk, idx) => `
+                <label class="cms-item-card" style="display:flex;align-items:center;gap:12px;cursor:pointer;">
+                  <input type="checkbox" ${chk.done ? 'checked' : ''} data-emp-chk="${idx}" style="width:18px;height:18px;accent-color:var(--w-blue);" />
+                  <span style="${chk.done ? 'text-decoration:line-through;color:var(--w-g500);' : 'font-weight:500;'}">${esc(chk.task)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </main>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindSimplePortal(rerenderFn) {
+    const sidebar = document.getElementById('portal-sidebar');
+    const backdrop = document.getElementById('portal-backdrop');
+    const mobToggle = document.getElementById('portal-mobile-toggle');
+    if (mobToggle && sidebar) {
+      mobToggle.addEventListener('click', () => {
+        const open = sidebar.classList.toggle('is-open');
+        if (backdrop) backdrop.classList.toggle('is-open', open);
+      });
+    }
+    if (backdrop) {
+      backdrop.addEventListener('click', () => {
+        if (sidebar) sidebar.classList.remove('is-open');
+        backdrop.classList.remove('is-open');
+      });
+    }
+    const logoutBtn = document.getElementById('portal-logout-btn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', () => {
+        global.WindallsStore.logout();
+        location.hash = '#/login';
+      });
+    }
+    const clockBtn = document.getElementById('emp-clock-btn');
+    if (clockBtn) {
+      clockBtn.addEventListener('click', () => {
+        const clockedIn = clockBtn.dataset.in === '1';
+        clockBtn.dataset.in = clockedIn ? '0' : '1';
+        clockBtn.innerHTML = `${icon('clock', 15)} <span>${clockedIn ? 'Clock In Shift' : 'Clocked In · Tap to Clock Out'}</span>`;
+        global.WindallsApp.toast(clockedIn ? 'Shift clocked out & logged.' : 'Shift clocked in successfully!', 'success');
+      });
+    }
+    document.querySelectorAll('[data-emp-chk]').forEach((box) => {
+      box.addEventListener('change', () => {
+        const idx = Number(box.getAttribute('data-emp-chk'));
+        global.WindallsStore.update((d) => { d.portalData.employeeChecklists[idx].done = box.checked; });
+        rerenderFn();
+      });
+    });
+  }
+
+  global.WindallsPortals = {
+    renderAdmin,
+    bindAdmin,
+    renderClientPortal,
+    renderEmployeePortal,
+    bindSimplePortal
+  };
+})(window);

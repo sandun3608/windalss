@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Windalls | Commercial Cleaning &amp; Facilities Management — Melbourne &amp; Sydney</title>
+  <meta name="description" content="Windalls delivers professional commercial cleaning and facilities management solutions for businesses, organisations and commercial properties across Melbourne and Sydney." />
+  <meta name="theme-color" content="#0876F8" />
+
+  <!-- Official Windalls Favicons -->
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" type="image/png" sizes="96x96" href="assets/icons/favicon-96.png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+
+  <!-- Clean Neo-Grotesque Geometric Typography (Plus Jakarta Sans + Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Interactive Map (Leaflet) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/design-system.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+  <!-- Floating Frosted-Glass Navbar & Synex-Style Mega Menu -->
+  <header class="site-header" id="site-header"></header>
+  <div class="mega-backdrop" id="mega-backdrop"></div>
+  <div class="mega-menu" id="mega-menu" role="dialog" aria-label="Site navigation menu"></div>
+
+  <!-- Dynamic Page Container -->
+  <main id="app" role="main"></main>
+
+  <!-- Two-Part Synex-Style Footer -->
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts (Classic defer so it works seamlessly both via file:// and any web server) -->
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script defer src="js/icons.js"></script>
+  <script defer src="js/default-data.js"></script>
+  <script defer src="js/store.js"></script>
+  <script defer src="js/motion.js"></script>
+  <script defer src="js/pages-core.js"></script>
+  <script defer src="js/pages-more.js"></script>
+  <script defer src="js/admin-portal.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
