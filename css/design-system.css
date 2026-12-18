@@ -1395,6 +1395,7 @@ ul, ol {
   letter-spacing: -0.04em;
   line-height: 1;
   color: var(--w-navy);
+  font-variant-numeric: tabular-nums;
 }
 
 .metric-sub {

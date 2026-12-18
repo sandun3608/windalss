@@ -193,16 +193,27 @@
       revealEls.forEach((el) => obs.observe(el));
       this.observers.push(obs);
 
-      // Animated counters
+      // Animated counters (start at 0 and count up smoothly when scrolled into view)
       const countEls = document.querySelectorAll('[data-count]');
+      countEls.forEach((el) => {
+        const raw = el.getAttribute('data-count') || '';
+        const match = raw.match(/^([^0-9]*)([0-9]+(?:\.[0-9]+)?)(.*)$/);
+        if (match) {
+          el.textContent = match[1] + '0' + match[3];
+        }
+      });
+
       const countObs = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            this.animateCounter(entry.target);
+            const card = entry.target.closest('.metric-card');
+            const siblings = card && card.parentElement ? Array.from(card.parentElement.children) : [];
+            const idx = card ? Math.max(0, siblings.indexOf(card)) : 0;
+            this.animateCounter(entry.target, 120 + idx * 110);
             countObs.unobserve(entry.target);
           }
         });
-      }, { threshold: 0.25 });
+      }, { threshold: isMobile ? 0.25 : 0.35, rootMargin: isMobile ? '0px 0px -24px 0px' : '0px 0px -48px 0px' });
 
       countEls.forEach((el) => countObs.observe(el));
       this.observers.push(countObs);
@@ -212,7 +223,7 @@
       this.onScrollFrame(window.scrollY || 0);
     },
 
-    animateCounter(el) {
+    animateCounter(el, delayMs) {
       const raw = el.getAttribute('data-count') || '';
       const match = raw.match(/^([^0-9]*)([0-9]+(?:\.[0-9]+)?)(.*)$/);
       if (!match) {
@@ -223,19 +234,26 @@
       const target = parseFloat(match[2]);
       const suffix = match[3];
       const isInt = Number.isInteger(target);
-      const start = target > 1900 ? target - 18 : 0;
-      const duration = 1100;
-      const startTime = performance.now();
+      const start = 0;
+      const duration = 1450;
+      const delay = delayMs || 0;
+      el.textContent = prefix + '0' + suffix;
 
-      const step = (now) => {
-        const progress = Math.min(1, (now - startTime) / duration);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        const current = start + (target - start) * eased;
-        el.textContent = prefix + (isInt ? Math.round(current) : current.toFixed(1)) + suffix;
-        if (progress < 1) requestAnimationFrame(step);
-        else el.textContent = raw;
+      const begin = () => {
+        const startTime = performance.now();
+        const step = (now) => {
+          const progress = Math.min(1, (now - startTime) / duration);
+          const eased = 1 - Math.pow(1 - progress, 4);
+          const current = start + (target - start) * eased;
+          el.textContent = prefix + (isInt ? Math.round(current) : current.toFixed(1)) + suffix;
+          if (progress < 1) requestAnimationFrame(step);
+          else el.textContent = raw;
+        };
+        requestAnimationFrame(step);
       };
-      requestAnimationFrame(step);
+
+      if (delay > 0) setTimeout(begin, delay);
+      else begin();
     }
   };
 
