@@ -3715,7 +3715,8 @@ body.is-home-route .footer-portal-bar {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
-    margin-top: 24px;
+    margin-top: 0;
+    margin-bottom: 28px;
   }
   .metric-card {
     min-height: 132px;
@@ -3883,6 +3884,10 @@ body.is-home-route .footer-portal-bar {
   }
   .home-sec-expertise .section-header-split > div:last-child {
     order: 2;
+  }
+  .home-sec-expertise .section-header-split .body-lg {
+    text-align: justify;
+    text-justify: inter-word;
   }
   .home-sec-expertise .section-header-split > div:first-child > div {
     order: 3;
