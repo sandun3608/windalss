@@ -88,18 +88,22 @@
         d.brand.megaMenuImage = defaults.brand.megaMenuImage;
       }
       if (d.pageImages) {
-        if (isLegacyPath(d.pageImages.aboutHero, 'assets/images/hero-harbour-bg.jpg')) {
-          d.pageImages.aboutHero = defaults.pageImages.aboutHero;
-        }
-        if (isLegacyPath(d.pageImages.industriesHero, 'assets/images/service-facilities.jpg')) {
-          d.pageImages.industriesHero = defaults.pageImages.industriesHero;
-        }
-        if (isLegacyPath(d.pageImages.qualityHero, 'assets/images/service-specialist.jpg')) {
-          d.pageImages.qualityHero = defaults.pageImages.qualityHero;
-        }
-        if (isLegacyPath(d.pageImages.contactHero, 'assets/images/hero-harbour-bg.jpg')) {
-          d.pageImages.contactHero = defaults.pageImages.contactHero;
-        }
+        const legacyHeroFallbacks = {
+          aboutHero: ['assets/images/hero-harbour-bg.jpg', 'assets/images/melbourne-sydney.jpg'],
+          servicesHero: ['assets/images/service-commercial.jpg'],
+          industriesHero: ['assets/images/service-facilities.jpg', 'assets/images/sector-retail.jpg'],
+          approachHero: ['assets/images/service-specialist.jpg'],
+          qualityHero: ['assets/images/service-specialist.jpg', 'assets/images/sector-healthcare.jpg'],
+          insightsHero: ['assets/images/hero-calm-bg.jpg'],
+          careersHero: ['assets/images/service-commercial.jpg'],
+          proposalHero: ['assets/images/cta-banner-bg.jpg'],
+          contactHero: ['assets/images/hero-harbour-bg.jpg', 'assets/images/melbourne-sydney.jpg']
+        };
+        Object.keys(legacyHeroFallbacks).forEach((key) => {
+          if (legacyHeroFallbacks[key].some((oldPath) => isLegacyPath(d.pageImages[key], oldPath))) {
+            d.pageImages[key] = defaults.pageImages[key];
+          }
+        });
       }
       if (d.home && Array.isArray(d.home.orbitCards) && d.home.orbitCards[4]) {
         if (isLegacyPath(d.home.orbitCards[4].image, 'assets/images/cta-banner-bg.jpg')) {

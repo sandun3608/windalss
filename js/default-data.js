@@ -9,7 +9,7 @@
   'use strict';
 
   global.WINDALLS_DEFAULT_DATA = {
-    version: '1.1.3',
+    version: '1.2.0',
     brand: {
       name: 'Windalls',
       tagline: 'A Fresh Way Forward.',
@@ -39,18 +39,18 @@
     },
 
     pageImages: {
-      aboutHero: 'assets/images/melbourne-sydney.jpg',
+      aboutHero: 'assets/images/hero-about.jpg',
       aboutIntro: 'assets/images/service-commercial.jpg',
       aboutCommitment: 'assets/images/service-facilities.jpg',
-      servicesHero: 'assets/images/service-commercial.jpg',
-      industriesHero: 'assets/images/sector-retail.jpg',
-      approachHero: 'assets/images/service-specialist.jpg',
-      qualityHero: 'assets/images/sector-healthcare.jpg',
+      servicesHero: 'assets/images/hero-services.jpg',
+      industriesHero: 'assets/images/hero-industries.jpg',
+      approachHero: 'assets/images/hero-approach.jpg',
+      qualityHero: 'assets/images/hero-quality.jpg',
       qualityResponsible: 'assets/images/sector-healthcare.jpg',
-      insightsHero: 'assets/images/hero-calm-bg.jpg',
-      careersHero: 'assets/images/service-commercial.jpg',
-      proposalHero: 'assets/images/cta-banner-bg.jpg',
-      contactHero: 'assets/images/melbourne-sydney.jpg',
+      insightsHero: 'assets/images/hero-insights.jpg',
+      careersHero: 'assets/images/hero-careers.jpg',
+      proposalHero: 'assets/images/hero-proposal.jpg',
+      contactHero: 'assets/images/hero-contact.jpg',
       authHero: 'assets/images/hero-bg.jpg'
     },
 

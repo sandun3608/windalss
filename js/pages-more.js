@@ -21,7 +21,7 @@
     const pi = data.pageImages || {};
     return `
       <div class="page-shell">
-        ${renderPageHero('06 · Quality & Compliance', q.heroHeadline, q.heroSub, ['Site Inspections & Quality Monitoring', 'Workplace Health & Safety (WHS)', 'Environmentally Preferable Practices'], pi.qualityHero || 'assets/images/service-specialist.jpg')}
+        ${renderPageHero('06 · Quality & Compliance', q.heroHeadline, q.heroSub, ['Site Inspections & Quality Monitoring', 'Workplace Health & Safety (WHS)', 'Environmentally Preferable Practices'], pi.qualityHero || 'assets/images/hero-quality.jpg')}
 
         <section class="section">
           <div class="container">
@@ -82,7 +82,7 @@
 
     return `
       <div class="page-shell">
-        ${renderPageHero('07 · Insights', 'Insights for Better Commercial Environments.', 'Industry articles, commercial cleaning advice, workplace hygiene guidance and operational perspectives — dynamically managed by Windalls.', ['Commercial Cleaning', 'Workplace Hygiene', 'Facilities Management'], pi.insightsHero || 'assets/images/hero-calm-bg.jpg')}
+        ${renderPageHero('07 · Insights', 'Insights for Better Commercial Environments.', 'Industry articles, commercial cleaning advice, workplace hygiene guidance and operational perspectives — dynamically managed by Windalls.', ['Commercial Cleaning', 'Workplace Hygiene', 'Facilities Management'], pi.insightsHero || 'assets/images/hero-insights.jpg')}
 
         <section class="section">
           <div class="container">
@@ -197,7 +197,7 @@
     const pi = data.pageImages || {};
     return `
       <div class="page-shell">
-        ${renderPageHero('08 · Careers & Partnerships', c.heroHeadline, c.heroSub, ['Careers at Windalls', 'Subcontractor Registration', 'Business & Strategic Partnerships'], pi.careersHero || 'assets/images/service-commercial.jpg')}
+        ${renderPageHero('08 · Careers & Partnerships', c.heroHeadline, c.heroSub, ['Careers at Windalls', 'Subcontractor Registration', 'Business & Strategic Partnerships'], pi.careersHero || 'assets/images/hero-careers.jpg')}
 
         <!-- 01 Careers & Opportunities -->
         <section class="section">
@@ -392,7 +392,7 @@
 
     return `
       <div class="page-shell">
-        ${renderPageHero('09 · Request a Proposal', 'Your Facility. Your Requirements. A Tailored Solution.', 'Request a commercial cleaning quotation, enquire about specialist services or arrange an initial site inspection across Melbourne and Sydney.', ['Tailored Cleaning Specifications', 'On-Site Assessments', 'Response via ' + data.brand.email], pi.proposalHero || 'assets/images/cta-banner-bg.jpg')}
+        ${renderPageHero('09 · Request a Proposal', 'Your Facility. Your Requirements. A Tailored Solution.', 'Request a commercial cleaning quotation, enquire about specialist services or arrange an initial site inspection across Melbourne and Sydney.', ['Tailored Cleaning Specifications', 'On-Site Assessments', 'Response via ' + data.brand.email], pi.proposalHero || 'assets/images/hero-proposal.jpg')}
 
         <section class="section">
           <div class="container">
@@ -530,7 +530,7 @@
     const pi = data.pageImages || {};
     return `
       <div class="page-shell">
-        ${renderPageHero('10 · Contact Windalls', "Let's Start a Conversation.", 'Whether you are seeking commercial cleaning services, managing an existing service arrangement or exploring a partnership, we welcome the opportunity to hear from you.', [b.email, 'Melbourne HQ — Hawthorn, VIC', 'Sydney Service Coverage, NSW'], pi.contactHero || 'assets/images/hero-harbour-bg.jpg')}
+        ${renderPageHero('10 · Contact Windalls', "Let's Start a Conversation.", 'Whether you are seeking commercial cleaning services, managing an existing service arrangement or exploring a partnership, we welcome the opportunity to hear from you.', [b.email, 'Melbourne HQ — Hawthorn, VIC', 'Sydney Service Coverage, NSW'], pi.contactHero || 'assets/images/hero-contact.jpg')}
 
         <section class="section">
           <div class="container">

@@ -933,7 +933,7 @@
     const sites = data.sitesWorkedAt || [];
     return `
       <div class="page-shell">
-        ${renderPageHero('02 · About Windalls', a.heroHeadline, a.heroSub, ['Founded on 2017 Industry Roots', 'Headquartered in Hawthorn, Melbourne', 'Servicing Melbourne & Sydney'], pi.aboutHero || 'assets/images/melbourne-sydney.jpg')}
+        ${renderPageHero('02 · About Windalls', a.heroHeadline, a.heroSub, ['Founded on 2017 Industry Roots', 'Headquartered in Hawthorn, Melbourne', 'Servicing Melbourne & Sydney'], pi.aboutHero || 'assets/images/hero-about.jpg')}
 
         <section class="section">
           <div class="container">
@@ -1082,7 +1082,7 @@
     const cats = s.categories || [];
     return `
       <div class="page-shell">
-        ${renderPageHero('03 · Our Services', s.heroHeadline, s.heroSub, ['01 Commercial Cleaning', '02 Specialist Cleaning', '03 Facilities Management & Support'], pi.servicesHero || 'assets/images/service-commercial.jpg')}
+        ${renderPageHero('03 · Our Services', s.heroHeadline, s.heroSub, ['01 Commercial Cleaning', '02 Specialist Cleaning', '03 Facilities Management & Support'], pi.servicesHero || 'assets/images/hero-services.jpg')}
 
         <section class="section">
           <div class="container">
@@ -1170,7 +1170,7 @@
     const pi = data.pageImages || {};
     return `
       <div class="page-shell">
-        ${renderPageHero('04 · Industries We Serve', ind.heroHeadline, ind.heroSub, ['14 Commercial Sectors', 'Individual Premises & Multi-Site Portfolios', 'Melbourne & Sydney'], pi.industriesHero || 'assets/images/sector-retail.jpg')}
+        ${renderPageHero('04 · Industries We Serve', ind.heroHeadline, ind.heroSub, ['14 Commercial Sectors', 'Individual Premises & Multi-Site Portfolios', 'Melbourne & Sydney'], pi.industriesHero || 'assets/images/hero-industries.jpg')}
 
         <section class="section">
           <div class="container">
@@ -1268,7 +1268,7 @@
 
     return `
       <div class="page-shell">
-        ${renderPageHero('05 · Our Approach', ap.heroHeadline, ap.heroSub, ['8-Stage Service Delivery Framework', 'Active Quality Oversight', 'Technology-Supported Operations'], pi.approachHero || 'assets/images/service-specialist.jpg')}
+        ${renderPageHero('05 · Our Approach', ap.heroHeadline, ap.heroSub, ['8-Stage Service Delivery Framework', 'Active Quality Oversight', 'Technology-Supported Operations'], pi.approachHero || 'assets/images/hero-approach.jpg')}
 
         <section class="section">
           <div class="container">
