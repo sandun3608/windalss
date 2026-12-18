@@ -207,6 +207,8 @@
 
             <div class="mobile-carousel-nav" data-carousel-nav="orbit" aria-label="Showcase slide controls"></div>
 
+            ${renderMetricsBento(data, 'is-mobile-after-process')}
+
             <div class="orbit-card-hero">
               <img src="${esc(h.orbitCenterImage)}" alt="Windalls Commercial Cleaning Standard" loading="lazy" />
               <div class="orbit-card-hero-overlay">
@@ -227,7 +229,6 @@
         <!-- SECTION 03: ABOUT & WHY WINDALLS FEATURE SPLIT + 3 METRIC BENTO -->
         <section class="section home-sec-who">
           <div class="container">
-            ${renderMetricsBento(data, 'is-mobile-after-process')}
             <div class="feature-top-grid">
               <div class="feature-left" data-reveal>
                 <span class="eyebrow">${esc(h.aboutEyebrow)}</span>

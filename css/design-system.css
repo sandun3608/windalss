@@ -3715,8 +3715,9 @@ body.is-home-route .footer-portal-bar {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
-    margin-top: 0;
-    margin-bottom: 28px;
+    width: 100%;
+    padding: 0 var(--container-pad);
+    margin: 4px 0 8px;
   }
   .metric-card {
     min-height: 132px;
