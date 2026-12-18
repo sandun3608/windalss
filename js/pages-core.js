@@ -107,22 +107,46 @@
         <section class="p-home-intro" aria-label="Windalls Standard">
           <div class="home-intro-sticky">
             <div class="home-intro-title-wrap">
+              <span class="home-intro-mobile-eyebrow">The Windalls Standard</span>
               <h2 class="home-intro-title">${orbitTitleHtml}</h2>
+              <p class="home-intro-mobile-hint">Swipe to explore our core environments</p>
             </div>
 
-            <div class="home-intro-orbit">
-              ${(h.orbitCards || []).slice(0, 5).map((card, idx) => `
-                <div class="orbit-card l${idx + 1}">
-                  <img src="${esc(card.image)}" alt="${esc(card.tag)}" loading="lazy" />
-                  <span class="orbit-card-tag">${esc(card.tag)}</span>
-                </div>
-              `).join('')}
+            <div class="home-intro-orbit" id="home-orbit-track" data-mobile-carousel="orbit">
+              ${(h.orbitCards || []).slice(0, 5).map((card, idx, arr) => {
+                const defaultSubs = [
+                  'Tailored daily cleaning for corporate workplaces',
+                  'Clinical hygiene & medical-grade sanitation',
+                  'High-reach glazing, stone & floor restoration',
+                  'Integrated property & strata support',
+                  'Dedicated local teams across VIC & NSW'
+                ];
+                const subText = card.subtitle || defaultSubs[idx] || 'Commercial cleaning excellence';
+                return `
+                  <div class="orbit-card l${idx + 1} ${idx === 0 ? 'is-slide-active' : ''}" data-slide-index="${idx}">
+                    <img src="${esc(card.image)}" alt="${esc(card.tag)}" loading="lazy" />
+                    <div class="orbit-card-mobile-meta">
+                      <div class="orbit-card-mobile-top">
+                        <span class="orbit-slide-index">0${idx + 1} / 0${arr.length}</span>
+                        <span class="orbit-slide-badge-dot" aria-hidden="true"></span>
+                      </div>
+                      <div class="orbit-card-mobile-bottom">
+                        <div class="orbit-card-mobile-title">${esc(card.tag)}</div>
+                        <div class="orbit-card-mobile-sub">${esc(subText)}</div>
+                      </div>
+                    </div>
+                    <span class="orbit-card-tag">${esc(card.tag)}</span>
+                  </div>
+                `;
+              }).join('')}
             </div>
+
+            <div class="mobile-carousel-nav" data-carousel-nav="orbit" aria-label="Showcase slide controls"></div>
 
             <div class="orbit-card-hero">
               <img src="${esc(h.orbitCenterImage)}" alt="Windalls Commercial Cleaning Standard" loading="lazy" />
               <div class="orbit-card-hero-overlay">
-                <span class="label-caps" style="color:#7BB7FF;margin-bottom:8px;">Since 2017 · Melbourne &amp; Sydney</span>
+                <span class="label-caps orbit-hero-eyebrow" style="color:#7BB7FF;margin-bottom:8px;">Since 2017 · Melbourne &amp; Sydney</span>
                 <h3>${esc(h.orbitCenterTitle)}</h3>
                 <p>${esc(h.orbitCenterText)}</p>
                 <div>
@@ -278,15 +302,16 @@
               </div>
             </div>
 
-            <div class="process-grid" data-stagger>
-              ${(h.processSteps || []).map((step) => `
-                <div class="process-card">
+            <div class="process-grid" data-stagger data-mobile-carousel="process">
+              ${(h.processSteps || []).map((step, idx) => `
+                <div class="process-card ${idx === 0 ? 'is-slide-active' : ''}">
                   <span class="process-step-num">${esc(step.num)}</span>
                   <h3>${esc(step.title)}</h3>
                   <p class="body-r">${esc(step.description)}</p>
                 </div>
               `).join('')}
             </div>
+            <div class="mobile-carousel-nav" data-carousel-nav="process" aria-label="Process steps navigation"></div>
           </div>
         </section>
 
@@ -325,9 +350,9 @@
               </div>
             </div>
 
-            <div class="insights-grid is-home-insights" data-stagger>
-              ${insights.map((article) => `
-                <article class="insight-card">
+            <div class="insights-grid is-home-insights" data-stagger data-mobile-carousel="insights">
+              ${insights.map((article, idx) => `
+                <article class="insight-card ${idx === 0 ? 'is-slide-active' : ''}">
                   <div>
                     <div class="insight-cover">
                       <img src="${esc(article.image)}" alt="${esc(article.title)}" loading="lazy" />
@@ -342,6 +367,7 @@
                 </article>
               `).join('')}
             </div>
+            <div class="mobile-carousel-nav" data-carousel-nav="insights" aria-label="Insights slides navigation"></div>
           </div>
         </section>
 
@@ -491,30 +517,49 @@
       const panel = document.getElementById('service-tab-panel');
       const badge = document.getElementById('service-tab-badge');
 
-      btns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const idx = Number(btn.getAttribute('data-tab-trigger'));
-          const tab = tabs[idx];
-          if (!tab) return;
-          btns.forEach((b, i) => {
-            b.classList.toggle('is-active', i === idx);
-            b.setAttribute('aria-selected', i === idx ? 'true' : 'false');
-          });
-          imgs.forEach((img, i) => img.classList.toggle('is-active', i === idx));
-          if (badge) badge.textContent = tab.badge || '';
-          if (panel) {
-            panel.classList.remove('is-tab-anim');
-            void panel.offsetWidth;
-            panel.classList.add('is-tab-anim');
-            panel.innerHTML = `
-              <p class="service-tab-desc">${esc(tab.description)}</p>
-              <div class="service-pill-list">
-                ${(tab.highlights || []).map((pill) => `<span class="service-pill">${esc(pill)}</span>`).join('')}
-              </div>
-            `;
-          }
+      const activateTab = (idx) => {
+        const tab = tabs[idx];
+        if (!tab) return;
+        btns.forEach((b, i) => {
+          b.classList.toggle('is-active', i === idx);
+          b.setAttribute('aria-selected', i === idx ? 'true' : 'false');
         });
+        imgs.forEach((img, i) => img.classList.toggle('is-active', i === idx));
+        if (badge) badge.textContent = tab.badge || '';
+        if (panel) {
+          panel.classList.remove('is-tab-anim');
+          void panel.offsetWidth;
+          panel.classList.add('is-tab-anim');
+          panel.innerHTML = `
+            <p class="service-tab-desc">${esc(tab.description)}</p>
+            <div class="service-pill-list">
+              ${(tab.highlights || []).map((pill) => `<span class="service-pill">${esc(pill)}</span>`).join('')}
+            </div>
+          `;
+        }
+      };
+
+      btns.forEach((btn) => {
+        btn.addEventListener('click', () => activateTab(Number(btn.getAttribute('data-tab-trigger'))));
       });
+
+      // Allow horizontal touch swipe on the service visual card on mobile
+      const visual = wrap.querySelector('.service-tab-visual');
+      if (visual && tabs.length > 1) {
+        let touchStartX = 0;
+        visual.addEventListener('touchstart', (e) => {
+          touchStartX = e.changedTouches[0].clientX;
+        }, { passive: true });
+        visual.addEventListener('touchend', (e) => {
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          if (Math.abs(dx) < 40) return;
+          const activeIdx = Array.from(btns).findIndex((b) => b.classList.contains('is-active'));
+          const nextIdx = dx < 0
+            ? (activeIdx + 1) % tabs.length
+            : (activeIdx - 1 + tabs.length) % tabs.length;
+          activateTab(nextIdx);
+        }, { passive: true });
+      }
     }
 
     // Mobile Why Windalls interactive tap-to-expand accordion
@@ -527,7 +572,100 @@
       });
     });
 
+    initMobileCarousels();
     initServiceAreasMap(data);
+  }
+
+  function initMobileCarousels() {
+    document.querySelectorAll('[data-mobile-carousel]').forEach((track) => {
+      const key = track.getAttribute('data-mobile-carousel');
+      const nav = document.querySelector(`[data-carousel-nav="${key}"]`);
+      const slides = Array.from(track.children).filter((el) => el.nodeType === 1);
+      if (!nav || slides.length < 2) return;
+
+      nav.innerHTML = `
+        <div class="mobile-carousel-dots" role="tablist" aria-label="Slide pagination">
+          ${slides.map((_, i) => `
+            <button type="button" class="mobile-carousel-dot ${i === 0 ? 'is-active' : ''}" data-slide-to="${i}" aria-label="Go to slide ${i + 1}" aria-selected="${i === 0 ? 'true' : 'false'}"></button>
+          `).join('')}
+        </div>
+        <div class="mobile-carousel-arrows">
+          <button type="button" class="mobile-carousel-btn" data-slide-dir="-1" aria-label="Previous slide" disabled>
+            ${icon('arrowLeft', 16)}
+          </button>
+          <button type="button" class="mobile-carousel-btn" data-slide-dir="1" aria-label="Next slide">
+            ${icon('arrowRight', 16)}
+          </button>
+        </div>
+      `;
+
+      const dots = Array.from(nav.querySelectorAll('.mobile-carousel-dot'));
+      const prevBtn = nav.querySelector('[data-slide-dir="-1"]');
+      const nextBtn = nav.querySelector('[data-slide-dir="1"]');
+      let activeIndex = 0;
+      let rafPending = false;
+
+      const setActive = (idx) => {
+        activeIndex = Math.max(0, Math.min(slides.length - 1, idx));
+        slides.forEach((s, i) => s.classList.toggle('is-slide-active', i === activeIndex));
+        dots.forEach((d, i) => {
+          const isAct = i === activeIndex;
+          d.classList.toggle('is-active', isAct);
+          d.setAttribute('aria-selected', isAct ? 'true' : 'false');
+        });
+        if (prevBtn) prevBtn.disabled = activeIndex === 0;
+        if (nextBtn) nextBtn.disabled = activeIndex === slides.length - 1;
+      };
+
+      const scrollToSlide = (idx) => {
+        const clamped = Math.max(0, Math.min(slides.length - 1, idx));
+        const target = slides[clamped];
+        if (!target) return;
+        const padLeft = parseFloat(getComputedStyle(track).paddingLeft) || 0;
+        track.scrollTo({
+          left: Math.max(0, target.offsetLeft - padLeft),
+          behavior: 'smooth'
+        });
+        setActive(clamped);
+      };
+
+      const syncFromScroll = () => {
+        rafPending = false;
+        const padLeft = parseFloat(getComputedStyle(track).paddingLeft) || 0;
+        const refLeft = track.scrollLeft + padLeft;
+        let closest = 0;
+        let minDist = Infinity;
+        slides.forEach((slide, i) => {
+          const dist = Math.abs(slide.offsetLeft - refLeft);
+          if (dist < minDist) {
+            minDist = dist;
+            closest = i;
+          }
+        });
+        // Snap last slide cleanly when scrolled all the way to the right end
+        if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 8) {
+          closest = slides.length - 1;
+        }
+        setActive(closest);
+      };
+
+      track.addEventListener('scroll', () => {
+        if (window.innerWidth > 768 || rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(syncFromScroll);
+      }, { passive: true });
+
+      dots.forEach((dot) => {
+        dot.addEventListener('click', () => {
+          scrollToSlide(Number(dot.getAttribute('data-slide-to')));
+        });
+      });
+
+      if (prevBtn) prevBtn.addEventListener('click', () => scrollToSlide(activeIndex - 1));
+      if (nextBtn) nextBtn.addEventListener('click', () => scrollToSlide(activeIndex + 1));
+
+      setActive(0);
+    });
   }
 
   function initServiceAreasMap(data) {
@@ -550,9 +688,8 @@
         attributionControl: true
       });
 
-      const tiles = global.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
-        subdomains: 'abcd',
+      const tiles = global.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 18
       }).addTo(map);
 
