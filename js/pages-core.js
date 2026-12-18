@@ -74,7 +74,8 @@
               <div class="hero-left">
                 <div class="hero-badge">
                   <span class="hero-badge-dot"></span>
-                  <span>${esc(h.heroBadge)}</span>
+                  <span class="hero-badge-full">${esc(h.heroBadge)}</span>
+                  <span class="hero-badge-short">Melbourne &amp; Sydney · Since 2017</span>
                 </div>
                 <h1 class="h1-display hero-title">
                   ${esc(h.heroTitle)}
@@ -98,10 +99,15 @@
                   <span>${esc(h.heroSecondaryCta)}</span>
                   ${icon('arrowUpRight', 18)}
                 </a>
-                <div class="hero-mobile-trust" aria-label="Windalls key highlights">
-                  <span class="hero-trust-item"><span class="hero-trust-dot"></span>Since 2017</span>
-                  <span class="hero-trust-item"><span class="hero-trust-dot"></span>14+ Sectors</span>
-                  <span class="hero-trust-item"><span class="hero-trust-dot"></span>VIC &amp; NSW</span>
+                <div class="hero-mobile-actions">
+                  <a href="#/request-proposal" class="hero-mob-btn is-primary">
+                    <span>Get Proposal</span>
+                    ${icon('arrowUpRight', 16)}
+                  </a>
+                  <a href="#/services" class="hero-mob-btn is-glass">
+                    <span>Our Services</span>
+                    ${icon('arrowUpRight', 16)}
+                  </a>
                 </div>
               </div>
             </div>
