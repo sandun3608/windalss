@@ -45,6 +45,41 @@
     `;
   }
 
+  function renderMetricsBento(data, extraClass) {
+    const h = data.home || {};
+    const watermark = (data.brand && data.brand.logoWatermark) || 'assets/logos/windalls-mark-black.svg';
+    return `
+      <div class="metrics-bento ${extraClass || ''}" data-stagger>
+        ${(h.metrics || []).map((m) => `
+          <div class="metric-card">
+            <img class="metric-watermark" src="${esc(watermark)}" alt="" aria-hidden="true" />
+            <span class="label-caps">${esc(m.label)}</span>
+            <div>
+              <div class="metric-value" data-count="${esc(m.value)}">${esc(m.value)}</div>
+              <div class="metric-sub">${esc(m.sub)}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderMobilePillarSpotlight(pillars, activeIdx) {
+    const list = pillars || [];
+    const item = list[activeIdx] || list[0] || {};
+    return `
+      <div class="feature-spotlight-top">
+        <span class="feature-mobile-detail-num">${esc(item.num || '01')} / 0${list.length || 6}</span>
+        <span class="feature-spotlight-icon">${icon(item.icon || 'shieldCheck', 18)}</span>
+      </div>
+      <strong class="feature-spotlight-title">${esc(item.title || '')}</strong>
+      <p class="feature-spotlight-desc">${esc(item.description || '')}</p>
+      <div class="feature-spotlight-bars" aria-hidden="true">
+        ${list.map((_, i) => `<span class="feature-spotlight-bar ${i === activeIdx ? 'is-active' : ''}"></span>`).join('')}
+      </div>
+    `;
+  }
+
   /* ========================================================================
      01. HOME PAGE (Full Synex Architecture customized for Windalls)
      ======================================================================== */
@@ -189,6 +224,10 @@
               </div>
 
               <div class="feature-right-col">
+                <div class="feature-mobile-detail" id="feature-mobile-detail">
+                  ${renderMobilePillarSpotlight(h.whyPillars || [], 0)}
+                </div>
+
                 <div class="feature-list" data-stagger>
                   ${(h.whyPillars || []).map((p, idx) => `
                     <div class="feature-row ${idx === 0 ? 'is-expanded' : ''}" data-pillar-index="${idx}">
@@ -206,30 +245,11 @@
                     </div>
                   `).join('')}
                 </div>
-
-                <div class="feature-mobile-detail" id="feature-mobile-detail">
-                  <div class="feature-mobile-detail-head">
-                    <span class="feature-mobile-detail-num">${esc(((h.whyPillars || [])[0] || {}).num || '01')}</span>
-                    <strong>${esc(((h.whyPillars || [])[0] || {}).title || '')}</strong>
-                  </div>
-                  <p>${esc(((h.whyPillars || [])[0] || {}).description || '')}</p>
-                </div>
               </div>
             </div>
 
-            <!-- 3-Column Metric Bento (Synex Signature Grey 100 Tiles) -->
-            <div class="metrics-bento" data-stagger>
-              ${(h.metrics || []).map((m) => `
-                <div class="metric-card">
-                  <img class="metric-watermark" src="${esc((data.brand && data.brand.logoWatermark) || 'assets/logos/windalls-mark-black.svg')}" alt="" aria-hidden="true" />
-                  <span class="label-caps">${esc(m.label)}</span>
-                  <div>
-                    <div class="metric-value" data-count="${esc(m.value)}">${esc(m.value)}</div>
-                    <div class="metric-sub">${esc(m.sub)}</div>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
+            <!-- 3-Column Metric Bento (Desktop placement; hidden on mobile) -->
+            ${renderMetricsBento(data, 'is-desktop-metrics')}
           </div>
         </section>
 
@@ -340,6 +360,7 @@
               `).join('')}
             </div>
             <div class="mobile-carousel-nav" data-carousel-nav="process" aria-label="Process steps navigation"></div>
+            ${renderMetricsBento(data, 'is-mobile-after-process')}
           </div>
         </section>
 
@@ -590,7 +611,7 @@
       }
     }
 
-    // Mobile Why Windalls interactive Bento tiles + detail preview
+    // Mobile Why Windalls interactive Bento tiles + dark-navy spotlight card
     const pillars = data.home.whyPillars || [];
     const detailBox = document.getElementById('feature-mobile-detail');
     document.querySelectorAll('.feature-row').forEach((row) => {
@@ -599,18 +620,11 @@
         const idx = Number(row.getAttribute('data-pillar-index') || 0);
         document.querySelectorAll('.feature-row.is-expanded').forEach((r) => r.classList.remove('is-expanded'));
         row.classList.add('is-expanded');
-        const item = pillars[idx];
-        if (detailBox && item) {
+        if (detailBox && pillars[idx]) {
           detailBox.classList.remove('is-tab-anim');
           void detailBox.offsetWidth;
           detailBox.classList.add('is-tab-anim');
-          detailBox.innerHTML = `
-            <div class="feature-mobile-detail-head">
-              <span class="feature-mobile-detail-num">${esc(item.num)}</span>
-              <strong>${esc(item.title)}</strong>
-            </div>
-            <p>${esc(item.description)}</p>
-          `;
+          detailBox.innerHTML = renderMobilePillarSpotlight(pillars, idx);
         }
       });
     });
