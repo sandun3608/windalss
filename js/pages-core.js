@@ -98,6 +98,11 @@
                   <span>${esc(h.heroSecondaryCta)}</span>
                   ${icon('arrowUpRight', 18)}
                 </a>
+                <div class="hero-mobile-trust" aria-label="Windalls key highlights">
+                  <span class="hero-trust-item"><span class="hero-trust-dot"></span>Since 2017</span>
+                  <span class="hero-trust-item"><span class="hero-trust-dot"></span>14+ Sectors</span>
+                  <span class="hero-trust-item"><span class="hero-trust-dot"></span>VIC &amp; NSW</span>
+                </div>
               </div>
             </div>
           </div>

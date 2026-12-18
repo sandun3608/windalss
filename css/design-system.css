@@ -1063,6 +1063,11 @@ ul, ol {
   transform: translateY(-2px);
 }
 
+/* Mobile-only hero trust strip (hidden on desktop) */
+.hero-mobile-trust {
+  display: none;
+}
+
 /* ==========================================================================
    HOME SECTION 2 — STICKY ORBITAL CONVERGENCE (Synex Signature Scroll!)
    ========================================================================== */
@@ -3042,78 +3047,165 @@ ul, ol {
     transform: none;
   }
 
-  /* Home Hero Section */
+  /* Home Hero Section — Mobile-First Editorial Composition */
   .p-home-hero {
     min-height: 100svh;
+    justify-content: stretch;
   }
   .hero-bg-img {
-    object-position: 62% 28%;
+    object-position: 64% 34%;
   }
   .hero-bg-overlay {
     background:
-      linear-gradient(180deg, rgba(6, 20, 42, 0.56) 0%, rgba(6, 20, 42, 0.34) 36%, rgba(6, 20, 42, 0.72) 70%, rgba(6, 20, 42, 0.92) 100%);
+      linear-gradient(180deg, rgba(5, 16, 36, 0.42) 0%, rgba(5, 16, 36, 0.08) 28%, rgba(4, 15, 34, 0.56) 54%, rgba(3, 11, 26, 0.94) 100%);
   }
   .hero-inner {
-    padding-top: 98px;
-    padding-bottom: 28px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding-top: 94px;
+    padding-bottom: 22px;
   }
   .hero-grid {
-    gap: 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
   }
-  .hero-left {
-    gap: 16px;
+  .hero-left,
+  .hero-right {
+    display: contents;
   }
   .hero-badge {
-    font-size: 0.67rem;
-    padding: 5px 12px;
+    order: 1;
+    align-self: flex-start;
+    margin-bottom: auto;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.045em;
+    padding: 6px 13px;
     max-width: 100%;
     line-height: 1.35;
-    animation: heroFadeUp 0.55s var(--ease-expo) 0.05s both;
+    border-radius: 14px;
+    background: rgba(5, 18, 40, 0.52);
+    border: 1px solid rgba(123, 183, 255, 0.34);
+    box-shadow: 0 8px 24px rgba(3, 12, 28, 0.25);
+    animation: heroFadeUp 0.55s var(--ease-expo) 0.04s both;
+  }
+  .hero-badge-dot {
+    flex-shrink: 0;
   }
   .hero-title {
-    animation: heroFadeUp 0.6s var(--ease-expo) 0.12s both;
+    order: 2;
+    margin-top: 18px;
+    font-size: clamp(2.15rem, 8.8vw, 2.75rem);
+    line-height: 1.04;
+    letter-spacing: -0.036em;
+    text-shadow: 0 4px 24px rgba(3, 16, 36, 0.38);
+    animation: heroFadeUp 0.6s var(--ease-expo) 0.1s both;
   }
   .hero-title-sub {
-    font-size: clamp(1.05rem, 4.2vw, 1.35rem);
+    font-size: clamp(1rem, 4.1vw, 1.24rem);
+    font-weight: 500;
+    color: #C7E0FF;
     margin-top: 8px;
+    line-height: 1.25;
+  }
+  .hero-desc {
+    order: 3;
+    font-size: 0.9rem;
+    line-height: 1.54;
+    color: rgba(255, 255, 255, 0.86);
+    margin-bottom: 4px;
+    animation: heroFadeUp 0.6s var(--ease-expo) 0.16s both;
   }
   .hero-glass-card {
+    order: 4;
     width: 100%;
     min-width: 0;
-    padding: 10px 16px 10px 10px;
+    padding: 10px 12px 10px 10px;
     gap: 12px;
-    border-radius: 14px;
-    animation: heroFadeUp 0.6s var(--ease-expo) 0.2s both;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.19) 0%, rgba(8, 118, 248, 0.22) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 18px 40px rgba(3, 12, 28, 0.42);
+    animation: heroFadeUp 0.6s var(--ease-expo) 0.22s both;
   }
   .hero-glass-thumb {
     width: 54px;
     height: 54px;
-    border-radius: 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.26);
   }
   .hero-glass-info {
-    padding-right: 22px;
+    flex: 1;
+    min-width: 0;
+    padding-right: 0;
+    gap: 2px;
   }
   .hero-glass-title {
-    font-size: 0.94rem;
+    font-size: 0.96rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
   }
   .hero-glass-sub {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
+    line-height: 1.3;
+    color: rgba(232, 242, 255, 0.84);
   }
-  .hero-right {
-    gap: 14px;
-    max-width: 100%;
-    width: 100%;
-    animation: heroFadeUp 0.6s var(--ease-expo) 0.28s both;
-  }
-  .hero-desc {
-    font-size: 0.94rem;
-    line-height: 1.56;
-    color: rgba(255, 255, 255, 0.9);
+  .hero-glass-arrow {
+    position: static;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--w-blue);
+    color: var(--w-white);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 8px 20px rgba(8, 118, 248, 0.46);
   }
   .hero-secondary-link {
+    order: 5;
     width: 100%;
     justify-content: space-between;
-    padding: 12px 16px;
+    padding: 13px 16px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 0.92rem;
+    animation: heroFadeUp 0.6s var(--ease-expo) 0.28s both;
+  }
+  .hero-mobile-trust {
+    order: 6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 2px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    animation: heroFadeUp 0.6s var(--ease-expo) 0.34s both;
+  }
+  .hero-trust-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.82);
+    white-space: nowrap;
+  }
+  .hero-trust-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #4CA2FF;
+    box-shadow: 0 0 8px #4CA2FF;
+    flex-shrink: 0;
   }
 
   /* Tactile Mobile Tap Feedback */
