@@ -94,9 +94,9 @@
       : esc(h.orbitHeadline).replace(/\n/g, '<br>');
 
     return `
-      <div class="page-shell">
+      <div class="page-shell is-home-shell">
         <!-- SECTION 01: FULL-BLEED SYNEX-STYLE HERO -->
-        <section class="p-home-hero">
+        <section class="p-home-hero home-sec-hero">
           <div class="hero-bg-wrap">
             <img class="hero-bg-img" src="${esc(h.heroImage)}" alt="Windalls Commercial Cleaning" />
             <div class="hero-bg-overlay"></div>
@@ -153,7 +153,7 @@
         </section>
 
         <!-- SECTION 02: SYNEX SIGNATURE STICKY ORBITAL CONVERGENCE -->
-        <section class="p-home-intro" aria-label="Windalls Standard">
+        <section class="p-home-intro home-sec-intro" aria-label="Windalls Standard">
           <div class="home-intro-sticky">
             <div class="home-intro-title-wrap">
               <span class="home-intro-mobile-eyebrow">The Windalls Standard</span>
@@ -210,7 +210,7 @@
         </section>
 
         <!-- SECTION 03: ABOUT & WHY WINDALLS FEATURE SPLIT + 3 METRIC BENTO -->
-        <section class="section">
+        <section class="section home-sec-who">
           <div class="container">
             <div class="feature-top-grid">
               <div class="feature-left" data-reveal>
@@ -254,7 +254,7 @@
         </section>
 
         <!-- SECTION 04: INTERACTIVE SERVICES SHOWCASE TABS (Synex Product Split) -->
-        <section class="section" style="padding-top:20px;">
+        <section class="section home-sec-services" style="padding-top:20px;">
           <div class="container">
             <div class="service-tabs-grid" id="home-service-tabs">
               <div class="service-tab-visual" data-reveal="scale">
@@ -288,7 +288,7 @@
         </section>
 
         <!-- SECTION 05: INDUSTRIES WE SERVE -->
-        <section class="section">
+        <section class="section home-sec-expertise">
           <div class="container">
             <div class="section-header-split" data-reveal>
               <div>
@@ -335,7 +335,7 @@
         </section>
 
         <!-- SECTION 06: OUR PROCESS (4 STEPS) -->
-        <section class="section-sm">
+        <section class="section-sm home-sec-process">
           <div class="container">
             <div class="section-header-split" data-reveal>
               <div>
@@ -365,7 +365,7 @@
         </section>
 
         <!-- SECTION 07: QUALITY & RESPONSIBILITY -->
-        <section class="section">
+        <section class="section home-sec-quality">
           <div class="container">
             <div class="quality-split" data-reveal>
               <div class="prose-stack">
@@ -385,7 +385,7 @@
         </section>
 
         <!-- SECTION 08: INSIGHTS / NEWSROOM (Synex 3-Column CMS Cards) -->
-        <section class="section-sm">
+        <section class="section-sm home-sec-insights">
           <div class="container">
             <div class="section-header-split" data-reveal>
               <div>
@@ -421,7 +421,7 @@
         </section>
 
         <!-- SECTION 09: SITES WE HAVE WORKED AT (Synex Infinite Marquee) -->
-        <section class="p-home-clients">
+        <section class="p-home-clients home-sec-clients">
           <div class="clients-header" data-reveal>
             <span class="eyebrow">${esc(h.sitesEyebrow)}</span>
             <h2 class="h3-display">${esc(h.sitesHeadline)}</h2>
@@ -487,7 +487,7 @@
   function renderServiceAreasSection(data) {
     const sa = getServiceAreasConfig(data);
     return `
-      <section class="section-sm service-areas-section" id="service-areas">
+      <section class="section-sm service-areas-section home-sec-areas" id="service-areas">
         <div class="container">
           <div class="service-areas-header" data-reveal>
             <h2 class="h3-display">${esc(sa.heading)}</h2>

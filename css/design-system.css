@@ -2997,6 +2997,22 @@ ul, ol {
     scroll-margin-top: 88px;
   }
 
+  /* Swap Who We Are & Our Expertise on Mobile Only (Desktop Untouched) */
+  .page-shell.is-home-shell {
+    display: flex;
+    flex-direction: column;
+  }
+  .home-sec-hero { order: 1; }
+  .home-sec-intro { order: 2; }
+  .home-sec-expertise { order: 3; }
+  .home-sec-services { order: 4; padding-top: 40px !important; }
+  .home-sec-who { order: 5; }
+  .home-sec-process { order: 6; }
+  .home-sec-quality { order: 7; }
+  .home-sec-insights { order: 8; }
+  .home-sec-clients { order: 9; }
+  .home-sec-areas { order: 10; }
+
   /* Floating Glass Navbar & Mega Menu */
   .site-header {
     padding: 10px 12px;
@@ -3705,7 +3721,7 @@ ul, ol {
     line-height: 1.4;
   }
 
-  /* Interactive Services Pill Tabs */
+  /* Interactive Services ("What We Do") — Centered Mobile Layout & 2+1 Pill Grid */
   .service-tabs-grid {
     gap: 20px;
   }
@@ -3715,41 +3731,66 @@ ul, ol {
     width: 100%;
     max-width: 100%;
   }
+  .service-tabs-controls {
+    align-items: center;
+    text-align: center;
+  }
+  .service-tabs-controls .eyebrow {
+    display: inline-flex;
+    justify-content: center;
+    padding: 5px 13px;
+    border-radius: 99px;
+    background: var(--w-glass-blue);
+    border: 1px solid rgba(8, 118, 248, 0.16);
+    margin-bottom: 14px;
+  }
   .service-tab-visual {
     aspect-ratio: 4 / 3;
-    border-radius: 20px;
-    box-shadow: 0 16px 36px rgba(3, 16, 36, 0.12);
+    border-radius: 22px;
+    border: 1px solid rgba(8, 118, 248, 0.12);
+    box-shadow: 0 18px 40px rgba(3, 16, 36, 0.13);
   }
   .service-tab-badge {
     left: 12px;
     right: 12px;
     bottom: 12px;
-    padding: 9px 12px;
-    font-size: 0.76rem;
-    border-radius: 11px;
+    padding: 9px 14px;
+    font-size: 0.74rem;
+    text-align: center;
+    border-radius: 12px;
   }
   .service-tab-triggers {
-    flex-direction: row;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
     max-width: 100%;
     min-width: 0;
     overflow: visible;
     gap: 8px;
-    margin-bottom: 16px;
+    margin-bottom: 18px;
     padding-bottom: 0;
   }
   .service-tab-btn {
-    font-size: 0.82rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.75rem;
     line-height: 1.25;
-    letter-spacing: -0.01em;
-    padding: 9px 13px;
+    letter-spacing: -0.015em;
+    padding: 10px 8px;
     border-radius: 99px;
     background: var(--w-g100);
     color: var(--w-g700);
     border: 1px solid rgba(3, 16, 36, 0.08);
     white-space: nowrap;
-    flex-shrink: 0;
+    width: 100%;
+  }
+  .service-tab-btn:nth-child(3) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc(50% - 4px);
+    min-width: 174px;
   }
   .service-tab-btn:hover {
     transform: none;
@@ -3758,31 +3799,45 @@ ul, ol {
     background: var(--w-blue);
     color: var(--w-white);
     border-color: var(--w-blue);
-    box-shadow: 0 6px 16px rgba(8, 118, 248, 0.24);
+    box-shadow: 0 8px 18px rgba(8, 118, 248, 0.26);
   }
   .service-tab-btn .tab-num {
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     vertical-align: baseline;
-    margin-right: 6px;
+    margin-right: 5px;
+    flex-shrink: 0;
   }
   .service-tab-btn.is-active .tab-num {
     color: rgba(255, 255, 255, 0.85);
   }
   .service-tab-panel {
+    width: 100%;
     min-height: auto;
     margin-bottom: 18px;
+    padding: 16px 14px;
+    border-radius: 18px;
+    background: #F6F9FE;
+    border: 1px solid rgba(8, 118, 248, 0.12);
+    text-align: center;
   }
   .service-tab-desc {
-    font-size: 0.92rem;
-    line-height: 1.55;
-    margin-bottom: 12px;
+    font-size: 0.9rem;
+    line-height: 1.56;
+    margin: 0 auto 14px;
+    text-align: center;
+  }
+  .service-pill-list {
+    justify-content: center;
+    gap: 6px;
   }
   .service-pill {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     padding: 5px 11px;
+    background: var(--w-white);
+    border-color: rgba(8, 118, 248, 0.14);
   }
 
-  /* Section Headers, Industries, Swipeable Process, Quality & Insights */
+  /* Section Headers, Industries (Vibrant Photos), Swipeable Process, Quality & Insights */
   .section-header-split {
     gap: 16px;
     margin-bottom: 24px;
@@ -3791,30 +3846,61 @@ ul, ol {
     font-size: 0.94rem;
     line-height: 1.58;
   }
+  .home-sec-expertise .section-header-split {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .home-sec-expertise .section-header-split > div:first-child {
+    display: contents;
+  }
+  .home-sec-expertise .section-header-split .eyebrow {
+    order: 1;
+    align-self: flex-start;
+    margin-bottom: 0;
+  }
+  .home-sec-expertise .section-header-split > div:last-child {
+    order: 2;
+  }
+  .home-sec-expertise .section-header-split > div:first-child > div {
+    order: 3;
+    width: 100%;
+    margin-top: 2px !important;
+  }
   .industries-home-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
   }
   .industry-mini-card {
     padding: 14px 13px;
-    gap: 16px;
-    min-height: 144px;
+    gap: 20px;
+    min-height: 156px;
     border-radius: 18px;
+    border: 1px solid rgba(3, 16, 36, 0.1);
+    box-shadow: 0 10px 24px rgba(3, 16, 36, 0.08);
   }
   .industry-mini-bg {
-    opacity: 0.62;
-    filter: grayscale(10%) saturate(1.05);
+    opacity: 1;
+    filter: none;
   }
   .industry-mini-scrim {
-    background: linear-gradient(180deg, rgba(243, 245, 248, 0.38) 0%, rgba(243, 245, 248, 0.86) 65%, rgba(243, 245, 248, 0.95) 100%);
+    background: linear-gradient(180deg, rgba(3, 16, 36, 0.06) 0%, rgba(3, 16, 36, 0.34) 48%, rgba(3, 16, 36, 0.88) 100%);
   }
   .industry-mini-icon {
     width: 36px;
     height: 36px;
     border-radius: 10px;
+    background: rgba(255, 255, 255, 0.94);
+    border-color: rgba(255, 255, 255, 0.6);
+    box-shadow: 0 4px 12px rgba(3, 16, 36, 0.16);
+  }
+  .industry-mini-card .label-caps {
+    color: #8FC4FF;
   }
   .industry-mini-title {
     font-size: 0.86rem;
+    color: var(--w-white);
+    text-shadow: 0 2px 10px rgba(3, 16, 36, 0.45);
   }
   .process-grid {
     display: flex;
@@ -3984,13 +4070,50 @@ ul, ol {
     display: none;
   }
   .footer-dir-top {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+    row-gap: 16px;
     margin-bottom: 22px;
+    padding: 18px 0 8px;
   }
   .footer-dir-top > *,
   .footer-dir-top > *:first-child,
   .footer-dir-top > *:last-child {
-    padding: 22px 0;
+    padding: 0;
+    border-bottom: none;
+  }
+  .footer-brand-col {
+    grid-column: 1 / -1;
+    padding-bottom: 18px !important;
+    border-bottom: 1px solid rgba(3, 16, 36, 0.06) !important;
+  }
+  .footer-nav-col {
+    padding: 16px 14px !important;
+    border-radius: 16px;
+    background: linear-gradient(160deg, #F6F9FE 0%, #FFFFFF 100%);
+    border: 1px solid rgba(8, 118, 248, 0.14);
+    box-shadow: 0 8px 22px rgba(3, 16, 36, 0.035);
+    gap: 8px;
+  }
+  .footer-nav-title {
+    font-size: 0.72rem;
+    padding-bottom: 8px;
+    margin-bottom: 4px;
+    color: var(--w-blue);
+  }
+  .footer-nav-title::after {
+    right: 0;
+    background: linear-gradient(90deg, rgba(8, 118, 248, 0.28) 0%, rgba(8, 118, 248, 0.04) 100%);
+  }
+  .footer-nav-link {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--w-navy);
+    padding: 4px 0;
+  }
+  .footer-offices {
+    grid-column: 1 / -1;
+    padding-top: 6px !important;
   }
   .footer-brand-logo-wrap .footer-logo-primary {
     height: 24px;
@@ -4035,39 +4158,113 @@ ul, ol {
     max-width: 100%;
   }
 
-  /* Service Areas Mobile */
+  /* Service Areas Mobile — Neat Ordered Locations & Closing Card */
+  .service-areas-section {
+    padding-bottom: 44px;
+  }
+  .service-areas-header {
+    text-align: center;
+  }
+  .service-areas-sub {
+    font-size: 0.94rem;
+  }
   .service-areas-toolbar {
     padding: 12px;
   }
+  .service-areas-filters {
+    width: 100%;
+    justify-content: center;
+  }
   .service-area-filter-btn {
     padding: 7px 12px;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
   }
   .service-area-reset-btn {
     width: 100%;
     justify-content: center;
   }
   .service-areas-map {
-    height: 330px;
+    height: 320px;
   }
   .service-areas-card-strip {
     padding: 10px 12px;
   }
+  .service-areas-featured-title {
+    text-align: center;
+    font-size: 1.12rem;
+    margin-bottom: 14px;
+  }
   .service-areas-card {
-    padding: 18px 16px;
-    border-radius: 18px;
+    padding: 18px 14px;
+    border-radius: 22px;
+    border: 1px solid rgba(8, 118, 248, 0.14);
+    box-shadow: 0 14px 34px rgba(3, 16, 36, 0.06);
+  }
+  .service-areas-pill-badge {
+    display: table;
+    margin: 0 auto 14px;
   }
   .service-areas-melb-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
   .service-area-loc-item {
-    font-size: 0.88rem;
-    padding: 6px 4px;
+    font-size: 0.83rem;
+    padding: 10px 10px;
+    border-radius: 12px;
+    background: #F6F9FE;
+    border: 1px solid rgba(3, 16, 36, 0.06);
+    gap: 7px;
+  }
+  .service-area-loc-item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-content: center;
+    background: var(--w-ice-blue);
+    border-color: rgba(8, 118, 248, 0.2);
+  }
+  .service-areas-divider {
+    margin: 18px 0;
+  }
+  .service-areas-regional-title {
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .service-areas-regional-list {
+    justify-content: center;
+    gap: 7px;
+  }
+  .service-area-sep {
+    display: none;
   }
   .service-area-regional-btn {
-    font-size: 0.86rem;
-    padding: 4px 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 99px;
+    background: #F4F7FC;
+    border: 1px solid rgba(3, 16, 36, 0.07);
+    color: var(--w-navy);
+  }
+  .service-areas-note {
+    margin-top: 16px;
+    padding: 10px 12px;
+    border-radius: 11px;
+    background: #F8FAFD;
+    border-left: 3px solid var(--w-blue);
+    font-size: 0.8rem;
+    line-height: 1.48;
+  }
+  .service-areas-closing {
+    margin-top: 16px;
+    padding: 16px 18px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #EDF4FF 0%, #F7FAFF 100%);
+    border: 1px solid rgba(8, 118, 248, 0.16);
+    font-size: 0.9rem;
+    line-height: 1.56;
+    color: var(--w-navy);
+    font-weight: 500;
+    text-align: center;
   }
 
   /* Toast Notifications */
@@ -4113,9 +4310,15 @@ ul, ol {
 }
 
 @media (max-width: 340px) {
+  .service-tab-triggers,
   .industries-home-grid,
-  .metrics-bento.is-mobile-after-process {
+  .metrics-bento.is-mobile-after-process,
+  .footer-dir-top {
     grid-template-columns: 1fr;
+  }
+  .service-tab-btn:nth-child(3) {
+    width: 100%;
+    min-width: 0;
   }
   .footer-portal-links {
     grid-template-columns: 1fr;
