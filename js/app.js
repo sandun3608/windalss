@@ -189,7 +189,7 @@
               <a href="#/contact" class="mega-link"><span>Contact Windalls</span>${icon('arrowUpRight', 15)}</a>
               <a href="#/login" class="mega-link"><span>Portal Sign In</span>${icon('arrowUpRight', 15)}</a>
               <a href="#/register" class="mega-link"><span>Request Portal Access</span>${icon('arrowUpRight', 15)}</a>
-              <a href="#/admin" class="mega-link" style="color:var(--w-blue);"><span>Admin CMS Panel</span>${icon('arrowUpRight', 15)}</a>
+              <a href="#/admin" class="mega-link mega-admin-link" style="color:var(--w-blue);"><span>Admin CMS Panel</span>${icon('arrowUpRight', 15)}</a>
             </div>
           </div>
         </div>
@@ -354,8 +354,10 @@
 
       const isPortal = path === '/admin' || path.startsWith('/portal/');
       const isAuth = path === '/login' || path === '/register' || path === '/forgot-password';
+      const isHome = path === '/' || path === '';
 
       document.body.classList.toggle('is-admin-route', isPortal);
+      document.body.classList.toggle('is-home-route', isHome);
       if (header) header.classList.toggle('is-hidden-header', isPortal);
       if (footer) footer.classList.toggle('is-hidden-footer', isPortal || isAuth);
 
