@@ -53,7 +53,10 @@
     const insights = (data.insights || []).filter((a) => a.published !== false).slice(0, 3);
     const sites = data.sitesWorkedAt || [];
     const industriesPreview = (data.industries.items || []).slice(0, 10);
-    const orbitTitleHtml = esc(h.orbitHeadline).replace(/\n/g, '<br>');
+    const orbitLines = String(h.orbitHeadline || '').split('\n').filter(Boolean);
+    const orbitTitleHtml = orbitLines.length === 3
+      ? `${esc(orbitLines[0])}<span class="orbit-br-space"> </span><br class="orbit-br-first">${esc(orbitLines[1])}<br><span class="orbit-headline-accent">${esc(orbitLines[2])}</span>`
+      : esc(h.orbitHeadline).replace(/\n/g, '<br>');
 
     return `
       <div class="page-shell">
@@ -179,24 +182,38 @@
                 <span class="eyebrow">${esc(h.aboutEyebrow)}</span>
                 <h2 class="h3-display">${esc(h.aboutHeadline)}</h2>
                 <p class="body-lg">${esc(h.aboutDescription)}</p>
+                <p class="feature-mobile-sub">Commercial cleaning &amp; facilities partner since 2017 — structured management built around your site.</p>
                 <div style="margin-top:10px;">
                   ${buttonL(h.aboutButtonText, '#/about')}
                 </div>
               </div>
 
-              <div class="feature-list" data-stagger>
-                ${(h.whyPillars || []).map((p, idx) => `
-                  <div class="feature-row ${idx === 0 ? 'is-expanded' : ''}">
-                    <div class="feature-icon-circle">${icon(p.icon || 'shieldCheck', 22)}</div>
-                    <div class="feature-row-content">
-                      <div class="feature-row-head">
-                        <div class="feature-row-title">${esc(p.num)} — ${esc(p.title)}</div>
-                        <span class="feature-row-toggle" aria-hidden="true"></span>
+              <div class="feature-right-col">
+                <div class="feature-list" data-stagger>
+                  ${(h.whyPillars || []).map((p, idx) => `
+                    <div class="feature-row ${idx === 0 ? 'is-expanded' : ''}" data-pillar-index="${idx}">
+                      <div class="feature-row-mobile-top">
+                        <div class="feature-icon-circle">${icon(p.icon || 'shieldCheck', 22)}</div>
+                        <span class="feature-mobile-num">${esc(p.num)}</span>
                       </div>
-                      <p class="feature-row-desc">${esc(p.description)}</p>
+                      <div class="feature-row-content">
+                        <div class="feature-row-head">
+                          <div class="feature-row-title"><span class="feature-desktop-num">${esc(p.num)} — </span>${esc(p.title)}</div>
+                          <span class="feature-row-toggle" aria-hidden="true"></span>
+                        </div>
+                        <p class="feature-row-desc">${esc(p.description)}</p>
+                      </div>
                     </div>
+                  `).join('')}
+                </div>
+
+                <div class="feature-mobile-detail" id="feature-mobile-detail">
+                  <div class="feature-mobile-detail-head">
+                    <span class="feature-mobile-detail-num">${esc(((h.whyPillars || [])[0] || {}).num || '01')}</span>
+                    <strong>${esc(((h.whyPillars || [])[0] || {}).title || '')}</strong>
                   </div>
-                `).join('')}
+                  <p>${esc(((h.whyPillars || [])[0] || {}).description || '')}</p>
+                </div>
               </div>
             </div>
 
@@ -573,13 +590,28 @@
       }
     }
 
-    // Mobile Why Windalls interactive tap-to-expand accordion
+    // Mobile Why Windalls interactive Bento tiles + detail preview
+    const pillars = data.home.whyPillars || [];
+    const detailBox = document.getElementById('feature-mobile-detail');
     document.querySelectorAll('.feature-row').forEach((row) => {
       row.addEventListener('click', () => {
         if (window.innerWidth > 768) return;
-        const wasOpen = row.classList.contains('is-expanded');
+        const idx = Number(row.getAttribute('data-pillar-index') || 0);
         document.querySelectorAll('.feature-row.is-expanded').forEach((r) => r.classList.remove('is-expanded'));
-        if (!wasOpen) row.classList.add('is-expanded');
+        row.classList.add('is-expanded');
+        const item = pillars[idx];
+        if (detailBox && item) {
+          detailBox.classList.remove('is-tab-anim');
+          void detailBox.offsetWidth;
+          detailBox.classList.add('is-tab-anim');
+          detailBox.innerHTML = `
+            <div class="feature-mobile-detail-head">
+              <span class="feature-mobile-detail-num">${esc(item.num)}</span>
+              <strong>${esc(item.title)}</strong>
+            </div>
+            <p>${esc(item.description)}</p>
+          `;
+        }
       });
     });
 
