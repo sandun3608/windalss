@@ -24,15 +24,30 @@
     `;
   }
 
+  function formatHeroTitle(title) {
+    const raw = String(title == null ? '' : title).trim();
+    const idx = raw.lastIndexOf('. ');
+    if (idx === -1) return esc(raw);
+    const lead = raw.slice(0, idx + 1);
+    const tail = raw.slice(idx + 2).trim();
+    if (!tail) return esc(raw);
+    return `${esc(lead)} <span class="page-hero-title-accent">${esc(tail)}</span>`;
+  }
+
   function renderPageHero(eyebrow, title, subtitle, chips, bgImg) {
     return `
       <section class="page-hero">
-        <img class="page-hero-bg" src="${esc(bgImg || 'assets/images/hero-bg.jpg')}" alt="" loading="eager" />
-        <div class="page-hero-overlay"></div>
+        <div class="page-hero-bg-wrap">
+          <img class="page-hero-bg" src="${esc(bgImg || 'assets/images/hero-bg.jpg')}" alt="" loading="eager" />
+          <div class="page-hero-overlay"></div>
+        </div>
         <div class="container">
           <div class="page-hero-inner" data-reveal>
-            <div class="page-hero-eyebrow">${esc(eyebrow)}</div>
-            <h1 class="h1-display">${esc(title)}</h1>
+            <div class="page-hero-eyebrow">
+              <span class="page-hero-dot" aria-hidden="true"></span>
+              <span>${esc(eyebrow)}</span>
+            </div>
+            <h1 class="h1-display">${formatHeroTitle(title)}</h1>
             <p class="page-hero-sub">${esc(subtitle)}</p>
             ${chips && chips.length ? `
               <div class="page-hero-meta">
