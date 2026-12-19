@@ -241,7 +241,7 @@
               </div>
 
               <div class="feature-right-col">
-                <div class="feature-mobile-detail" id="feature-mobile-detail">
+                <div class="feature-mobile-detail" id="feature-mobile-detail" data-reveal>
                   ${renderMobilePillarSpotlight(h.whyPillars || [], 0)}
                 </div>
 

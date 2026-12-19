@@ -3560,15 +3560,17 @@ body.is-home-route .footer-portal-bar {
   .feature-mobile-detail {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 9px;
     padding: 18px 18px 16px;
     border-radius: 22px;
-    background:
-      radial-gradient(circle at 92% 8%, rgba(8, 118, 248, 0.28) 0%, rgba(8, 118, 248, 0) 56%),
-      linear-gradient(145deg, #061836 0%, #031024 68%, #081E42 100%);
-    border: 1px solid rgba(123, 183, 255, 0.22);
-    box-shadow: 0 20px 42px rgba(3, 16, 36, 0.18);
-    color: var(--w-white);
+    background: linear-gradient(155deg, var(--w-white) 0%, var(--w-ice-blue) 100%);
+    border: 1px solid rgba(3, 16, 36, 0.08);
+    border-top: 3px solid var(--w-blue);
+    box-shadow: 0 18px 40px rgba(3, 16, 36, 0.07);
+    color: var(--w-navy);
+  }
+  .feature-mobile-detail.is-tab-anim {
+    animation: tabFadeSlide 0.36s var(--ease-expo) both;
   }
   .feature-spotlight-top {
     display: flex;
@@ -3580,19 +3582,21 @@ body.is-home-route .footer-portal-bar {
     font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.06em;
-    color: var(--w-white);
-    background: var(--w-blue);
+    color: var(--w-blue);
+    background: var(--w-glass-blue);
+    border: 1px solid rgba(8, 118, 248, 0.2);
     padding: 4px 11px;
     border-radius: 99px;
-    box-shadow: 0 4px 14px rgba(8, 118, 248, 0.45);
+    box-shadow: none;
   }
   .feature-spotlight-icon {
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    color: #8FC4FF;
+    background: var(--w-white);
+    border: 1px solid rgba(8, 118, 248, 0.16);
+    color: var(--w-blue);
+    box-shadow: 0 4px 12px rgba(3, 16, 36, 0.05);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -3602,13 +3606,13 @@ body.is-home-route .footer-portal-bar {
     font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.25;
-    color: var(--w-white);
+    color: var(--w-navy);
     margin-top: 2px;
   }
   .feature-spotlight-desc {
     font-size: 0.87rem;
-    line-height: 1.54;
-    color: rgba(226, 238, 255, 0.86);
+    line-height: 1.56;
+    color: var(--w-g600);
   }
   .feature-spotlight-bars {
     display: grid;
@@ -3619,11 +3623,11 @@ body.is-home-route .footer-portal-bar {
   .feature-spotlight-bar {
     height: 3px;
     border-radius: 99px;
-    background: rgba(255, 255, 255, 0.16);
+    background: var(--w-g200);
     transition: background 0.28s ease;
   }
   .feature-spotlight-bar.is-active {
-    background: #4CA2FF;
+    background: var(--w-blue);
   }
   .feature-list {
     display: grid;
@@ -3638,14 +3642,32 @@ body.is-home-route .footer-portal-bar {
     padding: 12px;
     min-height: 88px;
     border-radius: 16px;
-    background: #F4F7FC;
+    background: var(--w-g100);
     border: 1.5px solid rgba(3, 16, 36, 0.06);
     border-bottom: 1.5px solid rgba(3, 16, 36, 0.06);
     cursor: pointer;
-    transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s var(--ease-expo);
+    transition-property: opacity, transform, background, border-color, box-shadow;
+    transition-duration: 0.72s, 0.82s, 0.25s, 0.25s, 0.25s;
+    transition-timing-function: var(--ease-expo), var(--ease-expo), ease, ease, ease;
   }
-  .feature-row:active {
+  .feature-list[data-stagger] > .feature-row {
+    opacity: 0;
+    transform: translateY(42px) scale(0.96);
+  }
+  .feature-list[data-stagger].is-revealed > .feature-row {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  .feature-list[data-stagger].is-revealed > .feature-row:nth-child(1) { transition-delay: 0.05s, 0.05s, 0s, 0s, 0s; }
+  .feature-list[data-stagger].is-revealed > .feature-row:nth-child(2) { transition-delay: 0.13s, 0.13s, 0s, 0s, 0s; }
+  .feature-list[data-stagger].is-revealed > .feature-row:nth-child(3) { transition-delay: 0.21s, 0.21s, 0s, 0s, 0s; }
+  .feature-list[data-stagger].is-revealed > .feature-row:nth-child(4) { transition-delay: 0.29s, 0.29s, 0s, 0s, 0s; }
+  .feature-list[data-stagger].is-revealed > .feature-row:nth-child(5) { transition-delay: 0.37s, 0.37s, 0s, 0s, 0s; }
+  .feature-list[data-stagger].is-revealed > .feature-row:nth-child(6) { transition-delay: 0.45s, 0.45s, 0s, 0s, 0s; }
+  .feature-list[data-stagger].is-revealed > .feature-row:active {
     transform: scale(0.97);
+    transition-delay: 0s;
+    transition-duration: 0.15s;
   }
   .feature-row.is-expanded {
     background: linear-gradient(135deg, #EBF3FF 0%, #FFFFFF 100%);
