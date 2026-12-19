@@ -1159,6 +1159,7 @@
           const match = filter === 'all' || blk.getAttribute('data-svc-cat') === filter;
           blk.style.display = match ? '' : 'none';
         });
+        if (global.WindallsMotion) global.WindallsMotion.checkVisibleRevealsAndCounters();
       });
     });
   }
@@ -1246,6 +1247,7 @@
         const hay = c.getAttribute('data-ind-search') || '';
         c.style.display = !q || hay.includes(q) ? '' : 'none';
       });
+      if (global.WindallsMotion) global.WindallsMotion.checkVisibleRevealsAndCounters();
     });
   }
 

@@ -135,6 +135,7 @@
           const match = cat === 'ALL' || c.getAttribute('data-article-cat') === cat;
           c.style.display = match ? '' : 'none';
         });
+        if (global.WindallsMotion) global.WindallsMotion.checkVisibleRevealsAndCounters();
       });
     });
   }

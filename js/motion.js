@@ -17,6 +17,7 @@
     isWheelActive: false,
     observers: [],
     scrollListeners: [],
+    lastIsMobile: window.innerWidth <= 768,
     prefersReduced: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
 
     initSmoothScroll() {
@@ -28,11 +29,16 @@
 
       window.addEventListener('resize', () => {
         const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+        const nowMobile = window.innerWidth <= 768;
         this.isSmoothEnabled = !this.prefersReduced && !touch && window.innerWidth > 1024;
-        if (window.innerWidth <= 768) {
+        if (nowMobile) {
           this.resetOrbitalInlineStyles();
         }
-        this.checkVisibleRevealsAndCounters();
+        if (nowMobile !== this.lastIsMobile) {
+          this.refreshAnimations();
+        } else {
+          this.checkVisibleRevealsAndCounters();
+        }
       }, { passive: true });
 
       window.addEventListener('wheel', (e) => {
@@ -176,24 +182,82 @@
       this.observers.forEach((obs) => obs.disconnect());
       this.observers = [];
 
+      const isMobile = window.innerWidth <= 768;
+      this.lastIsMobile = isMobile;
+
+      // Reset any previous mobile item-reveal markers cleanly
+      document.querySelectorAll('.has-mob-item-reveals').forEach((el) => {
+        el.classList.remove('has-mob-item-reveals');
+      });
+      document.querySelectorAll('.mob-reveal-item').forEach((el) => {
+        el.classList.remove('mob-reveal-item');
+        el.style.removeProperty('--mob-delay');
+      });
+
       const revealEls = document.querySelectorAll('[data-reveal], [data-stagger]');
       if (this.prefersReduced || !('IntersectionObserver' in window)) {
         revealEls.forEach((el) => el.classList.add('is-revealed'));
         return;
       }
 
-      const isMobile = window.innerWidth <= 768;
+      if (isMobile) {
+        const verticalGrids = document.querySelectorAll(
+          '.industries-home-grid, #industries-full-grid, .sites-grid, .stage-timeline, .bento-2, .bento-3, .insights-grid:not(.is-home-insights)'
+        );
+        verticalGrids.forEach((grid) => {
+          grid.classList.add('has-mob-item-reveals');
+          Array.from(grid.children).forEach((child) => {
+            child.classList.add('mob-reveal-item');
+          });
+        });
+      }
+
       const obs = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add('is-revealed');
+            this.settleCarouselAfterEntrance(entry.target);
             obs.unobserve(entry.target);
           }
         });
-      }, { threshold: isMobile ? 0.04 : 0.1, rootMargin: isMobile ? '0px 0px -10px 0px' : '0px 0px -40px 0px' });
+      }, {
+        threshold: isMobile ? 0.08 : 0.1,
+        rootMargin: isMobile ? '0px 0px -28px 0px' : '0px 0px -40px 0px'
+      });
 
-      revealEls.forEach((el) => obs.observe(el));
+      document.querySelectorAll('[data-reveal], [data-stagger]:not(.has-mob-item-reveals)').forEach((el) => {
+        obs.observe(el);
+      });
       this.observers.push(obs);
+
+      if (isMobile) {
+        const mobItems = document.querySelectorAll('.mob-reveal-item');
+        if (mobItems.length) {
+          const mobObs = new IntersectionObserver((entries) => {
+            const visible = entries
+              .filter((e) => e.isIntersecting)
+              .map((e) => e.target)
+              .filter((el) => {
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.height > 0;
+              })
+              .sort((a, b) => {
+                const ra = a.getBoundingClientRect();
+                const rb = b.getBoundingClientRect();
+                return Math.abs(ra.top - rb.top) > 12 ? ra.top - rb.top : ra.left - rb.left;
+              });
+
+            visible.forEach((el, idx) => {
+              el.style.setProperty('--mob-delay', `${Math.min(idx, 5) * 0.12}s`);
+              el.classList.add('is-revealed');
+              mobObs.unobserve(el);
+            });
+          }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+
+          mobItems.forEach((item) => mobObs.observe(item));
+          this.observers.push(mobObs);
+        }
+      }
 
       // Animated counters (start at 0 and count up smoothly when scrolled into view)
       const countEls = document.querySelectorAll('[data-count]');
@@ -253,17 +317,46 @@
       this.animateCounter(valEl, 100);
     },
 
+    settleCarouselAfterEntrance(el) {
+      if (!el || (!el.classList.contains('process-grid') && !el.classList.contains('is-home-insights'))) return;
+      if (el.classList.contains('is-carousel-settled')) return;
+      const settle = () => el.classList.add('is-carousel-settled');
+      el.addEventListener('touchstart', settle, { once: true, passive: true });
+      setTimeout(settle, 1650);
+    },
+
     checkVisibleRevealsAndCounters() {
       if (this.prefersReduced) return;
       const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+      const isMobile = window.innerWidth <= 768;
+      const revealMargin = isMobile ? 24 : 8;
 
-      document.querySelectorAll('[data-reveal]:not(.is-revealed), [data-stagger]:not(.is-revealed)').forEach((el) => {
+      document.querySelectorAll('[data-reveal]:not(.is-revealed), [data-stagger]:not(.has-mob-item-reveals):not(.is-revealed)').forEach((el) => {
         const rect = el.getBoundingClientRect();
         if (rect.width === 0 && rect.height === 0) return;
-        if (rect.top < vh - 8 && rect.bottom > 0) {
+        if (rect.top < vh - revealMargin && rect.bottom > 0) {
           el.classList.add('is-revealed');
+          this.settleCarouselAfterEntrance(el);
         }
       });
+
+      if (isMobile) {
+        const pendingMob = Array.from(document.querySelectorAll('.mob-reveal-item:not(.is-revealed)'))
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return (r.width > 0 || r.height > 0) && r.top < vh - 20 && r.bottom > 0;
+          })
+          .sort((a, b) => {
+            const ra = a.getBoundingClientRect();
+            const rb = b.getBoundingClientRect();
+            return Math.abs(ra.top - rb.top) > 12 ? ra.top - rb.top : ra.left - rb.left;
+          });
+
+        pendingMob.forEach((el, idx) => {
+          el.style.setProperty('--mob-delay', `${Math.min(idx, 5) * 0.12}s`);
+          el.classList.add('is-revealed');
+        });
+      }
 
       document.querySelectorAll('[data-count]').forEach((el) => {
         if (el.dataset.counted === '1') return;
