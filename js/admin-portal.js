@@ -1271,7 +1271,6 @@
       item.abn ? ['ABN / Licence Details', item.abn] : null
     ].filter(Boolean);
 
-    const telHref = item.phone ? `tel:${String(item.phone).replace(/[^+\d]/g, '')}` : '';
     const mailSubject = encodeURIComponent(`Re: ${kindMeta.title} — Windalls`);
 
     const allProjects = (data.portalData && data.portalData.projects) || [];
@@ -1341,28 +1340,38 @@
           </div>
 
           <div class="cms-modal-body">
-            <div class="cms-modal-grid">
-              ${fields.map(([label, val, href]) => `
-                <div class="cms-modal-tile">
-                  <span class="label-caps">${esc(label)}</span>
-                  ${href
-                    ? `<a href="${esc(href)}" style="color:var(--w-blue);font-weight:600;word-break:break-word;">${esc(val)}</a>`
-                    : `<strong>${esc(val)}</strong>`}
+            <section class="cms-modal-section is-customer">
+              <div class="cms-modal-sec-head">
+                <div>
+                  <span class="cms-sec-pill">01 &middot; Customer Details</span>
+                  <h4 class="h6-body cms-modal-sec-title">Client &amp; Enquiry Information</h4>
                 </div>
-              `).join('')}
-            </div>
+                ${item.date ? `<span class="cms-sec-chip">${esc(item.date)}</span>` : ''}
+              </div>
 
-            <div class="cms-modal-message">
-              <span class="label-caps" style="color:var(--w-blue);margin-bottom:6px;">${esc(kindMeta.messageLabel)}</span>
-              <p>${esc(kindMeta.messageText)}</p>
-            </div>
+              <div class="cms-modal-grid">
+                ${fields.map(([label, val, href]) => `
+                  <div class="cms-modal-tile">
+                    <span class="label-caps">${esc(label)}</span>
+                    ${href
+                      ? `<a href="${esc(href)}" style="color:var(--w-blue);font-weight:600;word-break:break-word;">${esc(val)}</a>`
+                      : `<strong>${esc(val)}</strong>`}
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="cms-modal-message">
+                <span class="label-caps" style="color:var(--w-blue);margin-bottom:6px;">${esc(kindMeta.messageLabel)}</span>
+                <p>${esc(kindMeta.messageText)}</p>
+              </div>
+            </section>
 
             ${isOwner ? `
-              <div class="cms-modal-onboard">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+              <section class="cms-modal-section is-project cms-modal-onboard">
+                <div class="cms-modal-sec-head">
                   <div>
-                    <span class="cms-section-badge" style="margin-bottom:4px;">Deal Confirmation &amp; Client Onboarding</span>
-                    <h4 class="h6-body" style="font-weight:700;color:var(--w-navy);">Project Details, Start Date &amp; Portal Access</h4>
+                    <span class="cms-sec-pill is-blue">02 &middot; Project Details</span>
+                    <h4 class="h6-body cms-modal-sec-title">Schedule, Start Date &amp; Portal Access</h4>
                   </div>
                   ${clientUser ? `<span class="status-badge is-active">ID: ${esc(readyCode)}</span>` : ''}
                 </div>
@@ -1408,14 +1417,14 @@
                     <span>${hasCredentials ? 'Update Details &amp; Regenerate Credentials' : 'Complete &amp; Generate Credentials'}</span>
                   </button>
                 </div>
-              </div>
+              </section>
 
               ${hasCredentials ? `
-                <div class="cms-welcome-preview" id="cms-generated-share-card">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <section class="cms-modal-section is-share cms-welcome-preview" id="cms-generated-share-card">
+                  <div class="cms-modal-sec-head">
                     <div>
-                      <span class="cms-section-badge" style="margin-bottom:3px;">Generated Access &amp; Project Pack</span>
-                      <div style="font-weight:700;font-size:0.94rem;color:var(--w-navy);">Client Login Credentials &amp; Welcome Message</div>
+                      <span class="cms-sec-pill is-green">03 &middot; Credentials &amp; Share</span>
+                      <div class="cms-modal-sec-title" style="font-size:0.95rem;">Client Login Credentials &amp; Welcome Message</div>
                     </div>
                     <span class="status-badge is-${esc(item.status === 'confirmed' ? 'confirmed' : 'completed')}">${item.status === 'confirmed' ? 'Confirmed &amp; Sent' : 'Ready to Share'}</span>
                   </div>
@@ -1433,23 +1442,27 @@
                     <button type="button" class="btn-sm is-ghost" id="cms-modal-download-pdf">${icon('download', 14)} <span>Download PDF</span></button>
                     <button type="button" class="btn-sm is-ghost" id="cms-modal-cancel-btn">Cancel</button>
                   </div>
-                </div>
+                </section>
               ` : ''}
             ` : ''}
 
-            <div class="form-group" style="margin-top:12px;">
-              <label class="form-label">Internal Staff / Owner Follow-up Note</label>
+            <section class="cms-modal-section is-note">
+              <div class="cms-modal-sec-head" style="margin-bottom:10px;">
+                <div>
+                  <span class="cms-sec-pill">Internal Note</span>
+                  <h4 class="h6-body cms-modal-sec-title">Staff / Owner Follow-up</h4>
+                </div>
+              </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <input type="text" id="cms-modal-note-input" class="form-input" style="flex:1;min-width:200px;" value="${esc(item.internalNote || '')}" placeholder="e.g. Contacted on WhatsApp, confirmed start date..." />
                 <button type="button" class="btn-sm is-ghost" id="cms-modal-save-note">${icon('check', 14)} Save Note</button>
               </div>
-            </div>
+            </section>
           </div>
 
           <div class="cms-modal-footer">
             <div class="cms-modal-footer-left">
-              ${telHref ? `<a href="${esc(telHref)}" class="btn-sm is-ghost">${icon('phone', 15)} <span>Call Client</span></a>` : ''}
-              <button type="button" class="btn-sm is-ghost" id="cms-modal-copy">${icon('fileText', 15)} <span>Copy Inquiry</span></button>
+              <button type="button" class="btn-sm is-success" id="cms-modal-mark-complete">${icon('check', 15)} <span>Complete</span></button>
             </div>
             <div class="cms-modal-footer-right">
               <button type="button" class="btn-sm is-ghost" id="cms-modal-archive">${icon('inbox', 15)} <span>${item.status === 'archived' ? 'Unarchive' : 'Archive'}</span></button>
@@ -2126,23 +2139,22 @@
         });
       }
 
-      const copyBtn = document.getElementById('cms-modal-copy');
-      if (copyBtn) {
-        copyBtn.addEventListener('click', () => {
+      const completeBtn = document.getElementById('cms-modal-mark-complete');
+      if (completeBtn) {
+        completeBtn.addEventListener('click', () => {
           const { col, idx } = activeInboxModal;
-          const item = (global.WindallsStore.get()[col] || [])[idx];
-          if (!item) return;
-          const text = Object.keys(item)
-            .filter((k) => k !== 'id')
-            .map((k) => `${k}: ${item[k]}`)
-            .join('\n');
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(() => {
-              global.WindallsApp.toast('Enquiry details copied to clipboard!', 'success');
-            });
+          const curItem = (global.WindallsStore.get()[col] || [])[idx];
+          if (!curItem) return;
+          if (isOwner && document.getElementById('onboard-proj-name')) {
+            saveLinkedProject(curItem, 'completed');
           } else {
-            global.WindallsApp.toast('Copy supported in HTTPS browsers.', 'info');
+            global.WindallsStore.update((d) => {
+              if (d[col] && d[col][idx]) d[col][idx].status = 'completed';
+            });
           }
+          global.WindallsStore.logActivity('Enquiry Completed', `${curItem.name || 'Enquiry'} marked as Completed.`);
+          global.WindallsApp.toast('Marked as Completed!', 'success');
+          rerenderFn();
         });
       }
 

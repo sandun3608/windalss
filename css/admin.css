@@ -415,6 +415,93 @@
   padding: 20px 24px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #F4F7FC;
+}
+
+.cms-modal-section {
+  background: var(--w-white);
+  border: 1px solid rgba(3, 16, 36, 0.085);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 4px 14px rgba(3, 16, 36, 0.03);
+}
+
+.cms-modal-section.is-customer {
+  border-top: 3px solid var(--w-navy);
+}
+
+.cms-modal-section.is-project {
+  margin-top: 0;
+  background: linear-gradient(180deg, #F4F9FF 0%, #FFFFFF 100%);
+  border: 1.5px solid rgba(8, 118, 248, 0.22);
+  border-top: 3px solid var(--w-blue);
+}
+
+.cms-modal-section.is-share {
+  margin-top: 0;
+  background: linear-gradient(180deg, #F2FBF7 0%, #FFFFFF 100%);
+  border: 1.5px solid rgba(16, 185, 129, 0.26);
+  border-top: 3px solid #10B981;
+}
+
+.cms-modal-section.is-note {
+  background: #F9FBFF;
+  border: 1px dashed rgba(3, 16, 36, 0.16);
+  padding: 14px 16px;
+}
+
+.cms-modal-sec-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(3, 16, 36, 0.065);
+}
+
+.cms-sec-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: #EEF2F7;
+  color: var(--w-navy);
+  margin-bottom: 5px;
+}
+
+.cms-sec-pill.is-blue {
+  background: rgba(8, 118, 248, 0.11);
+  color: var(--w-blue);
+}
+
+.cms-sec-pill.is-green {
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+}
+
+.cms-modal-sec-title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--w-navy);
+}
+
+.cms-sec-chip {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--w-slate-2);
+  background: #F1F5F9;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
 }
 
 .cms-modal-grid {
@@ -1199,7 +1286,12 @@
     padding: 16px 16px 12px;
   }
   .cms-modal-body {
-    padding: 14px 16px;
+    padding: 14px 14px;
+    gap: 12px;
+  }
+  .cms-modal-section {
+    padding: 14px;
+    border-radius: 14px;
   }
   .cms-modal-grid {
     grid-template-columns: 1fr;
@@ -1210,7 +1302,11 @@
     flex-direction: column;
     align-items: stretch;
   }
-  .cms-modal-footer-left,
+  .cms-modal-footer-left {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
   .cms-modal-footer-right {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
