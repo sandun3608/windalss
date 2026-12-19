@@ -933,7 +933,7 @@
     const pi = data.pageImages || {};
     const sites = data.sitesWorkedAt || [];
     return `
-      <div class="page-shell">
+      <div class="page-shell is-about-page">
         ${renderPageHero('02 · About Windalls', a.heroHeadline, a.heroSub, ['Founded on 2017 Industry Roots', 'Headquartered in Hawthorn, Melbourne', 'Servicing Melbourne & Sydney'], pi.aboutHero || 'assets/images/hero-about.jpg')}
 
         <section class="section">
@@ -942,16 +942,16 @@
               <div class="editorial-left" data-reveal>
                 <span class="eyebrow">Who We Are</span>
                 <h2 class="h3-display">More Than a Service Provider. A Dependable Partner.</h2>
-                <div style="margin-top:24px;border-radius:20px;overflow:hidden;aspect-ratio:4/3;">
+                <div class="about-intro-media">
                   <img src="${esc(pi.aboutIntro || 'assets/images/service-commercial.jpg')}" alt="Windalls Melbourne" style="width:100%;height:100%;object-fit:cover;" />
                 </div>
               </div>
               <div class="prose-stack" data-reveal>
                 ${(a.whoWeAre || []).map((p) => `<p>${esc(p)}</p>`).join('')}
-                <div style="margin-top:16px;padding-top:28px;border-top:1px solid var(--border-light);">
+                <div class="about-story-card">
                   <span class="eyebrow">Our Story</span>
                   <h3 class="h4-display" style="margin-bottom:14px;">${esc(a.storyTitle)}</h3>
-                  ${(a.storyParagraphs || []).map((p) => `<p style="margin-bottom:14px;">${esc(p)}</p>`).join('')}
+                  ${(a.storyParagraphs || []).map((p) => `<p>${esc(p)}</p>`).join('')}
                 </div>
               </div>
             </div>

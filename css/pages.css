@@ -149,6 +149,56 @@
   color: var(--w-g600);
 }
 
+/* About Windalls — Clean Justified Prose & Editorial Story Card */
+.is-about-page .prose-stack p,
+.is-about-page .bento-card p,
+.is-about-page .section-header-split .body-lg {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  hyphenate-limit-chars: 8 4 3;
+  letter-spacing: -0.008em;
+  word-spacing: -0.02em;
+}
+
+.is-about-page .prose-stack p {
+  font-size: 0.98rem;
+  line-height: 1.72;
+}
+
+.is-about-page .editorial-split.is-sticky-left .prose-stack > p:first-child {
+  color: var(--w-navy);
+  font-weight: 500;
+}
+
+.about-intro-media {
+  margin-top: 24px;
+  border-radius: 20px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  box-shadow: 0 18px 42px rgba(3, 16, 36, 0.1);
+  border: 1px solid rgba(3, 16, 36, 0.06);
+}
+
+.about-story-card {
+  margin-top: 18px;
+  padding: clamp(22px, 3vw, 30px);
+  border-radius: 20px;
+  background: linear-gradient(160deg, #F6F9FF 0%, var(--w-white) 100%);
+  border: 1px solid rgba(8, 118, 248, 0.14);
+  border-left: 3.5px solid var(--w-blue);
+  box-shadow: 0 14px 32px rgba(3, 16, 36, 0.045);
+}
+
+.about-story-card p {
+  margin-bottom: 14px;
+}
+
+.about-story-card p:last-child {
+  margin-bottom: 0;
+}
+
 /* Bento Grids */
 .bento-2 {
   display: grid;
@@ -1247,7 +1297,53 @@
     gap: 10px;
   }
 
-  /* Sites Grid on About Page */
+  /* Sites Grid & About Page Mobile Polish */
+  .is-about-page .section {
+    padding: 36px 0;
+  }
+  .is-about-page .section-sm {
+    padding: 28px 0;
+  }
+  .is-about-page .eyebrow {
+    display: inline-flex;
+    padding: 5px 12px;
+    border-radius: 99px;
+    background: var(--w-glass-blue);
+    border: 1px solid rgba(8, 118, 248, 0.16);
+    color: var(--w-blue);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .is-about-page .prose-stack p,
+  .is-about-page .bento-card p,
+  .is-about-page .section-header-split .body-lg {
+    font-size: 0.9rem !important;
+    line-height: 1.66 !important;
+    letter-spacing: -0.01em;
+    word-spacing: -0.025em;
+  }
+  .is-about-page .about-intro-media {
+    margin-top: 16px;
+    border-radius: 16px;
+  }
+  .is-about-page .about-story-card {
+    margin-top: 10px;
+    padding: 18px 16px;
+    border-radius: 18px;
+  }
+  .is-about-page .bento-3 .bento-card {
+    background: var(--w-white);
+    border: 1px solid rgba(3, 16, 36, 0.07);
+    border-top: 2.5px solid rgba(8, 118, 248, 0.28);
+    box-shadow: 0 10px 24px rgba(3, 16, 36, 0.04);
+  }
+  .is-about-page .quality-split {
+    background: linear-gradient(160deg, var(--w-white) 0%, #F5F9FF 100%);
+    border: 1px solid rgba(8, 118, 248, 0.14);
+  }
   .sites-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
