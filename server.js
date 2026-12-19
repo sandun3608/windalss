@@ -20,9 +20,10 @@ const DATA_DIR = process.env.DATA_DIR
   : path.join(ROOT_DIR, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'site-data.json');
 
-const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '');
-const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
-const UPSTASH_KEY = process.env.UPSTASH_DATA_KEY || 'windalls_cms_data_v1';
+const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
+const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+const UPSTASH_KEY = (process.env.UPSTASH_DATA_KEY || 'windalls_cms_data_v1').trim();
+const upstashMeta = { lastReadStatus: '', lastWriteOk: null, lastError: '' };
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const RESEND_FROM = process.env.RESEND_FROM || 'Windalls Website <onboarding@resend.dev>';
@@ -162,19 +163,40 @@ function appendLog(state, action, details, actor, role) {
 }
 
 async function readUpstash() {
-  if (!UPSTASH_URL || !UPSTASH_TOKEN || typeof fetch !== 'function') return null;
+  if (!UPSTASH_URL || !UPSTASH_TOKEN || typeof fetch !== 'function') {
+    upstashMeta.lastReadStatus = 'disabled';
+    return { status: 'disabled', data: null };
+  }
   try {
     const res = await fetch(`${UPSTASH_URL}/get/${encodeURIComponent(UPSTASH_KEY)}`, {
       headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` }
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      upstashMeta.lastReadStatus = 'error';
+      upstashMeta.lastError = `HTTP ${res.status}`;
+      console.warn('Upstash read warning:', res.status);
+      return { status: 'error', data: null };
+    }
     const body = await res.json();
-    if (!body || !body.result) return null;
-    const parsed = typeof body.result === 'string' ? JSON.parse(body.result) : body.result;
-    return parsed && parsed.brand && parsed.home ? parsed : null;
+    if (!body || body.result === null || body.result === undefined) {
+      upstashMeta.lastReadStatus = 'empty';
+      return { status: 'empty', data: null };
+    }
+    let parsed = body.result;
+    for (let i = 0; i < 3 && typeof parsed === 'string'; i++) {
+      parsed = JSON.parse(parsed);
+    }
+    if (parsed && typeof parsed === 'object' && parsed.brand && parsed.home) {
+      upstashMeta.lastReadStatus = 'ok';
+      return { status: 'ok', data: parsed };
+    }
+    upstashMeta.lastReadStatus = 'empty';
+    return { status: 'empty', data: null };
   } catch (err) {
+    upstashMeta.lastReadStatus = 'error';
+    upstashMeta.lastError = err.message || 'Read failed';
     console.warn('Upstash read warning:', err.message);
-    return null;
+    return { status: 'error', data: null };
   }
 }
 
@@ -187,10 +209,20 @@ async function writeUpstash(state) {
         Authorization: `Bearer ${UPSTASH_TOKEN}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify(JSON.stringify(state))
+      body: JSON.stringify(state)
     });
+    upstashMeta.lastWriteOk = res.ok;
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      upstashMeta.lastError = `HTTP ${res.status}${errText ? ': ' + errText.slice(0, 120) : ''}`;
+      console.warn('Upstash write HTTP warning:', upstashMeta.lastError);
+    } else {
+      upstashMeta.lastError = '';
+    }
     return res.ok;
   } catch (err) {
+    upstashMeta.lastWriteOk = false;
+    upstashMeta.lastError = err.message || 'Write failed';
     console.warn('Upstash write warning:', err.message);
     return false;
   }
@@ -230,9 +262,9 @@ async function getState() {
   if (memoryState) return memoryState;
 
   const remote = await readUpstash();
-  if (remote) {
-    const migrated = migrateStateToLatest(remote);
-    memoryState = remote;
+  if (remote.status === 'ok' && remote.data) {
+    const migrated = migrateStateToLatest(remote.data);
+    memoryState = remote.data;
     if (migrated) await saveState(memoryState);
     return memoryState;
   }
@@ -244,7 +276,7 @@ async function getState() {
       if (parsed && parsed.brand && parsed.home) {
         const migrated = migrateStateToLatest(parsed);
         memoryState = parsed;
-        if (migrated) await saveState(memoryState);
+        if (migrated && remote.status !== 'error') await saveState(memoryState);
         return memoryState;
       }
     }
@@ -253,7 +285,9 @@ async function getState() {
   }
 
   memoryState = clone(DEFAULT_DATA);
-  await saveState(memoryState);
+  if (remote.status !== 'error') {
+    await saveState(memoryState);
+  }
   return memoryState;
 }
 
@@ -426,6 +460,9 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true,
         persistence: UPSTASH_URL && UPSTASH_TOKEN ? 'upstash+disk' : 'disk',
+        upstashReadStatus: upstashMeta.lastReadStatus || 'n/a',
+        upstashWriteOk: upstashMeta.lastWriteOk,
+        upstashError: upstashMeta.lastError || null,
         version: state.version || DEFAULT_DATA.version
       });
     }

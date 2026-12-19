@@ -44,6 +44,7 @@
     data: null,
     listeners: [],
     serverSyncAvailable: false,
+    serverPersistence: '',
     serverEndpoint: null,
     serverSyncPromise: null,
     saveSeq: 0,
@@ -212,6 +213,13 @@
       };
 
       this.serverSyncPromise = (async () => {
+        try {
+          const hRes = await fetch('api/health', { method: 'GET', cache: 'no-store' });
+          if (hRes.ok) {
+            const hJson = await hRes.json();
+            if (hJson && hJson.persistence) this.serverPersistence = hJson.persistence;
+          }
+        } catch (e) {}
         let json = await tryJsonEndpoint('api/data');
         if (json && (json.brand || json.status === 'empty')) {
           this.serverSyncAvailable = true;
@@ -295,6 +303,10 @@
                 if (probe.ok) {
                   this.serverSyncAvailable = true;
                   this.serverEndpoint = 'api/data';
+                  try {
+                    const hj = await probe.json();
+                    if (hj && hj.persistence) this.serverPersistence = hj.persistence;
+                  } catch (e) {}
                 }
               } catch (e) {}
             }

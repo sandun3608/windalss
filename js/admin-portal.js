@@ -258,7 +258,7 @@
               <button type="button" class="portal-mobile-toggle" id="portal-mobile-toggle" aria-label="Toggle Menu">${icon('menu', 20)}</button>
               <div class="portal-topbar-title-wrap">
                 <div class="portal-topbar-title">${esc(tabTitles[activeAdminTab] || 'Windalls Owner Studio')}</div>
-                <div class="portal-topbar-sub">${global.WindallsStore.serverSyncAvailable ? 'Owner Full Access · Live Server Sync Active' : 'Owner Full Control · Tracking, People, Projects & CMS'}</div>
+                <div class="portal-topbar-sub">${global.WindallsStore.serverSyncAvailable ? (global.WindallsStore.serverPersistence === 'upstash+disk' ? 'Owner Full Access · Live Upstash Cloud Sync Active' : global.WindallsStore.serverPersistence === 'disk' ? 'Owner Full Access · Temporary Disk Only (Add Upstash Keys)' : 'Owner Full Access · Live Server Sync Active') : 'Owner Full Control · Tracking, People, Projects & CMS'}</div>
               </div>
             </div>
             <div class="portal-topbar-actions">
