@@ -1158,6 +1158,12 @@
         blocks.forEach((blk) => {
           const match = filter === 'all' || blk.getAttribute('data-svc-cat') === filter;
           blk.style.display = match ? '' : 'none';
+          if (match) {
+            blk.querySelectorAll('[data-reveal], [data-stagger], .mob-reveal-item').forEach((el) => {
+              el.style.setProperty('--mob-delay', '0s');
+              el.classList.add('is-revealed');
+            });
+          }
         });
         if (global.WindallsMotion) global.WindallsMotion.checkVisibleRevealsAndCounters();
       });
@@ -1179,7 +1185,8 @@
             <div class="section-header-split" data-reveal>
               <div>
                 <span class="eyebrow">The Industries We Support</span>
-                <input type="search" id="industry-search" class="form-input" placeholder="Filter industries (e.g. Medical, Retail, Strata)..." style="margin-top:8px;" />
+                <input type="search" id="industry-search" class="form-input" placeholder="Search industries (e.g. Medical, Retail, Strata)..." autocomplete="off" style="margin-top:8px;" />
+                <div id="industry-search-status" style="margin-top:8px;font-size:0.8rem;color:var(--w-g500);font-weight:500;"></div>
               </div>
               <div>
                 <h2 class="h3-display" style="margin-bottom:12px;">Cleaning Solutions Designed Around Your Industry</h2>
@@ -1206,8 +1213,9 @@
                   'assets/images/melbourne-sydney.jpg'
                 ];
                 const coverImg = item.image || defaultImgs[idx % defaultImgs.length];
+                const searchHay = [item.num, item.name, item.tagline, item.desc, (item.areas || []).join(' ')].join(' ').toLowerCase();
                 return `
-                  <article class="industry-full-card" data-ind-search="${esc((item.name + ' ' + item.desc + ' ' + (item.areas || []).join(' ')).toLowerCase())}">
+                  <article class="industry-full-card" data-ind-search="${esc(searchHay)}">
                     <div class="industry-full-media">
                       <img src="${esc(coverImg)}" alt="${esc(item.name)}" loading="lazy" />
                       <div class="industry-full-media-scrim" aria-hidden="true"></div>
@@ -1231,6 +1239,11 @@
                 `;
               }).join('')}
             </div>
+            <div id="industries-empty-state" class="bento-card" style="display:none;text-align:center;padding:36px 22px;margin-top:16px;">
+              <h3 class="h5-body" style="margin-bottom:8px;">No Matching Industries Found</h3>
+              <p class="body-r" style="margin-bottom:16px;">Try searching by sector or area (e.g. Medical, Retail, Strata, Warehouse, Gyms).</p>
+              <button type="button" class="btn-sm is-blue" id="industry-search-reset">Show All Industries</button>
+            </div>
           </div>
         </section>
       </div>
@@ -1239,16 +1252,62 @@
 
   function bindIndustries() {
     const input = document.getElementById('industry-search');
-    if (!input) return;
-    const cards = document.querySelectorAll('#industries-full-grid .industry-full-card');
-    input.addEventListener('input', () => {
+    const grid = document.getElementById('industries-full-grid');
+    if (!input || !grid) return;
+    const cards = Array.from(grid.querySelectorAll('.industry-full-card'));
+    const statusEl = document.getElementById('industry-search-status');
+    const emptyEl = document.getElementById('industries-empty-state');
+    const resetBtn = document.getElementById('industry-search-reset');
+
+    const applyFilter = () => {
       const q = input.value.trim().toLowerCase();
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+      let shown = 0;
+
+      if (q) {
+        grid.classList.add('is-revealed');
+        const headerSplit = input.closest('[data-reveal]');
+        if (headerSplit) headerSplit.classList.add('is-revealed');
+      }
+
       cards.forEach((c) => {
         const hay = c.getAttribute('data-ind-search') || '';
-        c.style.display = !q || hay.includes(q) ? '' : 'none';
+        const match = !terms.length || terms.every((t) => hay.includes(t));
+        c.style.display = match ? '' : 'none';
+        if (match) {
+          shown += 1;
+          if (q) {
+            c.style.setProperty('--mob-delay', '0s');
+            c.classList.add('is-revealed');
+          }
+        }
       });
+
+      if (statusEl) {
+        statusEl.textContent = q ? `Showing ${shown} of ${cards.length} industries` : '';
+      }
+      if (emptyEl) {
+        emptyEl.style.display = shown === 0 ? '' : 'none';
+      }
       if (global.WindallsMotion) global.WindallsMotion.checkVisibleRevealsAndCounters();
+    };
+
+    input.addEventListener('input', applyFilter);
+    input.addEventListener('search', applyFilter);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyFilter();
+        input.blur();
+      }
     });
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        input.value = '';
+        applyFilter();
+        input.focus();
+      });
+    }
   }
 
   /* ========================================================================

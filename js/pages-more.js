@@ -125,15 +125,21 @@
 
   function bindInsights() {
     const bar = document.getElementById('insights-filter-bar');
-    if (!bar) return;
-    const cards = document.querySelectorAll('#insights-list-grid .insight-card');
+    const grid = document.getElementById('insights-list-grid');
+    if (!bar || !grid) return;
+    const cards = grid.querySelectorAll('.insight-card');
     bar.querySelectorAll('[data-ins-cat]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const cat = btn.getAttribute('data-ins-cat');
         bar.querySelectorAll('.filter-pill').forEach((b) => b.classList.toggle('is-active', b === btn));
+        grid.classList.add('is-revealed');
         cards.forEach((c) => {
           const match = cat === 'ALL' || c.getAttribute('data-article-cat') === cat;
           c.style.display = match ? '' : 'none';
+          if (match) {
+            c.style.setProperty('--mob-delay', '0s');
+            c.classList.add('is-revealed');
+          }
         });
         if (global.WindallsMotion) global.WindallsMotion.checkVisibleRevealsAndCounters();
       });

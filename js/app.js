@@ -46,7 +46,8 @@
     getCurrentPath() {
       let hash = window.location.hash || '#/';
       if (!hash.startsWith('#/')) hash = '#/';
-      return hash.slice(1); // e.g., '/', '/services', '/insights/slug'
+      const raw = hash.slice(1) || '/';
+      return raw.length > 1 ? raw.replace(/\/+$/, '') : raw; // e.g., '/', '/services', '/insights/slug'
     },
 
     closeMegaMenu() {
