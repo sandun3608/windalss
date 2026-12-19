@@ -341,7 +341,6 @@
             <div class="footer-portal-bar">
               <div class="footer-portal-links">
                 <a href="#/login" class="footer-utility-link">Portal Sign In</a>
-                <a href="#/register" class="footer-utility-link">Request Portal Access</a>
                 <a href="#/portal/client" class="footer-utility-link">Client Portal</a>
                 <a href="#/portal/employee" class="footer-utility-link">Employee Portal</a>
               </div>
@@ -505,9 +504,9 @@
         appEl.innerHTML = global.WindallsPagesMore.renderAuth('login');
         global.WindallsPagesMore.bindAuth();
       } else if (path === '/register') {
-        document.title = 'Request Portal Access | Windalls';
-        appEl.innerHTML = global.WindallsPagesMore.renderAuth('register');
-        global.WindallsPagesMore.bindAuth();
+        this.toast('Portal accounts are issued directly by Windalls Administration.', 'info');
+        location.hash = '#/login';
+        return;
       } else if (path === '/forgot-password') {
         document.title = 'Reset Password | Windalls';
         appEl.innerHTML = global.WindallsPagesMore.renderAuth('forgot');

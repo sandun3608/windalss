@@ -16,12 +16,15 @@
   let activeAdminTab = 'dashboard';
   let activeStaffTab = 'staff-overview';
   let activeUserRoleFilter = 'all';
+  let activeTrackingFilter = 'all';
   let activeInboxFilter = 'active';
   let activeInboxModal = null;
   let activeProjectModalIdx = null;
+  let activeUserCredsModalId = null;
   let pendingModalScrollTarget = '';
   let activeInboxEscHandler = null;
   let activeProjectEscHandler = null;
+  let activeUserCredsEscHandler = null;
 
   const BUILTIN_IMAGES = [
     { label: 'Hero Exterior Property (New Hero)', val: 'assets/images/hero-house-bg.jpg' },
@@ -158,7 +161,7 @@
     const proposalsCount = (data.proposals || []).length;
     const enquiriesCount = (data.enquiries || []).length;
     const appsCount = (data.applications || []).length;
-    const pendingUsers = (data.users || []).filter((u) => u.status === 'pending').length;
+    const staffCount = (data.users || []).filter((u) => u.role === 'staff').length;
     const projectsCount = ((data.portalData && data.portalData.projects) || []).length;
     const logsCount = (data.activityLogs || []).length;
 
@@ -169,7 +172,7 @@
           { id: 'dashboard', label: 'Dashboard & Overview', ic: 'grid' },
           { id: 'projects', label: 'Projects', ic: 'building', count: projectsCount },
           { id: 'inbox', label: 'Mail, Proposals & Leads', ic: 'inbox', count: proposalsCount + enquiriesCount + appsCount },
-          { id: 'users', label: 'People & Approvals', ic: 'user', count: pendingUsers || null },
+          { id: 'users', label: 'People & Staff Access', ic: 'user', count: staffCount || null },
           { id: 'tracking', label: 'Activity Tracking Log', ic: 'clock', count: logsCount || null }
         ]
       },
@@ -199,7 +202,7 @@
       'dashboard': 'Owner Studio Overview',
       'projects': 'Client Projects, Teams & Shift Schedules',
       'inbox': 'Mail, Proposals, Enquiries & Applications',
-      'users': 'People Management (Staff, Employees & Clients)',
+      'users': 'People, Staff Tracking & Portal Access',
       'tracking': 'Owner Activity & Security Tracking Log',
       'logos-media': 'Logos & All Website Images',
       'brand': 'Brand Identity & Contact Details',
@@ -281,7 +284,7 @@
     const pi = data.pageImages || {};
 
     if (tab === 'dashboard') {
-      const pendingUsers = (data.users || []).filter((u) => u.status === 'pending').length;
+      const staffTotal = (data.users || []).filter((u) => u.role === 'staff').length;
       const totalLeads = (data.proposals || []).length + (data.enquiries || []).length + (data.applications || []).length;
       const activeProjects = ((data.portalData && data.portalData.projects) || []).length;
       const recentLogs = (data.activityLogs || []).slice(0, 5);
@@ -290,11 +293,11 @@
           <div>
             <span class="label-caps" style="color:#8FC4FF;margin-bottom:6px;">Windalls Owner Control Centre</span>
             <h1>Full Visibility Across Operations, People &amp; Website.</h1>
-            <p>Manage client projects, staff &amp; employee approvals, live activity tracking, incoming mail enquiries, website CMS updates, and system Danger Zone controls.</p>
+            <p>Create Staff, Employee &amp; Client IDs with passwords, track Staff activity, manage projects, incoming mail enquiries, and live website CMS updates.</p>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <button type="button" class="btn-sm is-white" data-admin-tab="projects">${icon('building', 15)} <span>Projects</span></button>
-            <button type="button" class="btn-sm is-blue" style="border:1px solid rgba(255,255,255,0.28);" data-admin-tab="users">${icon('user', 15)} <span>People &amp; Approvals</span></button>
+            <button type="button" class="btn-sm is-blue" style="border:1px solid rgba(255,255,255,0.28);" data-admin-tab="users">${icon('user', 15)} <span>People &amp; Staff Access</span></button>
           </div>
         </div>
 
@@ -308,8 +311,8 @@
             <div class="admin-stat-val">${totalLeads}</div>
           </div>
           <div class="admin-stat-card">
-            <span class="label-caps">Pending Approvals</span>
-            <div class="admin-stat-val">${pendingUsers}</div>
+            <span class="label-caps">Staff Members</span>
+            <div class="admin-stat-val">${staffTotal}</div>
           </div>
           <div class="admin-stat-card">
             <span class="label-caps">Tracked Events</span>
@@ -327,7 +330,7 @@
           <div class="bento-3" style="gap:14px;">
             ${[
               ['projects', 'Projects & Client Sites', 'View all onboarded client projects, Project Heads, workers, start dates & deadlines'],
-              ['users', 'People & Approvals', 'Approve, reject or create Staff, Employee & Client accounts with login IDs'],
+              ['users', 'People & Staff Access', 'Create Staff, Employee & Client IDs with passwords & track Staff activity'],
               ['tracking', 'Activity Tracking Log', 'Audit logins, approvals, CMS changes, enquiry updates & shift clock-ins'],
               ['inbox', 'Mail & Leads Inbox', 'Review all client proposals, contact enquiries & job/subcontractor forms'],
               ['logos-media', 'Logos & All Images', 'Swap Navbar/Footer logos, Hero backgrounds, and every page banner'],
@@ -829,6 +832,17 @@
       const activeAdmin = (data.users || []).find((u) => session && u.id === session.id && u.role === 'admin')
         || (data.users || []).find((u) => u.role === 'admin');
       const allUsers = data.users || [];
+      const staffUsers = allUsers.filter((u) => u.role === 'staff');
+      const empUsers = allUsers.filter((u) => u.role === 'employee');
+      const clientUsers = allUsers.filter((u) => u.role === 'client');
+      const pendingCount = allUsers.filter((u) => u.status === 'pending').length;
+      const allLogs = data.activityLogs || [];
+      const getUserLogs = (u) => allLogs.filter((l) =>
+        (l.actorId && l.actorId === u.id) ||
+        (l.actorCode && u.userCode && l.actorCode === u.userCode) ||
+        (l.actor && u.name && l.actor === u.name && l.role === u.role)
+      );
+
       const filteredUsers = allUsers.map((u, idx) => ({ u, idx })).filter(({ u }) => {
         if (activeUserRoleFilter === 'all') return true;
         if (activeUserRoleFilter === 'pending') return u.status === 'pending';
@@ -836,48 +850,87 @@
         return u.role === activeUserRoleFilter;
       });
 
+      const userFilterPills = [
+        ['all', `All People (${allUsers.length})`],
+        ['staff', `Staff (${staffUsers.length})`],
+        ['employee', `Employees (${empUsers.length})`],
+        ['client', `Clients (${clientUsers.length})`],
+        ...(pendingCount > 0 ? [['pending', `Pending (${pendingCount})`]] : []),
+        ['rejected', 'Inactive / Suspended']
+      ];
+
       return `
+        <div class="admin-stats-grid" style="margin-bottom:20px;">
+          <div class="admin-stat-card">
+            <span class="label-caps">Staff Members</span>
+            <div class="admin-stat-val">${staffUsers.length}</div>
+            <div style="font-size:0.78rem;color:var(--w-g500);margin-top:4px;">${staffUsers.filter((u) => u.status === 'active').length} active</div>
+          </div>
+          <div class="admin-stat-card">
+            <span class="label-caps">Employees (Field)</span>
+            <div class="admin-stat-val">${empUsers.length}</div>
+            <div style="font-size:0.78rem;color:var(--w-g500);margin-top:4px;">${empUsers.filter((u) => u.status === 'active').length} active</div>
+          </div>
+          <div class="admin-stat-card">
+            <span class="label-caps">Client Accounts</span>
+            <div class="admin-stat-val">${clientUsers.length}</div>
+            <div style="font-size:0.78rem;color:var(--w-g500);margin-top:4px;">${clientUsers.filter((u) => u.status === 'active').length} active</div>
+          </div>
+          <div class="admin-stat-card">
+            <span class="label-caps">Total Portal Accounts</span>
+            <div class="admin-stat-val">${allUsers.length}</div>
+            <div style="font-size:0.78rem;color:var(--w-g500);margin-top:4px;">Direct Owner Access</div>
+          </div>
+        </div>
+
         <div class="cms-panel">
           <div class="cms-panel-header">
             <div>
               <span class="cms-section-badge">Owner Control</span>
-              <h2 class="h5-body">Create Staff, Employee or Client Account</h2>
-              <p class="body-r" style="font-size:0.84rem;">Provision new accounts directly with a login email &amp; ID (e.g. STF-102, EMP-202, CLI-302).</p>
+              <h2 class="h5-body">Create Staff, Employee or Client Access</h2>
+              <p class="body-r" style="font-size:0.84rem;">Directly generate an active ID &amp; password for Staff, Employees, or Clients without any access request.</p>
             </div>
           </div>
           <form id="owner-create-user-form">
             <div class="cms-form-grid">
               <div class="form-group">
-                <label class="form-label">Full Name *</label>
-                <input type="text" name="name" class="form-input" required placeholder="e.g. Kavindu Perera" />
-              </div>
-              <div class="form-group">
                 <label class="form-label">Role Type *</label>
-                <select name="role" class="form-select">
+                <select name="role" id="owner-create-role" class="form-select">
                   <option value="staff">Staff (Website &amp; Mail Operations)</option>
                   <option value="employee">Employee (Field / Cleaning Worker)</option>
                   <option value="client">Client (Commercial Property Portal)</option>
                 </select>
               </div>
               <div class="form-group">
+                <label class="form-label">Full Name *</label>
+                <input type="text" name="name" class="form-input" required placeholder="e.g. Kavindu Perera" />
+              </div>
+              <div class="form-group">
                 <label class="form-label">Login Email *</label>
                 <input type="email" name="email" class="form-input" required placeholder="user@windalls.com.au" />
               </div>
               <div class="form-group">
-                <label class="form-label">Staff / Member ID (Optional)</label>
-                <input type="text" name="userCode" class="form-input" placeholder="Auto-generated if blank (e.g. STF-102)" />
+                <label class="form-label">Phone / WhatsApp (Optional)</label>
+                <input type="tel" name="phone" class="form-input" placeholder="04XX XXX XXX" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">User ID (Auto if blank)</label>
+                <input type="text" name="userCode" class="form-input" placeholder="e.g. STF-102, EMP-202, CLI-302" />
               </div>
               <div class="form-group">
                 <label class="form-label">Organisation / Team *</label>
                 <input type="text" name="organisation" class="form-input" required placeholder="e.g. Melbourne Operations / Site Name" />
               </div>
-              <div class="form-group">
+              <div class="form-group is-full">
                 <label class="form-label">Initial Password *</label>
-                <input type="password" name="password" class="form-input" required minlength="6" placeholder="Minimum 6 characters" autocomplete="new-password" />
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <input type="text" name="password" id="owner-create-pw" class="form-input" style="flex:1;min-width:180px;" required minlength="6" placeholder="Click Generate or type 6+ chars" autocomplete="new-password" />
+                  <button type="button" class="btn-sm is-ghost" id="owner-gen-user-pw">${icon('sparkles', 14)} Generate Password</button>
+                </div>
               </div>
             </div>
             <div style="margin-top:16px;display:flex;justify-content:flex-end;">
-              <button type="submit" class="btn-sm is-blue">${icon('plus', 15)} Create Active Account</button>
+              <button type="submit" class="btn-sm is-blue">${icon('plus', 15)} Create Account &amp; Share Access</button>
             </div>
           </form>
         </div>
@@ -885,32 +938,78 @@
         <div class="cms-panel">
           <div class="cms-panel-header">
             <div>
+              <span class="cms-section-badge">Staff Tracking</span>
+              <h2 class="h5-body">Staff Directory &amp; Activity (${staffUsers.length})</h2>
+              <p class="body-r" style="font-size:0.84rem;">See everyone on your Staff team, their last sign-in, login count, and tracked actions.</p>
+            </div>
+          </div>
+          ${staffUsers.length ? `
+            <div class="cms-table-wrap">
+              <table class="cms-table">
+                <thead><tr><th>Staff ID</th><th>Staff Member</th><th>Team</th><th>Last Sign In</th><th>Activity</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                  ${staffUsers.map((u) => {
+                    const uLogs = getUserLogs(u);
+                    const latest = uLogs[0];
+                    return `
+                      <tr>
+                        <td data-label="Staff ID"><span class="card-num-badge">${esc(u.userCode || u.id)}</span></td>
+                        <td data-label="Staff Member">
+                          <span class="cms-inbox-name-row">
+                            <span class="cms-status-dot is-${u.status === 'active' ? 'completed' : u.status === 'suspended' ? 'archived' : 'new'}" aria-hidden="true"></span>
+                            <strong>${esc(u.name)}</strong>
+                          </span><br>
+                          <span style="font-size:0.8rem;color:var(--w-blue);word-break:break-word;">${esc(u.email)}</span>
+                        </td>
+                        <td data-label="Team">${esc(u.organisation || 'Operations')}</td>
+                        <td data-label="Last Sign In">
+                          <strong>${esc(u.lastLogin || 'Not signed in')}</strong><br>
+                          <span style="font-size:0.78rem;color:var(--w-g500);">${Number(u.loginCount) || 0} sign-ins</span>
+                        </td>
+                        <td data-label="Activity">
+                          <strong>${uLogs.length} actions</strong>
+                          ${latest ? `<br><span style="font-size:0.78rem;color:var(--w-g500);">${esc(latest.action)} · ${esc(latest.timestamp)}</span>` : ''}
+                        </td>
+                        <td data-label="Status"><span class="status-badge is-${esc(u.status === 'rejected' || u.status === 'suspended' ? 'draft' : u.status)}">${esc(u.status)}</span></td>
+                        <td data-label="Actions">
+                          <div class="cms-table-actions">
+                            <button type="button" class="btn-sm is-blue" data-track-user="${esc(u.id)}">${icon('clock', 14)} Track</button>
+                            <button type="button" class="btn-sm is-ghost" data-user-creds="${esc(u.id)}">${icon('lock', 14)} Access</button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : '<p class="body-r" style="color:var(--w-g500);">No Staff members created yet. Use the form above with Role Type = <strong>Staff</strong>.</p>'}
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
               <h2 class="h5-body">All Portal People (${allUsers.length})</h2>
-              <p class="body-r" style="font-size:0.84rem;">Approve, reject, suspend, change roles, or delete Staff, Employee &amp; Client accounts.</p>
+              <p class="body-r" style="font-size:0.84rem;">Manage Staff, Employees &amp; Clients, share ID/passwords, track activity, or suspend access.</p>
             </div>
           </div>
           <div class="filter-bar cms-user-filters" style="margin-bottom:18px;">
-            ${[
-              ['all', 'All People'],
-              ['pending', 'Pending'],
-              ['staff', 'Staff'],
-              ['employee', 'Employees'],
-              ['client', 'Clients'],
-              ['rejected', 'Declined / Inactive']
-            ].map(([key, label]) => `
+            ${userFilterPills.map(([key, label]) => `
               <button type="button" class="filter-pill ${activeUserRoleFilter === key ? 'is-active' : ''}" data-user-filter="${key}">${label}</button>
             `).join('')}
           </div>
           <div class="cms-table-wrap">
             <table class="cms-table">
-              <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Organisation</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Last Sign In</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody>
                 ${filteredUsers.map(({ u, idx }) => `
                   <tr>
                     <td data-label="ID"><span class="card-num-badge">${esc(u.userCode || u.id)}</span></td>
-                    <td data-label="Name"><strong>${esc(u.name)}</strong></td>
-                    <td data-label="Email" style="word-break:break-word;">${esc(u.email)}</td>
-                    <td data-label="Organisation">${esc(u.organisation || '—')}</td>
+                    <td data-label="Name">
+                      <strong>${esc(u.name)}</strong>
+                      <div style="font-size:0.78rem;color:var(--w-g500);">${esc(u.organisation || '—')}</div>
+                    </td>
+                    <td data-label="Email" style="word-break:break-word;">${esc(u.email)}${u.phone ? `<div style="font-size:0.78rem;color:var(--w-g500);">${esc(u.phone)}</div>` : ''}</td>
                     <td data-label="Role">
                       ${u.role === 'admin'
                         ? '<span class="status-badge is-active">Owner / Admin</span>'
@@ -920,12 +1019,17 @@
                             <option value="client" ${u.role === 'client' ? 'selected' : ''}>Client</option>
                           </select>`}
                     </td>
+                    <td data-label="Last Sign In">
+                      <span style="font-size:0.82rem;">${esc(u.lastLogin || 'Never')}</span>
+                      <div style="font-size:0.75rem;color:var(--w-g500);">${Number(u.loginCount) || 0} logins · ${getUserLogs(u).length} logs</div>
+                    </td>
                     <td data-label="Status"><span class="status-badge is-${esc(u.status === 'rejected' || u.status === 'suspended' ? 'draft' : u.status)}">${esc(u.status)}</span></td>
                     <td data-label="Actions">
                       <div class="cms-table-actions">
-                        ${u.role === 'admin' ? '<span style="font-size:0.78rem;color:var(--w-g500);">Primary Owner</span>' : `
-                          ${u.status !== 'active' ? `<button type="button" class="btn-sm is-success" data-set-user-status="${idx}:active">Approve</button>` : `<button type="button" class="btn-sm is-ghost" data-set-user-status="${idx}:suspended">Suspend</button>`}
-                          ${u.status === 'pending' ? `<button type="button" class="btn-sm is-danger" data-set-user-status="${idx}:rejected">Reject</button>` : ''}
+                        ${u.role === 'admin' ? `<button type="button" class="btn-sm is-ghost" data-track-user="${esc(u.id)}">${icon('clock', 14)} Track</button>` : `
+                          <button type="button" class="btn-sm is-blue" data-user-creds="${esc(u.id)}">${icon('lock', 14)} Access</button>
+                          <button type="button" class="btn-sm is-ghost" data-track-user="${esc(u.id)}" aria-label="Track Activity">${icon('clock', 14)}</button>
+                          ${u.status !== 'active' ? `<button type="button" class="btn-sm is-success" data-set-user-status="${idx}:active">Activate</button>` : `<button type="button" class="btn-sm is-ghost" data-set-user-status="${idx}:suspended">Suspend</button>`}
                           <button type="button" class="btn-sm is-danger" data-del-user="${idx}" aria-label="Delete">${icon('trash', 14)}</button>
                         `}
                       </div>
@@ -942,7 +1046,7 @@
             <div class="cms-panel-header">
               <div>
                 <h2 class="h5-body">Owner / Administrator Login Details</h2>
-                <p class="body-r" style="font-size:0.84rem;">Update your dedicated Owner sign-in email and password (used at #/admin-login).</p>
+                <p class="body-r" style="font-size:0.84rem;">Update your dedicated Owner sign-in email and password (used at #/login).</p>
               </div>
               <span class="status-badge is-active">ID: ${esc(activeAdmin.userCode || 'ADM-001')}</span>
             </div>
@@ -971,33 +1075,68 @@
             </form>
           </div>
         ` : ''}
+        ${renderUserCredsModal(data)}
       `;
     }
 
     if (tab === 'tracking') {
       const logs = data.activityLogs || [];
+      const allUsers = data.users || [];
+      const staffMembers = allUsers.filter((u) => u.role === 'staff');
+      const selectedUser = activeTrackingFilter.startsWith('user:')
+        ? allUsers.find((u) => u.id === activeTrackingFilter.slice(5))
+        : null;
+      const filteredLogs = logs.filter((log) => {
+        if (activeTrackingFilter === 'all') return true;
+        if (selectedUser) {
+          return (log.actorId && log.actorId === selectedUser.id) ||
+            (log.actorCode && selectedUser.userCode && log.actorCode === selectedUser.userCode) ||
+            (log.actor && selectedUser.name && log.actor === selectedUser.name && log.role === selectedUser.role);
+        }
+        return log.role === activeTrackingFilter;
+      });
       return `
         <div class="cms-panel">
           <div class="cms-panel-header">
             <div>
               <span class="cms-section-badge">Owner Audit Trail</span>
-              <h2 class="h5-body">Live Portal &amp; System Activity Tracking (${logs.length})</h2>
-              <p class="body-r" style="font-size:0.84rem;">Track sign-ins, approvals, rejections, mail handling, project edits, worker clock-ins, and CMS saves.</p>
+              <h2 class="h5-body">Live Portal &amp; Staff Activity Tracking (${filteredLogs.length})</h2>
+              <p class="body-r" style="font-size:0.84rem;">Track sign-ins, mail handling, quotations, project edits, worker clock-ins, and CMS saves by role or person.</p>
             </div>
+            <div style="min-width:210px;">
+              <select class="form-select" id="tracking-user-select" aria-label="Filter by person">
+                <option value="all" ${!selectedUser ? 'selected' : ''}>Filter by Specific Person (${allUsers.length})</option>
+                ${staffMembers.length ? `<optgroup label="Staff Members (${staffMembers.length})">${staffMembers.map((u) => `<option value="user:${esc(u.id)}" ${selectedUser && selectedUser.id === u.id ? 'selected' : ''}>${esc(u.name)} (${esc(u.userCode || 'STF')})</option>`).join('')}</optgroup>` : ''}
+                <optgroup label="All Portal Accounts">
+                  ${allUsers.filter((u) => u.role !== 'staff').map((u) => `<option value="user:${esc(u.id)}" ${selectedUser && selectedUser.id === u.id ? 'selected' : ''}>${esc(u.name)} · ${esc(u.role)} (${esc(u.userCode || '')})</option>`).join('')}
+                </optgroup>
+              </select>
+            </div>
+          </div>
+          <div class="filter-bar cms-user-filters" style="margin-bottom:16px;">
+            ${[
+              ['all', `All (${logs.length})`],
+              ['staff', `Staff (${logs.filter((l) => l.role === 'staff').length})`],
+              ['employee', `Employees (${logs.filter((l) => l.role === 'employee').length})`],
+              ['client', `Clients (${logs.filter((l) => l.role === 'client').length})`],
+              ['admin', `Owner (${logs.filter((l) => l.role === 'admin').length})`]
+            ].map(([k, lbl]) => `
+              <button type="button" class="filter-pill ${activeTrackingFilter === k ? 'is-active' : ''}" data-tracking-filter="${k}">${lbl}</button>
+            `).join('')}
           </div>
           <div class="cms-table-wrap">
             <table class="cms-table">
               <thead><tr><th>Time</th><th>User / Actor</th><th>Role</th><th>Action</th><th>Details</th></tr></thead>
               <tbody>
-                ${logs.map((log) => `
+                ${filteredLogs.map((log) => `
                   <tr>
                     <td data-label="Time" style="white-space:nowrap;">${esc(log.timestamp)}</td>
-                    <td data-label="User / Actor"><strong>${esc(log.actor)}</strong></td>
+                    <td data-label="User / Actor"><strong>${esc(log.actor)}</strong>${log.actorCode ? `<div style="font-size:0.74rem;color:var(--w-g500);">${esc(log.actorCode)}</div>` : ''}</td>
                     <td data-label="Role"><span class="status-badge is-${log.role === 'admin' ? 'active' : log.role === 'staff' ? 'new' : 'review'}">${esc(log.role)}</span></td>
                     <td data-label="Action"><strong>${esc(log.action)}</strong></td>
                     <td data-label="Details" class="cms-td-notes">${esc(log.details)}</td>
                   </tr>
-                `).join('') || '<tr><td colspan="5" class="cms-td-empty" style="color:var(--w-g500);">No activity recorded yet.</td></tr>'}
+                `).join('') || '<tr><td colspan="5" class="cms-td-empty" style="color:var(--w-g500);">No matching activity recorded yet.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -1273,6 +1412,92 @@
       `;
     }
     return '';
+  }
+
+  function renderUserCredsModal(data) {
+    if (!activeUserCredsModalId) return '';
+    const u = (data.users || []).find((x) => x.id === activeUserCredsModalId);
+    if (!u) {
+      activeUserCredsModalId = null;
+      return '';
+    }
+    const roleLabel = u.role === 'staff' ? 'Staff Operations' : u.role === 'employee' ? 'Employee Portal' : 'Client Portal';
+    const loginUrl = (typeof location !== 'undefined' && location.origin && location.protocol.startsWith('http'))
+      ? `${location.origin}/#/login`
+      : 'https://windalls.com.au/#/login';
+    const shareText = [
+      `Hi ${u.name || 'Team Member'},`,
+      '',
+      `Your Windalls ${roleLabel} account is active. You can sign in using your Email or User ID below:`,
+      '',
+      `• Portal Link: ${loginUrl}`,
+      `• User ID: ${u.userCode || u.id}`,
+      `• Email: ${u.email}`,
+      `• Password: ${u.password}`,
+      u.organisation ? `• Team / Organisation: ${u.organisation}` : null,
+      '',
+      `Kind regards,`,
+      `Windalls Operations`
+    ].filter((l) => l !== null).join('\n');
+
+    return `
+      <div class="cms-modal-backdrop" id="cms-user-creds-modal" role="dialog" aria-modal="true" aria-labelledby="cms-user-creds-title">
+        <div class="cms-modal-card">
+          <div class="cms-modal-header">
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <span class="cms-section-badge" style="margin:0;">${esc(roleLabel)}</span>
+                <span class="status-badge is-${u.status === 'active' ? 'completed' : 'draft'}">${esc(u.status)}</span>
+              </div>
+              <h3 id="cms-user-creds-title" class="h5-body" style="color:var(--w-navy);word-break:break-word;">${esc(u.name)} &middot; ${esc(u.userCode || u.id)}</h3>
+            </div>
+            <button type="button" class="cms-modal-close" id="cms-user-creds-close-x" aria-label="Close popup">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <div class="cms-modal-body">
+            <section class="cms-modal-section is-share">
+              <div class="cms-modal-sec-head">
+                <div>
+                  <span class="cms-sec-pill is-green">Portal Access Credentials</span>
+                  <h4 class="h6-body cms-modal-sec-title">Login ID, Email &amp; Password</h4>
+                </div>
+                <button type="button" class="btn-sm is-ghost" id="cms-user-regen-pw">${icon('sparkles', 14)} New Password</button>
+              </div>
+              <div class="cms-creds-grid" style="margin-bottom:12px;">
+                <div><span class="label-caps">Portal Link</span><strong>${esc(loginUrl)}</strong></div>
+                <div><span class="label-caps">User ID</span><strong>${esc(u.userCode || u.id)}</strong></div>
+                <div><span class="label-caps">Email</span><strong>${esc(u.email)}</strong></div>
+                <div><span class="label-caps">Password</span><strong>${esc(u.password)}</strong></div>
+                <div><span class="label-caps">Last Sign In</span><strong>${esc(u.lastLogin || 'Not signed in yet')}</strong></div>
+                <div><span class="label-caps">Total Logins</span><strong>${Number(u.loginCount) || 0}</strong></div>
+              </div>
+              <div class="form-group" style="margin-bottom:10px;">
+                <label class="form-label">Phone / WhatsApp (Optional for 1-click WhatsApp)</label>
+                <input type="tel" id="cms-user-creds-phone" class="form-input" value="${esc(u.phone || '')}" placeholder="04XX XXX XXX" />
+              </div>
+              <textarea id="cms-user-welcome-box" class="form-textarea cms-welcome-text" readonly>${esc(shareText)}</textarea>
+              <div class="cms-share-heading">Share Access Details</div>
+              <div class="cms-action-bar-3">
+                <button type="button" class="btn-sm is-success" id="cms-user-send-wa">${icon('chat', 14)} <span>Send WhatsApp</span></button>
+                <button type="button" class="btn-sm is-blue" id="cms-user-send-email">${icon('mail', 14)} <span>Send Email</span></button>
+                <button type="button" class="btn-sm is-ghost" id="cms-user-copy-creds">${icon('check', 14)} <span>Copy Text</span></button>
+              </div>
+            </section>
+          </div>
+
+          <div class="cms-modal-footer">
+            <div class="cms-modal-footer-left">
+              <button type="button" class="btn-sm is-ghost" data-track-user="${esc(u.id)}">${icon('clock', 14)} <span>View Activity Log</span></button>
+            </div>
+            <div class="cms-modal-footer-right">
+              <button type="button" class="btn-sm is-ghost" id="cms-user-creds-close-btn">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   function renderProjectModal(data) {
@@ -2945,7 +3170,14 @@
 
     bindPortalCmsActions(rerenderFn, { isOwner: true });
 
-    // Owner: Create New Account Form
+    // Owner: Create New Account Form & Generate Password
+    const genPwBtn = document.getElementById('owner-gen-user-pw');
+    const pwInput = document.getElementById('owner-create-pw');
+    if (genPwBtn && pwInput) {
+      genPwBtn.addEventListener('click', () => {
+        pwInput.value = global.WindallsStore.generatePassword();
+      });
+    }
     const createUserForm = document.getElementById('owner-create-user-form');
     if (createUserForm) {
       createUserForm.addEventListener('submit', (e) => {
@@ -2955,6 +3187,7 @@
           name: String(fd.get('name') || ''),
           role: String(fd.get('role') || 'client'),
           email: String(fd.get('email') || ''),
+          phone: String(fd.get('phone') || ''),
           userCode: String(fd.get('userCode') || ''),
           organisation: String(fd.get('organisation') || ''),
           password: String(fd.get('password') || ''),
@@ -2964,9 +3197,154 @@
           global.WindallsApp.toast(res.error, 'error');
           return;
         }
+        activeUserCredsModalId = res.user.id;
         global.WindallsApp.toast(`Account created! ID: ${res.user.userCode}`, 'success');
         rerenderFn();
       });
+    }
+
+    document.querySelectorAll('[data-user-creds]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeUserCredsModalId = btn.getAttribute('data-user-creds');
+        rerenderFn();
+      });
+    });
+
+    document.querySelectorAll('[data-track-user]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const uid = btn.getAttribute('data-track-user');
+        activeUserCredsModalId = null;
+        activeTrackingFilter = uid ? `user:${uid}` : 'all';
+        activeAdminTab = 'tracking';
+        rerenderFn();
+      });
+    });
+
+    document.querySelectorAll('[data-tracking-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTrackingFilter = btn.getAttribute('data-tracking-filter') || 'all';
+        rerenderFn();
+      });
+    });
+    const trackingSel = document.getElementById('tracking-user-select');
+    if (trackingSel) {
+      trackingSel.addEventListener('change', () => {
+        activeTrackingFilter = trackingSel.value || 'all';
+        rerenderFn();
+      });
+    }
+
+    const userCredsModalEl = document.getElementById('cms-user-creds-modal');
+    if (userCredsModalEl && activeUserCredsModalId) {
+      const closeUserModal = () => {
+        activeUserCredsModalId = null;
+        rerenderFn();
+      };
+      const ux = document.getElementById('cms-user-creds-close-x');
+      const ub = document.getElementById('cms-user-creds-close-btn');
+      if (ux) ux.addEventListener('click', closeUserModal);
+      if (ub) ub.addEventListener('click', closeUserModal);
+      userCredsModalEl.addEventListener('click', (e) => {
+        if (e.target === userCredsModalEl) closeUserModal();
+      });
+      if (activeUserCredsEscHandler) {
+        document.removeEventListener('keydown', activeUserCredsEscHandler);
+      }
+      activeUserCredsEscHandler = (e) => {
+        if (e.key === 'Escape') {
+          document.removeEventListener('keydown', activeUserCredsEscHandler);
+          activeUserCredsEscHandler = null;
+          if (activeUserCredsModalId) closeUserModal();
+        }
+      };
+      document.addEventListener('keydown', activeUserCredsEscHandler);
+
+      const regenBtn = document.getElementById('cms-user-regen-pw');
+      if (regenBtn) {
+        regenBtn.addEventListener('click', () => {
+          const r = global.WindallsStore.resetUserPassword(activeUserCredsModalId);
+          if (r.ok) {
+            global.WindallsApp.toast(`New password generated for ${r.user.userCode || r.user.name}!`, 'success');
+            rerenderFn();
+          }
+        });
+      }
+
+      const saveUserPhoneIfChanged = (uid) => {
+        const phEl = document.getElementById('cms-user-creds-phone');
+        const ph = phEl ? phEl.value.trim() : '';
+        if (phEl) {
+          global.WindallsStore.update((d) => {
+            const target = (d.users || []).find((x) => x.id === uid);
+            if (target && target.phone !== ph) target.phone = ph;
+          });
+        }
+        return ph;
+      };
+
+      const copyBtn = document.getElementById('cms-user-copy-creds');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          const box = document.getElementById('cms-user-welcome-box');
+          if (!box) return;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(box.value).catch(() => {});
+          }
+          global.WindallsApp.toast('Portal credentials copied to clipboard!', 'success');
+        });
+      }
+
+      const waUserBtn = document.getElementById('cms-user-send-wa');
+      if (waUserBtn) {
+        waUserBtn.addEventListener('click', () => {
+          const box = document.getElementById('cms-user-welcome-box');
+          if (!box) return;
+          const ph = saveUserPhoneIfChanged(activeUserCredsModalId);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(box.value).catch(() => {});
+          }
+          window.open(formatWhatsAppUrl(ph, box.value), '_blank', 'noopener');
+          global.WindallsApp.toast('Opening WhatsApp with login details!', 'success');
+        });
+      }
+
+      const emailUserBtn = document.getElementById('cms-user-send-email');
+      if (emailUserBtn) {
+        emailUserBtn.addEventListener('click', async () => {
+          const u = (global.WindallsStore.get().users || []).find((x) => x.id === activeUserCredsModalId);
+          const box = document.getElementById('cms-user-welcome-box');
+          if (!u || !u.email || !box) return;
+          saveUserPhoneIfChanged(activeUserCredsModalId);
+          const subj = `Your Windalls Portal Access (${u.userCode || u.role})`;
+          emailUserBtn.disabled = true;
+          let sentServer = false;
+          if (location.protocol.startsWith('http')) {
+            try {
+              const resp = await fetch('api/send-quotation', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  toEmail: u.email,
+                  clientName: u.name,
+                  quoteRef: u.userCode || 'Access',
+                  subject: subj,
+                  messageText: box.value,
+                  kind: 'reply'
+                })
+              });
+              const json = await resp.json();
+              if (json && json.ok) sentServer = true;
+            } catch (err) {}
+          }
+          emailUserBtn.disabled = false;
+          if (!sentServer) {
+            openEmailFallback(u.email, subj, box.value);
+            global.WindallsApp.toast('Opened Gmail compose with access details!', 'success');
+          } else {
+            global.WindallsApp.toast(`Access details emailed to ${u.email}!`, 'success');
+          }
+        });
+      }
     }
 
     // Owner: User Role Filter

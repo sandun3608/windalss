@@ -905,8 +905,8 @@
                 </button>
               </form>
 
-              <p class="body-r" style="margin-top:22px;text-align:center;">
-                Need an account? <a href="#/register" style="color:var(--w-blue);font-weight:600;">Request Portal Access</a>
+              <p class="body-r" style="margin-top:20px;text-align:center;font-size:0.84rem;color:var(--w-g500);">
+                Portal IDs &amp; passwords are issued directly by Windalls Administration.
               </p>
             `}
           </div>

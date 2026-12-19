@@ -454,11 +454,14 @@
         id: 'log-' + Date.now() + '-' + Math.floor(Math.random() * 999),
         timestamp,
         actor: (actor && actor.name) || 'Website Visitor',
+        actorId: (actor && actor.id) || '',
+        actorCode: (actor && actor.userCode) || '',
+        actorEmail: (actor && actor.email) || '',
         role: (actor && actor.role) || 'public',
         action: action || 'Update',
         details: details || ''
       });
-      if (d.activityLogs.length > 80) d.activityLogs.length = 80;
+      if (d.activityLogs.length > 150) d.activityLogs.length = 150;
       this.save(d);
     },
 
@@ -522,6 +525,10 @@
             : 'Invalid portal account type.'
         };
       }
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      user.lastLogin = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      user.loginCount = (Number(user.loginCount) || 0) + 1;
       const session = {
         id: user.id,
         userCode: user.userCode || '',
@@ -570,25 +577,39 @@
       return { ok: true, admin };
     },
 
-    createAccount({ name, email, password, role, organisation, userCode, status }) {
+    generatePassword() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+      let rand = '';
+      for (let i = 0; i < 6; i++) {
+        rand += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return `Win#${rand}`;
+    },
+
+    createAccount({ name, email, password, role, organisation, userCode, phone, status }) {
       const cleanEmail = (email || '').trim().toLowerCase();
       const cleanName = (name || '').trim();
-      if (!cleanName || !cleanEmail || !password) {
-        return { ok: false, error: 'Name, email and password are required.' };
+      const cleanPw = String(password || '').trim() || this.generatePassword();
+      if (!cleanName || !cleanEmail) {
+        return { ok: false, error: 'Name and email are required.' };
       }
-      if (password.length < 6) {
+      if (cleanPw.length < 6) {
         return { ok: false, error: 'Password must be at least 6 characters.' };
       }
       const d = this.get();
-      const users = d.users || [];
+      if (!Array.isArray(d.users)) d.users = [];
+      const users = d.users;
       if (users.some((u) => u.email.trim().toLowerCase() === cleanEmail)) {
         return { ok: false, error: 'An account with this email already exists.' };
       }
       const validRole = ['staff', 'employee', 'client'].includes(role) ? role : 'client';
       const prefixMap = { staff: 'STF', employee: 'EMP', client: 'CLI' };
-      const generatedCode = (userCode || '').trim().toUpperCase()
-        || `${prefixMap[validRole]}-${Math.floor(100 + Math.random() * 899)}`;
-      if (users.some((u) => u.userCode && u.userCode.toLowerCase() === generatedCode.toLowerCase())) {
+      let generatedCode = (userCode || '').trim().toUpperCase();
+      if (!generatedCode) {
+        do {
+          generatedCode = `${prefixMap[validRole]}-${Math.floor(100 + Math.random() * 899)}`;
+        } while (users.some((u) => u.userCode && u.userCode.toLowerCase() === generatedCode.toLowerCase()));
+      } else if (users.some((u) => u.userCode && u.userCode.toLowerCase() === generatedCode.toLowerCase())) {
         return { ok: false, error: `ID ${generatedCode} is already assigned to another user.` };
       }
       const newUser = {
@@ -596,15 +617,33 @@
         userCode: generatedCode,
         name: cleanName,
         email: cleanEmail,
-        password,
+        phone: (phone || '').trim(),
+        password: cleanPw,
         role: validRole,
         status: status || 'active',
-        organisation: (organisation || '').trim()
+        organisation: (organisation || '').trim(),
+        createdAt: new Date().toISOString().slice(0, 10),
+        lastLogin: '',
+        loginCount: 0
       };
       users.push(newUser);
       this.save(d);
       this.logActivity('Account Created', `Created ${validRole} account for ${cleanName} (${generatedCode}).`);
       return { ok: true, user: newUser };
+    },
+
+    resetUserPassword(userId, customPassword) {
+      const nextPw = String(customPassword || '').trim() || this.generatePassword();
+      if (nextPw.length < 6) {
+        return { ok: false, error: 'Password must be at least 6 characters.' };
+      }
+      const d = this.get();
+      const user = (d.users || []).find((u) => u.id === userId);
+      if (!user) return { ok: false, error: 'User account not found.' };
+      user.password = nextPw;
+      this.save(d);
+      this.logActivity('Credentials Updated', `Updated login password for ${user.name} (${user.userCode || user.email}).`);
+      return { ok: true, user, password: nextPw };
     },
 
     provisionClientLogin({ name, email, organisation }) {
@@ -613,12 +652,7 @@
       if (!cleanEmail || !cleanEmail.includes('@')) {
         return { ok: false, error: 'Customer does not have a valid email address.' };
       }
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-      let rand = '';
-      for (let i = 0; i < 6; i++) {
-        rand += chars.charAt(Math.floor(Math.random() * chars.length));
-      }
-      const generatedPassword = `Win#${rand}`;
+      const generatedPassword = this.generatePassword();
       const d = this.get();
       if (!Array.isArray(d.users)) d.users = [];
       let existing = d.users.find((u) => u.email.trim().toLowerCase() === cleanEmail);
@@ -651,7 +685,10 @@
         password: generatedPassword,
         role: 'client',
         status: 'active',
-        organisation: (organisation || cleanName).trim()
+        organisation: (organisation || cleanName).trim(),
+        createdAt: new Date().toISOString().slice(0, 10),
+        lastLogin: '',
+        loginCount: 0
       };
       d.users.push(newUser);
       this.save(d);
