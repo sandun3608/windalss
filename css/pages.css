@@ -1659,6 +1659,18 @@
     margin: 20px 0 24px;
     max-height: 260px;
   }
+  .article-content h1 {
+    font-size: clamp(1.48rem, 6vw, 1.85rem);
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    text-align: justify;
+    text-align-last: center;
+    text-justify: inter-word;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+    hyphenate-limit-chars: 8 4 3;
+    padding-inline: 4px;
+  }
   .article-content p {
     font-size: 0.96rem;
     line-height: 1.7;
