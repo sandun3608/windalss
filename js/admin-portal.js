@@ -1824,7 +1824,6 @@
             </div>
             <div class="cms-modal-footer-right">
               <button type="button" class="btn-sm is-ghost" id="cms-modal-archive">${icon('inbox', 15)} <span>${item.status === 'archived' ? 'Unarchive' : 'Archive'}</span></button>
-              ${isOwner ? `<button type="button" class="btn-sm is-danger" id="cms-modal-del">${icon('trash', 15)} <span>Delete</span></button>` : ''}
               <button type="button" class="btn-sm is-ghost" id="cms-modal-close-btn">Cancel</button>
             </div>
           </div>
@@ -2678,23 +2677,6 @@
           }
           global.WindallsStore.logActivity('Enquiry Completed', `${curItem.name || 'Enquiry'} marked as Completed.`);
           global.WindallsApp.toast('Marked as Completed!', 'success');
-          rerenderFn();
-        });
-      }
-
-      const delModalBtn = document.getElementById('cms-modal-del');
-      if (delModalBtn && isOwner) {
-        delModalBtn.addEventListener('click', () => {
-          if (!activeInboxModal) return;
-          const { col, idx } = activeInboxModal;
-          global.WindallsStore.update((d) => {
-            if (Array.isArray(d[col]) && idx >= 0 && idx < d[col].length) {
-              d[col].splice(idx, 1);
-            }
-          });
-          global.WindallsStore.logActivity('Inbox Item Deleted', `Removed entry from ${col}.`);
-          activeInboxModal = null;
-          global.WindallsApp.toast('Enquiry deleted.', 'info');
           rerenderFn();
         });
       }
