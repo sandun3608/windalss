@@ -461,7 +461,7 @@
                   'site-9': 'assets/sites/plus-fitness.png',
                   'site-10': 'assets/sites/melbourne-private.png'
                 };
-                const logoSrc = s.logo || defaultLogos[s.id] || '';
+                const logoSrc = s.logo !== undefined ? s.logo : (defaultLogos[s.id] || '');
                 return `
                   <div class="site-logo-pill">
                     <div class="site-logo-img-box">
@@ -1042,7 +1042,7 @@
                   'site-9': 'assets/sites/plus-fitness.png',
                   'site-10': 'assets/sites/melbourne-private.png'
                 };
-                const logoSrc = s.logo || defaultLogos[s.id] || '';
+                const logoSrc = s.logo !== undefined ? s.logo : (defaultLogos[s.id] || '');
                 return `
                   <div class="site-card-tile">
                     <div class="site-logo-img-box" style="width:140px;height:78px;">

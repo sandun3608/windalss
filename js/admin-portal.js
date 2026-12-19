@@ -378,6 +378,9 @@
             ${mediaHubCard('Portal White Logo + Tagline', 'Login / Register / Forgot Screens', 'brand.logoPrimaryWhite', b.logoPrimaryWhite || 'assets/logos/windalls-primary-tagline-white.svg', { isLogo: true, isDark: true })}
             ${mediaHubCard('Subtle Watermark Emblem', 'Metric Cards & Footer Corner', 'brand.logoWatermark', b.logoWatermark || 'assets/logos/windalls-mark-black.svg', { isLogo: true })}
             ${mediaHubCard('Mega Menu Featured Card Image', 'Top Menu Drawer · Left Card', 'brand.megaMenuImage', b.megaMenuImage || 'assets/images/cta-banner-bg.jpg')}
+            ${mediaHubCard('Footer Australian Flag', 'Footer Acknowledgement Strip', 'brand.flagAustralia', b.flagAustralia || 'assets/images/flag-australia.png', { isLogo: true })}
+            ${mediaHubCard('Footer Aboriginal Flag', 'Footer Acknowledgement Strip', 'brand.flagAboriginal', b.flagAboriginal || 'assets/images/flag-aboriginal.png', { isLogo: true })}
+            ${mediaHubCard('Footer Acknowledgement Artwork', 'Footer Cultural Artwork Banner', 'brand.acknowledgementArtwork', b.acknowledgementArtwork || 'assets/images/acknowledgement-artwork.png')}
           </div>
         </div>
 
@@ -410,6 +413,7 @@
           <div class="cms-media-grid">
             ${mediaHubCard('About Page Hero Banner', '02 · About Windalls', 'pageImages.aboutHero', pi.aboutHero || 'assets/images/hero-harbour-bg.jpg')}
             ${mediaHubCard('About "Who We Are" Photo', '02 · About Windalls', 'pageImages.aboutIntro', pi.aboutIntro || 'assets/images/service-commercial.jpg')}
+            ${mediaHubCard('About Mission & Vision Art', '02 · About Windalls (Split Banner)', 'pageImages.aboutMissionVisionArt', pi.aboutMissionVisionArt || 'assets/images/about-mv-art.jpg')}
             ${mediaHubCard('About "Our Commitment" Photo', '02 · About Windalls', 'pageImages.aboutCommitment', pi.aboutCommitment || 'assets/images/service-facilities.jpg')}
             ${mediaHubCard('Services Page Hero Banner', '03 · Our Services', 'pageImages.servicesHero', pi.servicesHero || 'assets/images/service-commercial.jpg')}
             ${mediaHubCard('Industries Page Hero Banner', '04 · Industries We Serve', 'pageImages.industriesHero', pi.industriesHero || 'assets/images/service-facilities.jpg')}

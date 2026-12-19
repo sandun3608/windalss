@@ -29,12 +29,13 @@
     },
 
     refreshActiveViewIfSafe() {
-      const path = this.getCurrentPath();
-      const isPortal = path === '/admin' || path.startsWith('/portal/');
       const active = document.activeElement;
       const isTyping = active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName);
-      if (isPortal && !isTyping) {
-        this.route({ skipServerPull: true });
+      if (isTyping) return;
+      const prevY = window.scrollY || 0;
+      this.route({ skipServerPull: true, preserveScroll: true });
+      if (prevY > 0) {
+        requestAnimationFrame(() => window.scrollTo(0, prevY));
       }
     },
 
@@ -368,7 +369,7 @@
       const isAuth = path === '/login' || path === '/admin-login' || path === '/register' || path === '/forgot-password';
       const isHome = path === '/' || path === '';
 
-      if (!o.skipServerPull && (isPortal || isAuth) && location.protocol.startsWith('http')) {
+      if (!o.skipServerPull && location.protocol.startsWith('http')) {
         global.WindallsStore.tryLoadFromServer().then((changed) => {
           if (changed) this.refreshActiveViewIfSafe();
         });
@@ -507,7 +508,9 @@
 
       this.renderHeader();
       this.updateActiveNav();
-      global.WindallsMotion.scrollToTop();
+      if (!o.preserveScroll) {
+        global.WindallsMotion.scrollToTop();
+      }
       setTimeout(() => global.WindallsMotion.refreshAnimations(), 30);
     }
   };

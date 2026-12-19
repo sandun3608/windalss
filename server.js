@@ -257,7 +257,7 @@ function serveStaticFile(reqPath, res) {
   const ext = path.extname(absPath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
   const isAsset = absPath.includes(`${path.sep}assets${path.sep}`);
-  const cacheControl = isAsset ? 'public, max-age=604800' : 'no-cache';
+  const cacheControl = isAsset ? 'public, max-age=300, must-revalidate' : 'no-cache';
 
   fs.readFile(absPath, (err, content) => {
     if (err) {
