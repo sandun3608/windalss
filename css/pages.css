@@ -199,6 +199,31 @@
   margin-bottom: 0;
 }
 
+.is-about-page .bento-card.is-navy {
+  background: linear-gradient(155deg, var(--w-white) 0%, var(--w-glass-blue) 100%);
+  color: var(--w-navy);
+  border: 1.5px solid rgba(8, 118, 248, 0.22);
+  box-shadow: 0 16px 38px rgba(8, 118, 248, 0.08);
+}
+
+.is-about-page .bento-card.is-navy:hover {
+  background: linear-gradient(155deg, var(--w-white) 0%, #E1EDFF 100%);
+  border-color: rgba(8, 118, 248, 0.38);
+  box-shadow: 0 22px 44px rgba(8, 118, 248, 0.13);
+}
+
+.is-about-page .bento-card.is-navy .label-caps {
+  color: var(--w-blue);
+}
+
+.is-about-page .bento-card.is-navy h3 {
+  color: var(--w-navy);
+}
+
+.is-about-page .bento-card.is-navy p {
+  color: var(--w-g600);
+}
+
 /* Bento Grids */
 .bento-2 {
   display: grid;
