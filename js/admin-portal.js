@@ -165,7 +165,7 @@
         heading: 'Owner Operations',
         items: [
           { id: 'dashboard', label: 'Dashboard & Overview', ic: 'grid' },
-          { id: 'projects', label: 'Projects & Shifts', ic: 'building', count: projectsCount },
+          { id: 'projects', label: 'Projects', ic: 'building', count: projectsCount },
           { id: 'inbox', label: 'Mail, Proposals & Leads', ic: 'inbox', count: proposalsCount + enquiriesCount + appsCount },
           { id: 'users', label: 'People & Approvals', ic: 'user', count: pendingUsers || null },
           { id: 'tracking', label: 'Activity Tracking Log', ic: 'clock', count: logsCount || null }
@@ -291,7 +291,7 @@
             <p>Manage client projects, staff &amp; employee approvals, live activity tracking, incoming mail enquiries, website CMS updates, and system Danger Zone controls.</p>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button type="button" class="btn-sm is-white" data-admin-tab="projects">${icon('building', 15)} <span>Projects &amp; Teams</span></button>
+            <button type="button" class="btn-sm is-white" data-admin-tab="projects">${icon('building', 15)} <span>Projects</span></button>
             <button type="button" class="btn-sm is-blue" style="border:1px solid rgba(255,255,255,0.28);" data-admin-tab="users">${icon('user', 15)} <span>People &amp; Approvals</span></button>
           </div>
         </div>
@@ -324,7 +324,7 @@
           </div>
           <div class="bento-3" style="gap:14px;">
             ${[
-              ['projects', 'Projects & Teams', 'Assign Project Heads, workers, start dates, deadlines & live client progress'],
+              ['projects', 'Projects & Client Sites', 'View all onboarded client projects, Project Heads, workers, start dates & deadlines'],
               ['users', 'People & Approvals', 'Approve, reject or create Staff, Employee & Client accounts with login IDs'],
               ['tracking', 'Activity Tracking Log', 'Audit logins, approvals, CMS changes, enquiry updates & shift clock-ins'],
               ['inbox', 'Mail & Leads Inbox', 'Review all client proposals, contact enquiries & job/subcontractor forms'],
@@ -1037,29 +1037,88 @@
     const checklists = pd.employeeChecklists || [];
 
     if (tab === 'projects') {
+      const projBadgeClass = (st) => {
+        const s = String(st || 'Active').toLowerCase();
+        if (s === 'completed') return 'completed';
+        if (s === 'planning') return 'review';
+        return 'active';
+      };
       return `
         <div class="cms-panel">
           <div class="cms-panel-header">
             <div>
               <span class="cms-section-badge">Client &amp; Team Assignments</span>
-              <h2 class="h5-body">Active Client Projects (${projects.length})</h2>
-              <p class="body-r" style="font-size:0.84rem;">Clients see their Project Head, Assigned Workers, Start Date, Deadline, and live progress here.</p>
+              <h2 class="h5-body">Client Projects (${projects.length})</h2>
+              <p class="body-r" style="font-size:0.84rem;">All onboarded client projects appear here for both Owner Admin &amp; Staff, and sync directly to each client&rsquo;s portal.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn-sm is-ghost" id="cms-add-project">${icon('plus', 15)} Add Project</button>
               <button type="button" class="btn-sm is-blue" data-save-cms>Save Projects</button>
             </div>
           </div>
+
+          ${projects.length ? `
+            <div class="cms-table-wrap" style="margin-bottom:18px;">
+              <table class="cms-table">
+                <thead>
+                  <tr>
+                    <th>Project</th>
+                    <th>Client &amp; Contact</th>
+                    <th>Dates &amp; Schedule</th>
+                    <th>Supervisor &amp; Team</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${projects.map((pr, i) => `
+                    <tr>
+                      <td data-label="Project">
+                        <span class="card-num-badge" style="margin-bottom:4px;">${esc(pr.id || 'PRJ-' + (i + 1))}</span><br>
+                        <strong>${esc(pr.name || 'Commercial Cleaning Project')}</strong>
+                      </td>
+                      <td data-label="Client & Contact">
+                        <strong>${esc(pr.clientName || 'Client')}</strong>
+                        ${pr.clientEmail ? `<br><span style="color:var(--w-blue);font-size:0.8rem;word-break:break-word;">${esc(pr.clientEmail)}</span>` : ''}
+                        ${pr.clientPhone ? `<br><span style="color:var(--w-g500);font-size:0.8rem;">${esc(pr.clientPhone)}</span>` : ''}
+                      </td>
+                      <td data-label="Dates & Schedule">
+                        <span style="font-weight:600;">Start: ${esc(pr.startDate || 'TBA')}</span><br>
+                        <span style="font-size:0.8rem;color:var(--w-g500);">End: ${esc(pr.deadline || 'Ongoing')}</span><br>
+                        <span style="font-size:0.78rem;color:var(--w-g500);">${esc(pr.schedule || '')}</span>
+                      </td>
+                      <td data-label="Supervisor & Team">
+                        <strong>${esc(pr.projectHead || 'Unassigned')}</strong>
+                        ${pr.workersText ? `<br><span style="font-size:0.8rem;color:var(--w-g500);">${esc(pr.workersText)}</span>` : ''}
+                      </td>
+                      <td data-label="Status">
+                        <span class="status-badge is-${projBadgeClass(pr.status)}">${esc(pr.status || 'Active')}</span>
+                        <div style="font-size:0.76rem;color:var(--w-g500);margin-top:4px;">${esc(String(pr.progress ?? 0))}% done</div>
+                      </td>
+                      <td data-label="Action">
+                        <div class="cms-table-actions">
+                          <button type="button" class="btn-sm is-ghost" data-scroll-proj="cms-proj-card-${i}">Edit</button>
+                          ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-project="${i}" aria-label="Remove Project">${icon('trash', 14)}</button>` : ''}
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : '<p class="body-r" style="color:var(--w-g500);margin-bottom:14px;">No client projects yet. Use <strong>Complete &amp; Generate Credentials</strong> on any proposal/enquiry or click <strong>Add Project</strong> above.</p>'}
+
           ${projects.map((pr, i) => `
-            <div class="cms-item-card">
+            <div class="cms-item-card" id="cms-proj-card-${i}">
               <div class="cms-item-header">
-                <span class="card-num-badge">${esc(pr.id || 'PRJ-' + (i + 1))} · ${esc(pr.status || 'Active')}</span>
+                <span class="card-num-badge">${esc(pr.id || 'PRJ-' + (i + 1))} &middot; ${esc(pr.name || 'Project')} &middot; ${esc(pr.status || 'Active')}</span>
                 ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-project="${i}">${icon('trash', 14)} Remove</button>` : ''}
               </div>
               <div class="form-grid">
                 <div class="form-group is-full"><label class="form-label">Project Title / Site</label><input class="form-input" data-cms-path="portalData.projects.${i}.name" value="${esc(pr.name)}" /></div>
                 <div class="form-group"><label class="form-label">Client / Company Name</label><input class="form-input" data-cms-path="portalData.projects.${i}.clientName" value="${esc(pr.clientName)}" /></div>
                 <div class="form-group"><label class="form-label">Client Login Email (links to Client Portal)</label><input class="form-input" data-cms-path="portalData.projects.${i}.clientEmail" value="${esc(pr.clientEmail)}" /></div>
+                <div class="form-group"><label class="form-label">Client Phone</label><input class="form-input" data-cms-path="portalData.projects.${i}.clientPhone" value="${esc(pr.clientPhone || '')}" /></div>
                 <div class="form-group"><label class="form-label">Project Head / Supervisor</label><input class="form-input" data-cms-path="portalData.projects.${i}.projectHead" value="${esc(pr.projectHead)}" /></div>
                 <div class="form-group"><label class="form-label">Project Head Contact (Phone)</label><input class="form-input" data-cms-path="portalData.projects.${i}.projectHeadPhone" value="${esc(pr.projectHeadPhone || '')}" /></div>
                 <div class="form-group"><label class="form-label">Start Date</label><input type="date" class="form-input" data-cms-path="portalData.projects.${i}.startDate" value="${esc(pr.startDate || '')}" /></div>
@@ -1139,7 +1198,6 @@
               ['active', 'Active Inbox'],
               ['new', 'New'],
               ['review', 'In Review'],
-              ['confirmed', 'Confirmed'],
               ['completed', 'Completed'],
               ['archived', `Archived (${archivedTotal})`],
               ['all', 'All']
@@ -1166,7 +1224,7 @@
                       <div class="cms-table-actions">
                         <button type="button" class="btn-sm is-blue" data-view-inbox="proposals:${i}">${icon('eye', 14)} <span>View</span></button>
                         <select class="form-select cms-status-select" data-select-status="proposals:${i}" aria-label="Status">
-                          ${[['new','New'],['review','In Review'],['confirmed','Confirmed'],['completed','Completed'],['archived','Archived']].map(([sv, sl]) => `<option value="${sv}" ${p.status === sv ? 'selected' : ''}>${sl}</option>`).join('')}
+                          ${[['new','New'],['review','In Review'],['completed','Completed'],['archived','Archived']].map(([sv, sl]) => `<option value="${sv}" ${p.status === sv ? 'selected' : ''}>${sl}</option>`).join('')}
                         </select>
                         ${isOwner ? `<button type="button" class="btn-sm is-danger cms-inbox-del-btn" data-del-inbox="proposals:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
                       </div>
@@ -1195,7 +1253,7 @@
                       <div class="cms-table-actions">
                         <button type="button" class="btn-sm is-blue" data-view-inbox="enquiries:${i}">${icon('eye', 14)} <span>View</span></button>
                         <select class="form-select cms-status-select" data-select-status="enquiries:${i}" aria-label="Status">
-                          ${[['new','New'],['review','In Review'],['confirmed','Confirmed'],['completed','Completed'],['archived','Archived']].map(([sv, sl]) => `<option value="${sv}" ${e.status === sv ? 'selected' : ''}>${sl}</option>`).join('')}
+                          ${[['new','New'],['review','In Review'],['completed','Completed'],['archived','Archived']].map(([sv, sl]) => `<option value="${sv}" ${e.status === sv ? 'selected' : ''}>${sl}</option>`).join('')}
                         </select>
                         ${isOwner ? `<button type="button" class="btn-sm is-danger cms-inbox-del-btn" data-del-inbox="enquiries:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
                       </div>
@@ -1224,7 +1282,7 @@
                       <div class="cms-table-actions">
                         <button type="button" class="btn-sm is-blue" data-view-inbox="applications:${i}">${icon('eye', 14)} <span>View</span></button>
                         <select class="form-select cms-status-select" data-select-status="applications:${i}" aria-label="Status">
-                          ${[['new','New'],['review','In Review'],['confirmed','Confirmed'],['completed','Completed'],['archived','Archived']].map(([sv, sl]) => `<option value="${sv}" ${a.status === sv ? 'selected' : ''}>${sl}</option>`).join('')}
+                          ${[['new','New'],['review','In Review'],['completed','Completed'],['archived','Archived']].map(([sv, sl]) => `<option value="${sv}" ${a.status === sv ? 'selected' : ''}>${sl}</option>`).join('')}
                         </select>
                         ${isOwner ? `<button type="button" class="btn-sm is-danger cms-inbox-del-btn" data-del-inbox="applications:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
                       </div>
@@ -1407,7 +1465,7 @@
                     <input type="text" id="onboard-workers" class="form-input" value="${esc(defaultWorkers)}" placeholder="Comma-separated team names" />
                   </div>
                   <div class="form-group is-full">
-                    <label class="form-label">Confirmed Scope Summary</label>
+                    <label class="form-label">Project Scope Summary</label>
                     <input type="text" id="onboard-scope" class="form-input" value="${esc(defaultScope)}" placeholder="Scope details visible to client..." />
                   </div>
                 </div>
@@ -1427,7 +1485,7 @@
                       <span class="cms-sec-pill is-green">03 &middot; Credentials &amp; Share</span>
                       <div class="cms-modal-sec-title" style="font-size:0.95rem;">Client Login Credentials &amp; Welcome Message</div>
                     </div>
-                    <span class="status-badge is-${esc(item.status === 'confirmed' ? 'confirmed' : 'completed')}">${item.status === 'confirmed' ? 'Confirmed &amp; Sent' : 'Ready to Share'}</span>
+                    <span class="status-badge is-completed">${item.status === 'completed' ? 'Completed' : 'Ready to Share'}</span>
                   </div>
                   <div class="cms-creds-grid" style="margin-bottom:10px;">
                     <div><span class="label-caps">Portal Link</span><strong>${esc(portalLoginUrl)}</strong></div>
@@ -1436,7 +1494,7 @@
                     <div><span class="label-caps">Password</span><strong>${esc(readyPassword)}</strong></div>
                   </div>
                   <textarea id="cms-welcome-msg-box" class="form-textarea cms-welcome-text" readonly>${esc(welcomeMessageText)}</textarea>
-                  <div class="cms-share-heading">Share with Client (Auto-marks status Confirmed)</div>
+                  <div class="cms-share-heading">Share with Client (Auto-marks status Completed)</div>
                   <div class="cms-action-bar-4">
                     <button type="button" class="btn-sm is-success" id="cms-modal-send-wa">${icon('chat', 14)} <span>Send WhatsApp</span></button>
                     <button type="button" class="btn-sm is-blue" id="cms-modal-send-invite">${icon('mail', 14)} <span>Send Email</span></button>
@@ -1680,6 +1738,13 @@
           rerenderFn();
         });
       });
+      document.querySelectorAll('[data-scroll-proj]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const card = document.getElementById(btn.getAttribute('data-scroll-proj'));
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      });
+
       document.querySelectorAll('[data-del-chk]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const i = Number(btn.getAttribute('data-del-chk'));
@@ -1822,6 +1887,7 @@
         );
         if (existing) {
           existing.name = projName;
+          existing.clientPhone = item.phone || existing.clientPhone || '';
           existing.startDate = startDate;
           existing.deadline = deadline;
           existing.schedule = schedule;
@@ -1829,8 +1895,9 @@
           existing.projectHeadPhone = headPhone;
           existing.workersText = workers;
           existing.scope = scope;
-          if (targetStatus === 'completed') existing.status = 'Completed';
-          else if (existing.status !== 'In Progress') existing.status = 'Active';
+          if (!['In Progress', 'On Track', 'Completed'].includes(existing.status)) {
+            existing.status = 'Active';
+          }
           projId = existing.id;
         } else {
           const num = String(d.portalData.projects.length + 1).padStart(2, '0');
@@ -1840,6 +1907,7 @@
             name: projName,
             clientEmail: (item.email || '').trim().toLowerCase(),
             clientName: item.company ? `${item.company} (${item.name})` : (item.name || ''),
+            clientPhone: item.phone || '',
             projectHead: head,
             projectHeadEmail: (d.brand && d.brand.email) || '',
             projectHeadPhone: headPhone,
@@ -1848,8 +1916,8 @@
             startDate,
             deadline,
             schedule,
-            status: targetStatus === 'completed' ? 'Completed' : 'Active',
-            progress: targetStatus === 'completed' ? 100 : 15,
+            status: 'Active',
+            progress: 15,
             inspectionScore: 'Scheduled',
             nextPeriodic: '',
             scope
@@ -1896,15 +1964,15 @@
         }
       }
 
-      const markConfirmedAfterShare = (channel) => {
+      const markCompletedAfterShare = (channel) => {
         if (!activeInboxModal) return;
         const { col, idx } = activeInboxModal;
         const item = (global.WindallsStore.get()[col] || [])[idx];
         if (!item) return;
         global.WindallsStore.update((d) => {
-          if (d[col] && d[col][idx]) d[col][idx].status = 'confirmed';
+          if (d[col] && d[col][idx]) d[col][idx].status = 'completed';
         });
-        global.WindallsStore.logActivity('Enquiry Confirmed', `Shared credentials via ${channel} — auto-marked ${item.name} as Confirmed.`);
+        global.WindallsStore.logActivity('Enquiry Completed', `Shared credentials via ${channel} — auto-marked ${item.name} as Completed.`);
       };
 
       const completeGenBtn = document.getElementById('cms-modal-complete-gen');
@@ -1922,7 +1990,7 @@
             global.WindallsApp.toast(res.error, 'error');
             return;
           }
-          const info = saveLinkedProject(curItem, curItem.status === 'confirmed' ? 'confirmed' : 'completed');
+          const info = saveLinkedProject(curItem, 'completed');
           global.WindallsStore.update((d) => {
             if (d[col] && d[col][idx]) {
               d[col][idx].generatedUserCode = res.user.userCode;
@@ -1982,7 +2050,7 @@
               const json = await resp.json();
               if (json && json.ok) {
                 sentServer = true;
-                global.WindallsApp.toast(`Email sent automatically to ${curItem.email} — Marked Confirmed!`, 'success');
+                global.WindallsApp.toast(`Email sent automatically to ${curItem.email} — Marked Completed!`, 'success');
               }
             } catch (err) {}
           }
@@ -1999,9 +2067,9 @@
             if (!opened) {
               window.location.href = `mailto:${curItem.email}?subject=${subj}&body=${body}`;
             }
-            global.WindallsApp.toast('Opened Gmail compose — status updated to Confirmed!', 'success');
+            global.WindallsApp.toast('Opened Gmail compose — status updated to Completed!', 'success');
           }
-          markConfirmedAfterShare('Email');
+          markCompletedAfterShare('Email');
           rerenderFn();
         });
       }
@@ -2030,8 +2098,8 @@
             ? `https://wa.me/${waDigits}?text=${encodeURIComponent(waText)}`
             : `https://wa.me/?text=${encodeURIComponent(waText)}`;
           window.open(waUrl, '_blank', 'noopener');
-          markConfirmedAfterShare('WhatsApp');
-          global.WindallsApp.toast('Opening WhatsApp — status updated to Confirmed!', 'success');
+          markCompletedAfterShare('WhatsApp');
+          global.WindallsApp.toast('Opening WhatsApp — status updated to Completed!', 'success');
           rerenderFn();
         });
       }
@@ -2106,8 +2174,8 @@
           a.click();
           a.remove();
           URL.revokeObjectURL(url);
-          markConfirmedAfterShare('PDF Download');
-          global.WindallsApp.toast(`Downloaded PDF — status updated to Confirmed!`, 'success');
+          markCompletedAfterShare('PDF Download');
+          global.WindallsApp.toast('Downloaded PDF — status updated to Completed!', 'success');
           rerenderFn();
         });
       }
@@ -2150,7 +2218,7 @@
           const { col, idx } = activeInboxModal;
           const curItem = (global.WindallsStore.get()[col] || [])[idx];
           if (!curItem) return;
-          if (isOwner && document.getElementById('onboard-proj-name')) {
+          if (isOwner && curItem.linkedProjectId && document.getElementById('onboard-proj-name')) {
             saveLinkedProject(curItem, 'completed');
           } else {
             global.WindallsStore.update((d) => {
@@ -2413,7 +2481,7 @@
         items: [
           { id: 'staff-overview', label: 'Notifications & Alerts', ic: 'grid', count: totalMailUnread + pendingEmployees || null },
           { id: 'inbox', label: 'Mail & Enquiries', ic: 'inbox', count: totalMailUnread || null },
-          { id: 'projects', label: 'Projects & Shifts', ic: 'building', count: projectsCount },
+          { id: 'projects', label: 'Projects', ic: 'building', count: projectsCount },
           { id: 'emp-approvals', label: 'Employee Approvals', ic: 'user', count: pendingEmployees || null }
         ]
       },
@@ -2577,7 +2645,7 @@
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button type="button" class="btn-sm is-white" data-staff-tab="inbox">${icon('inbox', 15)} <span>Open Mail &amp; Enquiries</span></button>
-          <button type="button" class="btn-sm is-blue" style="border:1px solid rgba(255,255,255,0.28);" data-staff-tab="projects">${icon('building', 15)} <span>Projects &amp; Shifts</span></button>
+          <button type="button" class="btn-sm is-blue" style="border:1px solid rgba(255,255,255,0.28);" data-staff-tab="projects">${icon('building', 15)} <span>Projects</span></button>
         </div>
       </div>
 
