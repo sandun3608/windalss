@@ -846,10 +846,11 @@
 
 .article-content h3 {
   font-size: 1.45rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--w-navy);
   margin: 34px 0 14px;
   letter-spacing: -0.02em;
+  text-align: center;
 }
 
 /* Insights Page — Desktop Selected Card & Full-Width Inline Reader */
@@ -1031,10 +1032,11 @@
 
 .insights-reader-prose h3 {
   font-size: 1.32rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--w-navy);
   margin: 26px 0 10px;
   letter-spacing: -0.02em;
+  text-align: center;
 }
 
 .insights-reader-prose h3:first-child {
@@ -1661,6 +1663,7 @@
   }
   .article-content h1 {
     font-size: clamp(1.48rem, 6vw, 1.85rem);
+    font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.025em;
     text-align: justify;
@@ -1670,6 +1673,13 @@
     -webkit-hyphens: auto;
     hyphenate-limit-chars: 8 4 3;
     padding-inline: 4px;
+  }
+  .article-content h3 {
+    font-size: 1.24rem;
+    font-weight: 700;
+    line-height: 1.32;
+    text-align: center;
+    margin: 28px 0 12px;
   }
   .article-content p {
     font-size: 0.96rem;
