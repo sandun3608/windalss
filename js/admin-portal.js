@@ -246,6 +246,9 @@
           </nav>
 
           <div class="portal-sidebar-footer">
+            <a href="mailto:${esc(b.email || 'service@windalls.com.au')}" class="portal-nav-btn">
+              <span class="portal-nav-btn-left">${icon('mail', 16)}<span>Support (${esc(b.email || 'service@windalls.com.au')})</span></span>
+            </a>
             <a href="#/" class="portal-nav-btn">
               <span class="portal-nav-btn-left">${icon('eye', 16)}<span>View Live Website</span></span>
             </a>
@@ -1632,7 +1635,7 @@
   }
 
   function buildQuotationMessage(item, quote, data) {
-    const brandEmail = (data && data.brand && data.brand.email) || 'info@windalls.com.au';
+    const brandEmail = (data && data.brand && data.brand.email) || 'service@windalls.com.au';
     const feeLine = formatQuoteAmountDisplay(quote.amount, quote.basis, quote.gst);
     const scopeText = (quote.scope || '').trim() || [
       item.serviceType || 'Commercial Cleaning Service',
@@ -3521,6 +3524,9 @@
           </nav>
 
           <div class="portal-sidebar-footer">
+            <a href="mailto:${esc(b.email || 'service@windalls.com.au')}" class="portal-nav-btn">
+              <span class="portal-nav-btn-left">${icon('mail', 16)}<span>Support (${esc(b.email || 'service@windalls.com.au')})</span></span>
+            </a>
             <a href="#/" class="portal-nav-btn">
               <span class="portal-nav-btn-left">${icon('eye', 16)}<span>View Live Website</span></span>
             </a>
@@ -3733,6 +3739,7 @@
             <a href="#/contact" class="portal-nav-btn"><span class="portal-nav-btn-left">${icon('chat', 17)}<span>Contact Operations</span></span></a>
           </nav>
           <div class="portal-sidebar-footer">
+            <a href="mailto:${esc(b.email || 'service@windalls.com.au')}" class="portal-nav-btn"><span class="portal-nav-btn-left">${icon('mail', 17)}<span>Support: ${esc(b.email || 'service@windalls.com.au')}</span></span></a>
             <a href="#/" class="portal-nav-btn"><span class="portal-nav-btn-left">${icon('eye', 17)}<span>Main Website</span></span></a>
             <button type="button" class="portal-nav-btn" id="portal-logout-btn"><span class="portal-nav-btn-left">${icon('logout', 17)}<span>Sign Out</span></span></button>
           </div>
@@ -3743,7 +3750,7 @@
               <button type="button" class="portal-mobile-toggle" id="portal-mobile-toggle" aria-label="Toggle Menu">${icon('menu', 20)}</button>
               <div class="portal-topbar-title-wrap">
                 <div class="portal-topbar-title">Welcome, ${esc(session.name)}</div>
-                <div class="portal-topbar-sub">${esc(session.organisation || 'Windalls Commercial Client')} · ${esc(session.userCode || 'Client')}</div>
+                <div class="portal-topbar-sub">${esc(session.organisation || 'Windalls Commercial Client')} · ${esc(session.userCode || 'Client')} · Support: ${esc(b.email || 'service@windalls.com.au')}</div>
               </div>
             </div>
             <span class="status-badge is-active">${projects.length} Active Project${projects.length === 1 ? '' : 's'}</span>
@@ -3877,6 +3884,7 @@
             <a href="#/quality-compliance" class="portal-nav-btn"><span class="portal-nav-btn-left">${icon('shieldCheck', 17)}<span>WHS &amp; Quality Standards</span></span></a>
           </nav>
           <div class="portal-sidebar-footer">
+            <a href="mailto:${esc(b.email || 'service@windalls.com.au')}" class="portal-nav-btn"><span class="portal-nav-btn-left">${icon('mail', 17)}<span>Support: ${esc(b.email || 'service@windalls.com.au')}</span></span></a>
             <a href="#/" class="portal-nav-btn"><span class="portal-nav-btn-left">${icon('eye', 17)}<span>Main Website</span></span></a>
             <button type="button" class="portal-nav-btn" id="portal-logout-btn"><span class="portal-nav-btn-left">${icon('logout', 17)}<span>Sign Out</span></span></button>
           </div>
@@ -3887,7 +3895,7 @@
               <button type="button" class="portal-mobile-toggle" id="portal-mobile-toggle" aria-label="Toggle Menu">${icon('menu', 20)}</button>
               <div class="portal-topbar-title-wrap">
                 <div class="portal-topbar-title">My Work · ${esc(session.name)}</div>
-                <div class="portal-topbar-sub">ID: ${esc(session.userCode || 'EMP')} · ${esc(session.organisation || 'Field Operations')}</div>
+                <div class="portal-topbar-sub">ID: ${esc(session.userCode || 'EMP')} · ${esc(session.organisation || 'Field Operations')} · Support: ${esc(b.email || 'service@windalls.com.au')}</div>
               </div>
             </div>
             <button type="button" class="btn-sm ${clockedIn ? 'is-success' : 'is-blue'}" id="emp-clock-btn" data-in="${clockedIn ? '1' : '0'}">${icon('clock', 15)} <span>${clockedIn ? 'Clocked In · Clock Out' : 'Clock In Shift'}</span></button>

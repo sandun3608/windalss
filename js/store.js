@@ -497,6 +497,37 @@
       });
       if (d.activityLogs.length > 150) d.activityLogs.length = 150;
       this.save(d);
+
+      const notifyActions = new Set([
+        'Quotation Prepared',
+        'Quotation Sent',
+        'Enquiry Replied',
+        'Enquiry Completed',
+        'Completed & Credentials Ready',
+        'Project Added',
+        'Project Updated',
+        'Employee Clock In',
+        'Employee Clock Out',
+        'Checklist Updated',
+        'Employee Approval',
+        'Account Status Updated',
+        'Credentials Updated',
+        'Password Reset Request',
+        'Portal Sign In'
+      ]);
+      if (notifyActions.has(action) && location.protocol.startsWith('http') && (this.serverEndpoint === 'api/data' || !this.serverEndpoint)) {
+        fetch('api/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            kind: 'activity',
+            subject: action || 'Windalls Notification',
+            details: details || '',
+            actor: (actor && actor.name) ? `${actor.name} (${actor.userCode || actor.role || ''})` : 'Website Visitor'
+          }),
+          keepalive: true
+        }).catch(() => {});
+      }
     },
 
     /* Authentication & Role-Based Portals */

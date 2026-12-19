@@ -31,7 +31,8 @@ const SMTP_HOST = process.env.SMTP_HOST || 'smtp.gmail.com';
 const SMTP_PORT = Number(process.env.SMTP_PORT || 465);
 const SMTP_USER = process.env.SMTP_USER || '';
 const SMTP_PASS = process.env.SMTP_PASS || '';
-const NOTIFY_EMAIL = process.env.NOTIFY_EMAIL || '';
+const NOTIFY_EMAIL = (process.env.NOTIFY_EMAIL || '').trim();
+const DEFAULT_BUSINESS_EMAIL = 'service@windalls.com.au';
 const ENQUIRY_WEBHOOK_URL = process.env.ENQUIRY_WEBHOOK_URL || '';
 
 function sendSmtpEmail({ to, subject, text }) {
@@ -307,43 +308,47 @@ function saveState(nextState) {
   return writeQueue;
 }
 
+function resolveBusinessEmail(state) {
+  return NOTIFY_EMAIL || (state && state.brand && state.brand.email) || DEFAULT_BUSINESS_EMAIL;
+}
+
+async function notifyBusinessEmail({ kind, subject, textBody, entry, state }) {
+  const toEmail = resolveBusinessEmail(state);
+  if (ENQUIRY_WEBHOOK_URL && typeof fetch === 'function') {
+    fetch(ENQUIRY_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: kind || 'notification', toEmail, subject, text: textBody, entry: entry || null })
+    }).catch(() => {});
+  }
+  if (toEmail) {
+    try {
+      await sendClientEmail({ toEmail, subject, textBody });
+    } catch (err) {
+      console.warn('Notification email warning:', err.message);
+    }
+  }
+}
+
 async function notifyNewSubmission(kind, entry, state) {
-  if (typeof fetch !== 'function') return;
-  const toEmail = NOTIFY_EMAIL || (state && state.brand && state.brand.email) || '';
   const subjectMap = {
     proposals: `New Proposal Request — ${entry.name || 'Client'} (${entry.company || ''})`,
     enquiries: `New Website Enquiry — ${entry.subject || entry.name || 'Contact'}`,
     applications: `New ${entry.type || 'Careers'} Submission — ${entry.name || ''}`,
     registration: `New Portal Access Request — ${entry.name || ''} (${entry.role || ''})`
   };
-  const summaryLines = Object.keys(entry)
+  const subject = subjectMap[kind] || 'New Windalls Website Notification';
+  const summaryLines = Object.keys(entry || {})
     .filter((k) => k !== 'password' && k !== 'id')
     .map((k) => `${k}: ${entry[k]}`)
     .join('\n');
-
-  if (ENQUIRY_WEBHOOK_URL) {
-    fetch(ENQUIRY_WEBHOOK_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind, subject: subjectMap[kind] || 'Windalls Notification', entry })
-    }).catch(() => {});
-  }
-
-  if (RESEND_API_KEY && toEmail) {
-    fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${RESEND_API_KEY}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        from: RESEND_FROM,
-        to: [toEmail],
-        subject: subjectMap[kind] || 'New Windalls Website Notification',
-        text: `${subjectMap[kind] || 'Notification'}\n\n${summaryLines}`
-      })
-    }).catch(() => {});
-  }
+  await notifyBusinessEmail({
+    kind,
+    subject,
+    textBody: `${subject}\n\n${summaryLines}`,
+    entry,
+    state
+  });
 }
 
 async function sendClientEmail({ toEmail, subject, textBody }) {
@@ -460,6 +465,8 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true,
         persistence: UPSTASH_URL && UPSTASH_TOKEN ? 'upstash+disk' : 'disk',
+        notifyEmail: resolveBusinessEmail(state),
+        emailConfigured: Boolean((SMTP_USER && SMTP_PASS) || RESEND_API_KEY),
         upstashReadStatus: upstashMeta.lastReadStatus || 'n/a',
         upstashWriteOk: upstashMeta.lastWriteOk,
         upstashError: upstashMeta.lastError || null,
@@ -520,13 +527,41 @@ const server = http.createServer(async (req, res) => {
       const idx = state.users.findIndex((x) =>
         (u.id && x.id === u.id) || (x.email && x.email.trim().toLowerCase() === cleanEmail)
       );
+      const isNewUser = idx < 0;
       if (idx >= 0) {
         state.users[idx] = Object.assign({}, state.users[idx], u, { email: cleanEmail });
       } else {
         state.users.push(Object.assign({}, u, { email: cleanEmail }));
       }
       await saveState(state);
+      if (isNewUser) {
+        notifyBusinessEmail({
+          kind: 'user-created',
+          subject: `New ${u.role || 'Portal'} Account Created — ${u.name || cleanEmail} (${u.userCode || ''})`,
+          textBody: `Account Created\n\nName: ${u.name || ''}\nEmail: ${cleanEmail}\nRole: ${u.role || ''}\nID: ${u.userCode || ''}\nOrganisation: ${u.organisation || ''}`,
+          state
+        });
+      }
       return sendJson(res, 200, { ok: true });
+    }
+
+    if (urlPath === '/api/notify' && req.method === 'POST') {
+      const payload = await readRequestBody(req, 64 * 1024);
+      const subject = String((payload && payload.subject) || 'Windalls Portal Notification').trim();
+      const details = String((payload && payload.details) || '').trim();
+      const actor = String((payload && payload.actor) || 'Windalls Portal').trim();
+      const kind = String((payload && payload.kind) || 'activity').trim();
+      if (!subject && !details) {
+        return sendJson(res, 400, { ok: false, error: 'Notification subject or details required.' });
+      }
+      const state = await getState();
+      await notifyBusinessEmail({
+        kind,
+        subject: `Windalls Notification — ${subject}`,
+        textBody: `Event: ${subject}\nBy: ${actor}\nTime: ${nowStamp()} UTC\n\n${details}`,
+        state
+      });
+      return sendJson(res, 200, { ok: true, toEmail: resolveBusinessEmail(state) });
     }
 
     if (urlPath === '/api/login' && req.method === 'POST') {

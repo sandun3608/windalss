@@ -682,9 +682,9 @@
             <div class="bento-3" style="margin-bottom:52px;" data-stagger>
               <div class="bento-card">
                 <div class="industry-mini-icon">${icon('mail', 20)}</div>
-                <h3 class="h5-body">General Enquiries</h3>
-                <p class="body-r">Direct email for business enquiries, service information and commercial discussions.</p>
-                <a href="mailto:${esc(b.email)}" class="link-kinetic" style="margin-top:auto;">${esc(b.email)} ${icon('arrowUpRight', 16)}</a>
+                <h3 class="h5-body">Support &amp; General Enquiries</h3>
+                <p class="body-r">Direct support &amp; business email for service enquiries, quotes and client assistance.</p>
+                <a href="mailto:${esc(b.email || 'service@windalls.com.au')}" class="link-kinetic" style="margin-top:auto;">${esc(b.email || 'service@windalls.com.au')} ${icon('arrowUpRight', 16)}</a>
               </div>
               <div class="bento-card">
                 <div class="industry-mini-icon">${icon('mapPin', 20)}</div>
@@ -844,7 +844,8 @@
                 <button type="submit" class="btn btn-primary" style="width:100%;">Send Recovery Link</button>
               </form>
               <p class="body-r" style="margin-top:22px;text-align:center;">
-                Remembered your password? <a href="#/login" style="color:var(--w-blue);font-weight:600;">Back to Sign In</a>
+                Remembered your password? <a href="#/login" style="color:var(--w-blue);font-weight:600;">Back to Sign In</a><br>
+                <span style="font-size:0.84rem;color:var(--w-g500);">Support: <a href="mailto:${esc(b.email || 'service@windalls.com.au')}" style="color:var(--w-blue);font-weight:600;">${esc(b.email || 'service@windalls.com.au')}</a></span>
               </p>
             ` : isReg ? `
               <span class="eyebrow">Controlled Account Provisioning</span>
@@ -906,7 +907,8 @@
               </form>
 
               <p class="body-r" style="margin-top:20px;text-align:center;font-size:0.84rem;color:var(--w-g500);">
-                Portal IDs &amp; passwords are issued directly by Windalls Administration.
+                Portal IDs &amp; passwords are issued directly by Windalls Administration.<br>
+                Support: <a href="mailto:${esc(b.email || 'service@windalls.com.au')}" style="color:var(--w-blue);font-weight:600;">${esc(b.email || 'service@windalls.com.au')}</a>
               </p>
             `}
           </div>
@@ -974,8 +976,11 @@
     if (forgotForm) {
       forgotForm.addEventListener('submit', (e) => {
         e.preventDefault();
+        const fd = new FormData(forgotForm);
+        const targetEmail = String(fd.get('email') || '').trim();
+        global.WindallsStore.logActivity('Password Reset Request', `Password recovery requested for ${targetEmail}.`, { name: targetEmail, role: 'visitor' });
         forgotForm.reset();
-        global.WindallsApp.toast('If an account exists for that email, recovery instructions have been dispatched.', 'info');
+        global.WindallsApp.toast('Recovery request sent to Windalls Support (service@windalls.com.au).', 'info');
       });
     }
   }
