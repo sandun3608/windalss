@@ -224,6 +224,73 @@
   color: var(--w-g600);
 }
 
+.about-mv-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 290px;
+  justify-content: flex-end;
+  padding: clamp(26px, 3.2vw, 38px);
+}
+
+.about-mv-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.92;
+  transition: transform 0.7s var(--ease-expo);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.about-mv-card:hover .about-mv-bg {
+  transform: scale(1.04);
+}
+
+.about-mv-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.about-mv-overlay.is-mission {
+  background:
+    linear-gradient(125deg, rgba(8, 56, 170, 0.86) 0%, rgba(8, 118, 248, 0.56) 56%, rgba(28, 69, 200, 0.68) 100%),
+    linear-gradient(180deg, rgba(3, 16, 36, 0.08) 0%, rgba(4, 24, 72, 0.56) 100%);
+}
+
+.about-mv-overlay.is-vision {
+  background:
+    linear-gradient(125deg, rgba(255, 255, 255, 0.92) 0%, rgba(235, 243, 255, 0.82) 55%, rgba(224, 237, 255, 0.64) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(235, 243, 255, 0.68) 100%);
+}
+
+.about-mv-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.is-about-page .bento-card.is-blue.about-mv-card .label-caps,
+.is-about-page .bento-card.is-blue.about-mv-card h3 {
+  color: var(--w-white);
+  text-shadow: 0 2px 14px rgba(3, 16, 36, 0.22);
+}
+
+.is-about-page .bento-card.is-blue.about-mv-card p {
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 1px 10px rgba(3, 16, 36, 0.2);
+}
+
+.is-about-page .bento-card.is-navy.about-mv-card p {
+  color: var(--w-navy);
+}
+
 /* Bento Grids */
 .bento-2 {
   display: grid;
@@ -1358,6 +1425,10 @@
     margin-top: 10px;
     padding: 18px 16px;
     border-radius: 18px;
+  }
+  .about-mv-card {
+    min-height: 250px;
+    padding: 22px 18px !important;
   }
   .is-about-page .bento-3 .bento-card {
     background: var(--w-white);

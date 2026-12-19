@@ -962,15 +962,23 @@
         <section class="section-sm" style="padding-top:0;">
           <div class="container">
             <div class="bento-2" data-stagger>
-              <div class="bento-card is-blue">
-                <span class="label-caps">Our Mission</span>
-                <h3 class="h4-display">Dependable, Professionally Managed Service</h3>
-                <p style="font-size:1.05rem;line-height:1.68;">${esc(a.mission)}</p>
+              <div class="bento-card is-blue about-mv-card">
+                <img class="about-mv-bg" src="${esc(pi.aboutMission || 'assets/images/hero-twilight-bg.jpg')}" alt="" loading="lazy" />
+                <div class="about-mv-overlay is-mission" aria-hidden="true"></div>
+                <div class="about-mv-body">
+                  <span class="label-caps">Our Mission</span>
+                  <h3 class="h4-display">Dependable, Professionally Managed Service</h3>
+                  <p>${esc(a.mission)}</p>
+                </div>
               </div>
-              <div class="bento-card is-navy">
-                <span class="label-caps">Our Vision</span>
-                <h3 class="h4-display">Australia’s Most Respected Partner</h3>
-                <p style="font-size:1.05rem;line-height:1.68;">${esc(a.vision)}</p>
+              <div class="bento-card is-navy about-mv-card">
+                <img class="about-mv-bg" src="${esc(pi.aboutVision || 'assets/images/hero-harbour-bg.jpg')}" alt="" loading="lazy" />
+                <div class="about-mv-overlay is-vision" aria-hidden="true"></div>
+                <div class="about-mv-body">
+                  <span class="label-caps">Our Vision</span>
+                  <h3 class="h4-display">Australia’s Most Respected Partner</h3>
+                  <p>${esc(a.vision)}</p>
+                </div>
               </div>
             </div>
           </div>
