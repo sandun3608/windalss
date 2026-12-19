@@ -18,7 +18,7 @@
   let activeUserRoleFilter = 'all';
   let activeInboxFilter = 'active';
   let activeInboxModal = null;
-  let pendingModalScrollShare = false;
+  let pendingModalScrollTarget = '';
   let activeInboxEscHandler = null;
 
   const BUILTIN_IMAGES = [
@@ -1219,7 +1219,7 @@
                     <td class="cms-inbox-primary" data-label="Client / Facility"><strong>${esc(p.name)}</strong><span class="cms-inbox-sub"><br><span style="color:var(--w-g500);">${esc(p.company)}</span><br><a href="mailto:${esc(p.email)}" style="color:var(--w-blue);word-break:break-word;">${esc(p.email)}</a><br>${esc(p.phone)}</span></td>
                     <td class="cms-inbox-extra" data-label="Service & Location"><strong>${esc(p.serviceType)}</strong><br>${esc(p.facilityType)}<br><span style="color:var(--w-g500);">${esc(p.location)}</span></td>
                     <td class="cms-inbox-extra cms-td-notes" data-label="Notes">${esc(p.notes)}</td>
-                    <td class="cms-inbox-extra" data-label="Status"><span class="status-badge is-${esc(p.status)}">${esc(p.status)}</span></td>
+                    <td class="cms-inbox-extra" data-label="Status"><span class="status-badge is-${esc(p.status)}">${esc(p.status)}</span>${p.quote && p.quote.amount ? `<div style="margin-top:4px;font-size:0.72rem;color:var(--w-blue);font-weight:600;">${p.quote.sentAt ? 'Quoted' : 'Quote Draft'}: ${esc(p.quote.amount)}</div>` : ''}</td>
                     <td class="cms-inbox-action-cell" data-label="Action">
                       <div class="cms-table-actions">
                         <button type="button" class="btn-sm is-blue" data-view-inbox="proposals:${i}">${icon('eye', 14)} <span>View</span></button>
@@ -1299,6 +1299,165 @@
     return '';
   }
 
+  function formatQuoteAmountDisplay(amount, basis, gst) {
+    const clean = String(amount || '').trim();
+    if (!clean) return 'To be confirmed upon inspection';
+    const withDollar = /^\$/.test(clean) ? clean : `$${clean}`;
+    return [withDollar, basis, gst].filter(Boolean).join(' ');
+  }
+
+  function buildQuotationMessage(item, quote, data) {
+    const brandEmail = (data && data.brand && data.brand.email) || 'info@windalls.com.au';
+    const feeLine = formatQuoteAmountDisplay(quote.amount, quote.basis, quote.gst);
+    const scopeText = (quote.scope || '').trim() || [
+      item.serviceType || 'Commercial Cleaning Service',
+      item.facilityType ? `(${item.facilityType})` : '',
+      item.frequency ? `· Frequency: ${item.frequency}` : ''
+    ].filter(Boolean).join(' ');
+    return [
+      `Hi ${item.name || 'Valued Client'},`,
+      '',
+      `Thank you for your enquiry with Windalls. Please find our tailored service quotation below:`,
+      '',
+      `QUOTATION SUMMARY`,
+      `• Quote Ref: ${quote.ref || 'QT-' + new Date().getFullYear()}`,
+      item.company ? `• Organisation: ${item.company}` : null,
+      item.location ? `• Location: ${item.location}` : null,
+      item.facilityType ? `• Facility Type: ${item.facilityType}` : null,
+      `• Service: ${item.serviceType || 'Commercial Cleaning'}`,
+      `• Frequency: ${item.frequency || 'As agreed'}`,
+      quote.inspectionDate ? `• Site Inspection: ${quote.inspectionDate}` : null,
+      `• Quoted Fee: ${feeLine}`,
+      quote.validUntil ? `• Valid Until: ${quote.validUntil}` : null,
+      '',
+      `SCOPE & INCLUSIONS`,
+      scopeText,
+      '',
+      `NEXT STEPS`,
+      `Please reply to this message or email ${brandEmail} to confirm if you would like to proceed. Once accepted, we will schedule your start date and send your Client Portal access.`,
+      '',
+      `Kind regards,`,
+      `Windalls Operations Team`
+    ].filter((l) => l !== null).join('\n');
+  }
+
+  function buildReplyDefaultText(col, item) {
+    if (col === 'applications') {
+      const label = item.type || 'expression of interest';
+      return [
+        `Hi ${item.name || 'there'},`,
+        '',
+        `Thank you for submitting your ${label} with Windalls (${item.location || 'Melbourne & Sydney'}).`,
+        '',
+        `Our operations and recruitment team has reviewed your details and would like to follow up regarding next steps and availability.`,
+        '',
+        `Please let us know a convenient time for a brief call.`,
+        '',
+        `Kind regards,`,
+        `Windalls Operations & Recruitment Team`
+      ].join('\n');
+    }
+    return [
+      `Hi ${item.name || 'there'},`,
+      '',
+      `Thank you for contacting Windalls regarding "${item.subject || item.category || 'your enquiry'}".`,
+      '',
+      ``,
+      '',
+      `Kind regards,`,
+      `Windalls Operations Team`
+    ].join('\n');
+  }
+
+  function formatWhatsAppUrl(phone, text) {
+    const rawPhone = String(phone || '').replace(/[^\d+]/g, '');
+    let waDigits = rawPhone.replace(/^\+/, '');
+    if (/^04\d{8}$/.test(waDigits)) waDigits = '61' + waDigits.slice(1);
+    else if (/^07\d{8}$/.test(waDigits)) waDigits = '94' + waDigits.slice(1);
+    else if (waDigits.startsWith('0')) waDigits = waDigits.slice(1);
+    return waDigits
+      ? `https://wa.me/${waDigits}?text=${encodeURIComponent(text)}`
+      : `https://wa.me/?text=${encodeURIComponent(text)}`;
+  }
+
+  function openEmailFallback(toEmail, subject, body) {
+    const subj = encodeURIComponent(subject);
+    const encBody = encodeURIComponent(body);
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(toEmail)}&su=${subj}&body=${encBody}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(body).catch(() => {});
+    }
+    const opened = window.open(gmailUrl, '_blank', 'noopener');
+    if (!opened) {
+      window.location.href = `mailto:${toEmail}?subject=${subj}&body=${encBody}`;
+    }
+  }
+
+  function downloadWindallsPdf({ subtitle, text, headings, filename }) {
+    const cleanLines = String(text || '')
+      .replace(/[^\x20-\x7E\n]/g, '-')
+      .split('\n')
+      .flatMap((line) => {
+        if (line.length <= 82) return [line];
+        const chunks = [];
+        let rest = line;
+        while (rest.length > 82) {
+          let cut = rest.lastIndexOf(' ', 82);
+          if (cut < 30) cut = 82;
+          chunks.push(rest.slice(0, cut));
+          rest = rest.slice(cut).trimStart();
+        }
+        if (rest) chunks.push(rest);
+        return chunks;
+      });
+
+    const escPdf = (s) => String(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+    const headingSet = new Set(headings || []);
+    let stream = '0.031 0.463 0.973 rg\n0 742 595 100 re f\n';
+    stream += 'BT /F2 20 Tf 1 1 1 rg 46 792 Td (WINDALLS COMMERCIAL CLEANING) Tj ET\n';
+    stream += `BT /F1 11 Tf 0.85 0.92 1 rg 46 768 Td (${escPdf(subtitle || 'Official Document')}) Tj ET\n`;
+    let y = 706;
+    cleanLines.forEach((ln) => {
+      if (y < 46) return;
+      const isHeading = headingSet.has(ln.trim());
+      const font = isHeading ? '/F2 11' : '/F1 10.5';
+      const colRgb = isHeading ? '0.031 0.463 0.973' : '0.06 0.1 0.18';
+      stream += `BT ${font} Tf ${colRgb} rg 46 ${y} Td (${escPdf(ln)}) Tj ET\n`;
+      y -= isHeading ? 18 : 16;
+    });
+
+    const objs = [
+      '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n',
+      '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n',
+      '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >> endobj\n',
+      `4 0 obj << /Length ${stream.length} >> stream\n${stream}endstream endobj\n`,
+      '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n',
+      '6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj\n'
+    ];
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    objs.forEach((o) => {
+      offsets.push(pdf.length);
+      pdf += o;
+    });
+    const xrefPos = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+    for (let k = 1; k <= objs.length; k++) {
+      pdf += `${String(offsets[k]).padStart(10, '0')} 00000 n \n`;
+    }
+    pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+    const blob = new Blob([pdf], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'Windalls-Document.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   function renderInboxModal(data, opts) {
     if (!activeInboxModal) return '';
     const { col, idx } = activeInboxModal;
@@ -1330,7 +1489,22 @@
       item.abn ? ['ABN / Licence Details', item.abn] : null
     ].filter(Boolean);
 
-    const mailSubject = encodeURIComponent(`Re: ${kindMeta.title} — Windalls`);
+    const savedQuote = item.quote || null;
+    const defaultValidDate = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+    const defaultQuoteRef = (savedQuote && savedQuote.ref) || `QT-${new Date().getFullYear()}-${String(idx + 1).padStart(3, '0')}`;
+    const defaultQuoteAmount = (savedQuote && savedQuote.amount) || '';
+    const defaultQuoteBasis = (savedQuote && savedQuote.basis) || 'Per Month (Ongoing)';
+    const defaultQuoteGst = (savedQuote && savedQuote.gst) || '+ GST';
+    const defaultQuoteInspection = (savedQuote && savedQuote.inspectionDate) || item.siteInspection || '';
+    const defaultQuoteValid = (savedQuote && savedQuote.validUntil) || defaultValidDate;
+    const defaultQuoteScope = (savedQuote && savedQuote.scope) || [
+      item.serviceType || 'Commercial Cleaning',
+      item.facilityType ? `for ${item.facilityType}` : '',
+      item.frequency ? `(${item.frequency})` : '',
+      item.notes ? `\nRequirements: ${item.notes}` : ''
+    ].filter(Boolean).join(' ').trim();
+    const quoteReady = !!(savedQuote && savedQuote.savedAt);
+    const quoteMessageText = quoteReady ? buildQuotationMessage(item, savedQuote, data) : '';
 
     const allProjects = (data.portalData && data.portalData.projects) || [];
     const linkedProj = allProjects.find((pr) =>
@@ -1344,7 +1518,7 @@
     const defaultHead = (linkedProj && linkedProj.projectHead) || '';
     const defaultHeadPhone = (linkedProj && linkedProj.projectHeadPhone) || '';
     const defaultWorkers = (linkedProj && linkedProj.workersText) || '';
-    const defaultScope = (linkedProj && linkedProj.scope) || item.notes || item.message || '';
+    const defaultScope = (linkedProj && linkedProj.scope) || (savedQuote && savedQuote.scope) || item.notes || item.message || '';
 
     const clientUser = item.email
       ? (data.users || []).find((u) => u.email && u.email.trim().toLowerCase() === item.email.trim().toLowerCase())
@@ -1381,6 +1555,91 @@
       `Windalls Operations Team`
     ].filter((l) => l !== null).join('\n') : '';
 
+    const renderProjectOnboardSection = (stepNum, shareStepNum) => `
+      <section class="cms-modal-section is-project cms-modal-onboard">
+        <div class="cms-modal-sec-head">
+          <div>
+            <span class="cms-sec-pill is-blue">${stepNum} &middot; Accepted? Project &amp; Portal Access</span>
+            <h4 class="h6-body cms-modal-sec-title">Schedule Project &amp; Generate Client Portal Login</h4>
+          </div>
+          ${clientUser ? `<span class="status-badge is-active">ID: ${esc(readyCode)}</span>` : ''}
+        </div>
+
+        <div class="cms-form-grid" style="gap:10px;">
+          <div class="form-group is-full">
+            <label class="form-label">Project Title / Site</label>
+            <input type="text" id="onboard-proj-name" class="form-input" value="${esc(defaultProjName)}" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Start Date</label>
+            <input type="date" id="onboard-start-date" class="form-input" value="${esc(defaultStart)}" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Deadline / End Date</label>
+            <input type="date" id="onboard-deadline" class="form-input" value="${esc(defaultDeadline)}" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Service Schedule</label>
+            <input type="text" id="onboard-schedule" class="form-input" value="${esc(defaultSchedule)}" placeholder="Mon–Fri · Evening" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Project Head / Supervisor</label>
+            <input type="text" id="onboard-head" class="form-input" value="${esc(defaultHead)}" placeholder="Supervisor name" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Supervisor Phone</label>
+            <input type="text" id="onboard-head-phone" class="form-input" value="${esc(defaultHeadPhone)}" placeholder="04XX XXX XXX" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Assigned Workers</label>
+            <input type="text" id="onboard-workers" class="form-input" value="${esc(defaultWorkers)}" placeholder="Comma-separated team names" />
+          </div>
+          <div class="form-group is-full">
+            <label class="form-label">Project Scope Summary</label>
+            <input type="text" id="onboard-scope" class="form-input" value="${esc(defaultScope)}" placeholder="Scope details visible to client..." />
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <button type="button" class="btn btn-primary" id="cms-modal-complete-gen" style="width:100%;justify-content:center;">
+            ${icon('check', 16)}
+            <span>${hasCredentials ? 'Update Details &amp; Regenerate Credentials' : 'Complete &amp; Generate Credentials'}</span>
+          </button>
+        </div>
+      </section>
+
+      ${hasCredentials ? `
+        <section class="cms-modal-section is-share cms-welcome-preview" id="cms-generated-share-card">
+          <div class="cms-modal-sec-head">
+            <div>
+              <span class="cms-sec-pill is-green">${shareStepNum} &middot; Credentials &amp; Share</span>
+              <div class="cms-modal-sec-title" style="font-size:0.95rem;">Client Login Credentials &amp; Welcome Message</div>
+            </div>
+            <span class="status-badge is-completed">${item.status === 'completed' ? 'Completed' : 'Ready to Share'}</span>
+          </div>
+          <div class="cms-creds-grid" style="margin-bottom:10px;">
+            <div><span class="label-caps">Portal Link</span><strong>${esc(portalLoginUrl)}</strong></div>
+            <div><span class="label-caps">Username / Email</span><strong>${esc(item.email)}</strong></div>
+            <div><span class="label-caps">Client ID</span><strong>${esc(readyCode)}</strong></div>
+            <div><span class="label-caps">Password</span><strong>${esc(readyPassword)}</strong></div>
+          </div>
+          <textarea id="cms-welcome-msg-box" class="form-textarea cms-welcome-text" readonly>${esc(welcomeMessageText)}</textarea>
+          <div class="cms-share-heading">Share with Client (Auto-marks status Completed)</div>
+          <div class="cms-action-bar-4">
+            <button type="button" class="btn-sm is-success" id="cms-modal-send-wa">${icon('chat', 14)} <span>Send WhatsApp</span></button>
+            <button type="button" class="btn-sm is-blue" id="cms-modal-send-invite">${icon('mail', 14)} <span>Send Email</span></button>
+            <button type="button" class="btn-sm is-ghost" id="cms-modal-download-pdf">${icon('download', 14)} <span>Download PDF</span></button>
+            <button type="button" class="btn-sm is-ghost" id="cms-modal-cancel-btn">Cancel</button>
+          </div>
+        </section>
+      ` : ''}
+    `;
+
+    const defaultReplySubject = col === 'applications'
+      ? `Re: ${item.type || 'Careers & Partnerships'} — Windalls`
+      : `Re: ${item.subject || item.category || 'Your Windalls Enquiry'}`;
+    const defaultReplyBody = item.lastReplyBody || buildReplyDefaultText(col, item);
+
     return `
       <div class="cms-modal-backdrop" id="cms-inbox-modal" role="dialog" aria-modal="true" aria-labelledby="cms-modal-title">
         <div class="cms-modal-card">
@@ -1389,6 +1648,7 @@
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
                 <span class="cms-section-badge" style="margin:0;">${esc(kindMeta.label)}</span>
                 <span class="status-badge is-${esc(item.status)}">${esc(item.status)}</span>
+                ${savedQuote && savedQuote.amount ? `<span class="status-badge is-review">${savedQuote.sentAt ? 'Quoted' : 'Quote Draft'}: ${esc(savedQuote.amount)}</span>` : ''}
                 ${linkedProj ? `<span class="status-badge is-active">Project Linked: ${esc(linkedProj.id)}</span>` : ''}
               </div>
               <h3 id="cms-modal-title" class="h5-body" style="color:var(--w-navy);word-break:break-word;">${esc(kindMeta.title)}</h3>
@@ -1425,85 +1685,116 @@
               </div>
             </section>
 
-            ${isOwner ? `
-              <section class="cms-modal-section is-project cms-modal-onboard">
+            ${col === 'proposals' ? `
+              <section class="cms-modal-section is-quote">
                 <div class="cms-modal-sec-head">
                   <div>
-                    <span class="cms-sec-pill is-blue">02 &middot; Project Details</span>
-                    <h4 class="h6-body cms-modal-sec-title">Schedule, Start Date &amp; Portal Access</h4>
+                    <span class="cms-sec-pill is-amber">02 &middot; Quotation &amp; Site Assessment</span>
+                    <h4 class="h6-body cms-modal-sec-title">Prepare &amp; Send Tailored Quotation</h4>
                   </div>
-                  ${clientUser ? `<span class="status-badge is-active">ID: ${esc(readyCode)}</span>` : ''}
+                  ${savedQuote && savedQuote.sentAt
+                    ? `<span class="status-badge is-completed">Sent ${esc(savedQuote.sentAt)}</span>`
+                    : `<span class="cms-sec-chip">${esc(defaultQuoteRef)}</span>`}
                 </div>
 
                 <div class="cms-form-grid" style="gap:10px;">
+                  <div class="form-group">
+                    <label class="form-label">Quote Reference</label>
+                    <input type="text" id="quote-ref" class="form-input" value="${esc(defaultQuoteRef)}" placeholder="QT-2026-001" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Quoted Price (AUD) *</label>
+                    <input type="text" id="quote-amount" class="form-input" value="${esc(defaultQuoteAmount)}" placeholder="e.g. $2,450" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Billing Basis</label>
+                    <select id="quote-basis" class="form-select">
+                      ${['Per Month (Ongoing)', 'Per Week', 'Per Visit / Service', 'Fixed One-Off Quote', 'Hourly Rate'].map((opt) => `<option value="${esc(opt)}" ${defaultQuoteBasis === opt ? 'selected' : ''}>${esc(opt)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">GST Option</label>
+                    <select id="quote-gst" class="form-select">
+                      ${['+ GST', 'Incl. GST', 'Excl. GST'].map((opt) => `<option value="${esc(opt)}" ${defaultQuoteGst === opt ? 'selected' : ''}>${esc(opt)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Site Inspection / Assessment</label>
+                    <input type="text" id="quote-inspection" class="form-input" value="${esc(defaultQuoteInspection)}" placeholder="e.g. 22 Dec 2026 · 10:00 AM" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Valid Until</label>
+                    <input type="date" id="quote-valid-until" class="form-input" value="${esc(defaultQuoteValid)}" />
+                  </div>
                   <div class="form-group is-full">
-                    <label class="form-label">Project Title / Site</label>
-                    <input type="text" id="onboard-proj-name" class="form-input" value="${esc(defaultProjName)}" />
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label">Start Date</label>
-                    <input type="date" id="onboard-start-date" class="form-input" value="${esc(defaultStart)}" />
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label">Deadline / End Date</label>
-                    <input type="date" id="onboard-deadline" class="form-input" value="${esc(defaultDeadline)}" />
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label">Service Schedule</label>
-                    <input type="text" id="onboard-schedule" class="form-input" value="${esc(defaultSchedule)}" placeholder="Mon–Fri · Evening" />
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label">Project Head / Supervisor</label>
-                    <input type="text" id="onboard-head" class="form-input" value="${esc(defaultHead)}" placeholder="Supervisor name" />
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label">Supervisor Phone</label>
-                    <input type="text" id="onboard-head-phone" class="form-input" value="${esc(defaultHeadPhone)}" placeholder="04XX XXX XXX" />
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label">Assigned Workers</label>
-                    <input type="text" id="onboard-workers" class="form-input" value="${esc(defaultWorkers)}" placeholder="Comma-separated team names" />
-                  </div>
-                  <div class="form-group is-full">
-                    <label class="form-label">Project Scope Summary</label>
-                    <input type="text" id="onboard-scope" class="form-input" value="${esc(defaultScope)}" placeholder="Scope details visible to client..." />
+                    <label class="form-label">Included Scope &amp; Commercial Terms</label>
+                    <textarea id="quote-scope" class="form-textarea" style="min-height:82px;" placeholder="Describe areas covered, frequency, inclusions, and terms...">${esc(defaultQuoteScope)}</textarea>
                   </div>
                 </div>
 
                 <div style="margin-top:14px;">
-                  <button type="button" class="btn btn-primary" id="cms-modal-complete-gen" style="width:100%;justify-content:center;">
+                  <button type="button" class="btn btn-primary" id="cms-modal-save-quote" style="width:100%;justify-content:center;">
                     ${icon('check', 16)}
-                    <span>${hasCredentials ? 'Update Details &amp; Regenerate Credentials' : 'Complete &amp; Generate Credentials'}</span>
+                    <span>${quoteReady ? 'Update Quotation Preview' : 'Save &amp; Preview Quotation'}</span>
                   </button>
+                </div>
+
+                ${quoteReady ? `
+                  <div class="cms-quote-preview" id="cms-quote-share-card">
+                    <div class="cms-modal-sec-head" style="margin-bottom:10px;">
+                      <div>
+                        <span class="cms-sec-pill is-green">Quotation Ready to Share</span>
+                        <div class="cms-modal-sec-title" style="font-size:0.95rem;">${esc(savedQuote.ref)} &mdash; ${esc(formatQuoteAmountDisplay(savedQuote.amount, savedQuote.basis, savedQuote.gst))}</div>
+                      </div>
+                      <span class="status-badge is-${savedQuote.sentAt ? 'completed' : 'review'}">${savedQuote.sentAt ? 'Sent' : 'Draft Ready'}</span>
+                    </div>
+                    <textarea id="cms-quote-msg-box" class="form-textarea cms-welcome-text">${esc(quoteMessageText)}</textarea>
+                    <div class="cms-share-heading">Send Quotation to Client (Marks status In Review)</div>
+                    <div class="cms-action-bar-3">
+                      <button type="button" class="btn-sm is-success" id="cms-modal-quote-wa">${icon('chat', 14)} <span>Send WhatsApp</span></button>
+                      <button type="button" class="btn-sm is-blue" id="cms-modal-quote-email">${icon('mail', 14)} <span>Send Email</span></button>
+                      <button type="button" class="btn-sm is-ghost" id="cms-modal-quote-pdf">${icon('download', 14)} <span>Quote PDF</span></button>
+                    </div>
+                  </div>
+                ` : ''}
+              </section>
+
+              ${isOwner ? renderProjectOnboardSection('03', '04') : ''}
+            ` : `
+              <section class="cms-modal-section is-quote">
+                <div class="cms-modal-sec-head">
+                  <div>
+                    <span class="cms-sec-pill is-blue">02 &middot; ${col === 'applications' ? 'Applicant / Partner Reply' : 'Quick Reply'}</span>
+                    <h4 class="h6-body cms-modal-sec-title">${col === 'applications' ? 'Respond via Email or WhatsApp' : 'Reply to Enquiry'}</h4>
+                  </div>
+                  ${item.lastReplyAt ? `<span class="status-badge is-completed">Replied ${esc(item.lastReplyAt)}</span>` : ''}
+                </div>
+                <div class="cms-form-grid" style="gap:10px;">
+                  <div class="form-group is-full">
+                    <label class="form-label">Email Subject</label>
+                    <input type="text" id="enq-reply-subject" class="form-input" value="${esc(defaultReplySubject)}" />
+                  </div>
+                  <div class="form-group is-full">
+                    <label class="form-label">Message</label>
+                    <textarea id="enq-reply-body" class="form-textarea" style="min-height:110px;">${esc(defaultReplyBody)}</textarea>
+                  </div>
+                </div>
+                <div class="cms-action-bar-2" style="margin-top:12px;">
+                  <button type="button" class="btn-sm is-success" id="cms-modal-reply-wa">${icon('chat', 14)} <span>Send WhatsApp</span></button>
+                  <button type="button" class="btn-sm is-blue" id="cms-modal-reply-email">${icon('mail', 14)} <span>Send Email</span></button>
                 </div>
               </section>
 
-              ${hasCredentials ? `
-                <section class="cms-modal-section is-share cms-welcome-preview" id="cms-generated-share-card">
-                  <div class="cms-modal-sec-head">
-                    <div>
-                      <span class="cms-sec-pill is-green">03 &middot; Credentials &amp; Share</span>
-                      <div class="cms-modal-sec-title" style="font-size:0.95rem;">Client Login Credentials &amp; Welcome Message</div>
-                    </div>
-                    <span class="status-badge is-completed">${item.status === 'completed' ? 'Completed' : 'Ready to Share'}</span>
-                  </div>
-                  <div class="cms-creds-grid" style="margin-bottom:10px;">
-                    <div><span class="label-caps">Portal Link</span><strong>${esc(portalLoginUrl)}</strong></div>
-                    <div><span class="label-caps">Username / Email</span><strong>${esc(item.email)}</strong></div>
-                    <div><span class="label-caps">Client ID</span><strong>${esc(readyCode)}</strong></div>
-                    <div><span class="label-caps">Password</span><strong>${esc(readyPassword)}</strong></div>
-                  </div>
-                  <textarea id="cms-welcome-msg-box" class="form-textarea cms-welcome-text" readonly>${esc(welcomeMessageText)}</textarea>
-                  <div class="cms-share-heading">Share with Client (Auto-marks status Completed)</div>
-                  <div class="cms-action-bar-4">
-                    <button type="button" class="btn-sm is-success" id="cms-modal-send-wa">${icon('chat', 14)} <span>Send WhatsApp</span></button>
-                    <button type="button" class="btn-sm is-blue" id="cms-modal-send-invite">${icon('mail', 14)} <span>Send Email</span></button>
-                    <button type="button" class="btn-sm is-ghost" id="cms-modal-download-pdf">${icon('download', 14)} <span>Download PDF</span></button>
-                    <button type="button" class="btn-sm is-ghost" id="cms-modal-cancel-btn">Cancel</button>
-                  </div>
-                </section>
+              ${(col === 'enquiries' && isOwner) ? `
+                <details class="cms-modal-details" ${(linkedProj || hasCredentials) ? 'open' : ''}>
+                  <summary class="cms-modal-details-summary">
+                    <span>03 &middot; Convert to Client Project &amp; Portal Access (Optional)</span>
+                    <span class="cms-sec-chip">${linkedProj ? esc(linkedProj.id) : 'Expand'}</span>
+                  </summary>
+                  ${renderProjectOnboardSection('03', '04')}
+                </details>
               ` : ''}
-            ` : ''}
+            `}
 
             <section class="cms-modal-section is-note">
               <div class="cms-modal-sec-head" style="margin-bottom:10px;">
@@ -1513,7 +1804,7 @@
                 </div>
               </div>
               <div class="cms-modal-note-row" style="display:flex;gap:8px;flex-wrap:wrap;">
-                <input type="text" id="cms-modal-note-input" class="form-input" style="flex:1;min-width:0;" value="${esc(item.internalNote || '')}" placeholder="e.g. Contacted on WhatsApp, confirmed start date..." />
+                <input type="text" id="cms-modal-note-input" class="form-input" style="flex:1;min-width:0;" value="${esc(item.internalNote || '')}" placeholder="e.g. Sent quote on WhatsApp, site visit booked..." />
                 <button type="button" class="btn-sm is-ghost" id="cms-modal-save-note">${icon('check', 14)} Save Note</button>
               </div>
             </section>
@@ -1956,12 +2247,238 @@
       };
       document.addEventListener('keydown', activeInboxEscHandler);
 
-      if (pendingModalScrollShare) {
-        pendingModalScrollShare = false;
-        const shareCard = document.getElementById('cms-generated-share-card');
-        if (shareCard) {
-          requestAnimationFrame(() => shareCard.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      if (pendingModalScrollTarget) {
+        const scrollEl = document.getElementById(pendingModalScrollTarget);
+        pendingModalScrollTarget = '';
+        if (scrollEl) {
+          requestAnimationFrame(() => scrollEl.scrollIntoView({ behavior: 'smooth', block: 'start' }));
         }
+      }
+
+      const saveQuoteBtn = document.getElementById('cms-modal-save-quote');
+      if (saveQuoteBtn) {
+        saveQuoteBtn.addEventListener('click', () => {
+          const { col, idx } = activeInboxModal;
+          const val = (id) => {
+            const el = document.getElementById(id);
+            return el ? el.value.trim() : '';
+          };
+          const amount = val('quote-amount');
+          if (!amount) {
+            global.WindallsApp.toast('Please enter the quoted price (AUD) first.', 'error');
+            return;
+          }
+          const ref = val('quote-ref') || `QT-${new Date().getFullYear()}-${String(idx + 1).padStart(3, '0')}`;
+          const basis = val('quote-basis') || 'Per Month (Ongoing)';
+          const gst = val('quote-gst') || '+ GST';
+          const inspectionDate = val('quote-inspection');
+          const validUntil = val('quote-valid-until');
+          const scope = val('quote-scope');
+          const nowStamp = new Date().toISOString().slice(0, 10);
+
+          let targetName = '';
+          global.WindallsStore.update((d) => {
+            const entry = d[col] && d[col][idx];
+            if (!entry) return;
+            targetName = entry.name || 'Client';
+            const prevSent = entry.quote && entry.quote.sentAt;
+            entry.quote = {
+              ref,
+              amount,
+              basis,
+              gst,
+              inspectionDate,
+              validUntil,
+              scope,
+              savedAt: nowStamp,
+              sentAt: prevSent || ''
+            };
+            if (entry.status === 'new') entry.status = 'review';
+          });
+          pendingModalScrollTarget = 'cms-quote-share-card';
+          global.WindallsStore.logActivity('Quotation Prepared', `Prepared quote ${ref} (${amount}) for ${targetName}.`);
+          global.WindallsApp.toast(`Quotation ${ref} ready! Send via WhatsApp, Email or PDF below.`, 'success');
+          rerenderFn();
+        });
+      }
+
+      const markQuoteSent = (channel) => {
+        if (!activeInboxModal) return;
+        const { col, idx } = activeInboxModal;
+        const today = new Date().toISOString().slice(0, 10);
+        let targetName = '';
+        let ref = '';
+        global.WindallsStore.update((d) => {
+          const entry = d[col] && d[col][idx];
+          if (!entry) return;
+          targetName = entry.name || 'Client';
+          if (entry.quote) {
+            entry.quote.sentAt = today;
+            ref = entry.quote.ref || '';
+          }
+          if (entry.status === 'new') entry.status = 'review';
+        });
+        global.WindallsStore.logActivity('Quotation Sent', `Sent quotation ${ref} to ${targetName} via ${channel}.`);
+      };
+
+      const sendPostEmail = async ({ toEmail, clientName, quoteRef, subject, messageText, kind, onDelivered }) => {
+        let sentServer = false;
+        if (location.protocol.startsWith('http')) {
+          try {
+            const resp = await fetch('api/send-quotation', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ toEmail, clientName, quoteRef, subject, messageText, kind })
+            });
+            const json = await resp.json();
+            if (json && json.ok) {
+              sentServer = true;
+            }
+          } catch (err) {}
+        }
+        if (!sentServer) {
+          openEmailFallback(toEmail, subject, messageText);
+        }
+        if (typeof onDelivered === 'function') onDelivered(sentServer);
+      };
+
+      const quoteWaBtn = document.getElementById('cms-modal-quote-wa');
+      if (quoteWaBtn) {
+        quoteWaBtn.addEventListener('click', () => {
+          const { col, idx } = activeInboxModal;
+          const curItem = (global.WindallsStore.get()[col] || [])[idx];
+          const msgBox = document.getElementById('cms-quote-msg-box');
+          if (!curItem || !msgBox || !msgBox.value.trim()) return;
+          const waText = msgBox.value.trim();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(waText).catch(() => {});
+          }
+          window.open(formatWhatsAppUrl(curItem.phone, waText), '_blank', 'noopener');
+          markQuoteSent('WhatsApp');
+          global.WindallsApp.toast('Opening WhatsApp with quotation — status updated to In Review!', 'success');
+          rerenderFn();
+        });
+      }
+
+      const quoteEmailBtn = document.getElementById('cms-modal-quote-email');
+      if (quoteEmailBtn) {
+        quoteEmailBtn.addEventListener('click', async () => {
+          const { col, idx } = activeInboxModal;
+          const curItem = (global.WindallsStore.get()[col] || [])[idx];
+          const msgBox = document.getElementById('cms-quote-msg-box');
+          if (!curItem || !curItem.email || !msgBox || !msgBox.value.trim()) return;
+          const ref = (curItem.quote && curItem.quote.ref) || 'Quotation';
+          const subject = `Windalls Commercial Cleaning Quotation — ${ref}${curItem.company ? ' (' + curItem.company + ')' : ''}`;
+          quoteEmailBtn.disabled = true;
+          await sendPostEmail({
+            toEmail: curItem.email,
+            clientName: curItem.name,
+            quoteRef: ref,
+            subject,
+            messageText: msgBox.value.trim(),
+            kind: 'quotation',
+            onDelivered: (sentServer) => {
+              markQuoteSent('Email');
+              global.WindallsApp.toast(
+                sentServer
+                  ? `Quotation emailed to ${curItem.email} — status In Review!`
+                  : 'Opened Gmail compose with quotation — status In Review!',
+                'success'
+              );
+            }
+          });
+          quoteEmailBtn.disabled = false;
+          rerenderFn();
+        });
+      }
+
+      const quotePdfBtn = document.getElementById('cms-modal-quote-pdf');
+      if (quotePdfBtn) {
+        quotePdfBtn.addEventListener('click', () => {
+          const { col, idx } = activeInboxModal;
+          const curItem = (global.WindallsStore.get()[col] || [])[idx];
+          const msgBox = document.getElementById('cms-quote-msg-box');
+          if (!curItem || !msgBox) return;
+          const safeName = (curItem.company || curItem.name || 'Client').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+          const ref = (curItem.quote && curItem.quote.ref) || 'Quote';
+          downloadWindallsPdf({
+            subtitle: `Commercial Cleaning Quotation (${ref})`,
+            text: msgBox.value,
+            headings: ['QUOTATION SUMMARY', 'SCOPE & INCLUSIONS', 'NEXT STEPS'],
+            filename: `Windalls-Quotation-${safeName}.pdf`
+          });
+          markQuoteSent('PDF Download');
+          global.WindallsApp.toast('Quotation PDF downloaded!', 'success');
+          rerenderFn();
+        });
+      }
+
+      const replyWaBtn = document.getElementById('cms-modal-reply-wa');
+      if (replyWaBtn) {
+        replyWaBtn.addEventListener('click', () => {
+          const { col, idx } = activeInboxModal;
+          const curItem = (global.WindallsStore.get()[col] || [])[idx];
+          const bodyEl = document.getElementById('enq-reply-body');
+          if (!curItem || !bodyEl || !bodyEl.value.trim()) return;
+          const replyText = bodyEl.value.trim();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(replyText).catch(() => {});
+          }
+          window.open(formatWhatsAppUrl(curItem.phone, replyText), '_blank', 'noopener');
+          const today = new Date().toISOString().slice(0, 10);
+          global.WindallsStore.update((d) => {
+            const entry = d[col] && d[col][idx];
+            if (!entry) return;
+            entry.lastReplyAt = today;
+            entry.lastReplyBody = replyText;
+            if (entry.status === 'new') entry.status = 'review';
+          });
+          global.WindallsStore.logActivity('Enquiry Replied', `Replied to ${curItem.name} via WhatsApp.`);
+          global.WindallsApp.toast('Opening WhatsApp — status updated to In Review!', 'success');
+          rerenderFn();
+        });
+      }
+
+      const replyEmailBtn = document.getElementById('cms-modal-reply-email');
+      if (replyEmailBtn) {
+        replyEmailBtn.addEventListener('click', async () => {
+          const { col, idx } = activeInboxModal;
+          const curItem = (global.WindallsStore.get()[col] || [])[idx];
+          const subjEl = document.getElementById('enq-reply-subject');
+          const bodyEl = document.getElementById('enq-reply-body');
+          if (!curItem || !curItem.email || !bodyEl || !bodyEl.value.trim()) return;
+          const subject = (subjEl && subjEl.value.trim()) || `Re: ${curItem.subject || curItem.type || 'Windalls Enquiry'}`;
+          const replyText = bodyEl.value.trim();
+          const today = new Date().toISOString().slice(0, 10);
+
+          replyEmailBtn.disabled = true;
+          await sendPostEmail({
+            toEmail: curItem.email,
+            clientName: curItem.name,
+            quoteRef: 'Reply',
+            subject,
+            messageText: replyText,
+            kind: 'reply',
+            onDelivered: (sentServer) => {
+              global.WindallsStore.update((d) => {
+                const entry = d[col] && d[col][idx];
+                if (!entry) return;
+                entry.lastReplyAt = today;
+                entry.lastReplyBody = replyText;
+                if (entry.status === 'new') entry.status = 'review';
+              });
+              global.WindallsStore.logActivity('Enquiry Replied', `Replied to ${curItem.name} via Email.`);
+              global.WindallsApp.toast(
+                sentServer
+                  ? `Reply emailed to ${curItem.email} — status In Review!`
+                  : 'Opened Gmail compose with reply — status In Review!',
+                'success'
+              );
+            }
+          });
+          replyEmailBtn.disabled = false;
+          rerenderFn();
+        });
       }
 
       const markCompletedAfterShare = (channel) => {
@@ -1997,7 +2514,7 @@
               d[col][idx].generatedPassword = res.password;
             }
           });
-          pendingModalScrollShare = true;
+          pendingModalScrollTarget = 'cms-generated-share-card';
           global.WindallsStore.logActivity('Completed & Credentials Ready', `Completed ${curItem.name} (${info.projId}) & generated login ${res.user.userCode}.`);
           global.WindallsApp.toast(`Project ${info.projId} ready! Share credentials below.`, 'success');
           rerenderFn();
@@ -2057,16 +2574,7 @@
           sendInviteBtn.disabled = false;
 
           if (!sentServer) {
-            const subj = encodeURIComponent(`Your Windalls Client Portal Access — ${projName}`);
-            const body = encodeURIComponent(messageText);
-            const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(curItem.email)}&su=${subj}&body=${body}`;
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(messageText).catch(() => {});
-            }
-            const opened = window.open(gmailUrl, '_blank', 'noopener');
-            if (!opened) {
-              window.location.href = `mailto:${curItem.email}?subject=${subj}&body=${body}`;
-            }
+            openEmailFallback(curItem.email, `Your Windalls Client Portal Access — ${projName}`, messageText);
             global.WindallsApp.toast('Opened Gmail compose — status updated to Completed!', 'success');
           }
           markCompletedAfterShare('Email');
@@ -2088,16 +2596,7 @@
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(waText).catch(() => {});
           }
-          const rawPhone = String(curItem.phone || '').replace(/[^\d+]/g, '');
-          let waDigits = rawPhone.replace(/^\+/, '');
-          if (/^04\d{8}$/.test(waDigits)) waDigits = '61' + waDigits.slice(1);
-          else if (/^07\d{8}$/.test(waDigits)) waDigits = '94' + waDigits.slice(1);
-          else if (waDigits.startsWith('0')) waDigits = waDigits.slice(1);
-
-          const waUrl = waDigits
-            ? `https://wa.me/${waDigits}?text=${encodeURIComponent(waText)}`
-            : `https://wa.me/?text=${encodeURIComponent(waText)}`;
-          window.open(waUrl, '_blank', 'noopener');
+          window.open(formatWhatsAppUrl(curItem.phone, waText), '_blank', 'noopener');
           markCompletedAfterShare('WhatsApp');
           global.WindallsApp.toast('Opening WhatsApp — status updated to Completed!', 'success');
           rerenderFn();
@@ -2111,69 +2610,13 @@
           const curItem = (global.WindallsStore.get()[col] || [])[idx];
           const msgBox = document.getElementById('cms-welcome-msg-box');
           if (!curItem || !msgBox) return;
-
-          const cleanLines = msgBox.value
-            .replace(/[^\x20-\x7E\n]/g, '-')
-            .split('\n')
-            .flatMap((line) => {
-              if (line.length <= 82) return [line];
-              const chunks = [];
-              let rest = line;
-              while (rest.length > 82) {
-                let cut = rest.lastIndexOf(' ', 82);
-                if (cut < 30) cut = 82;
-                chunks.push(rest.slice(0, cut));
-                rest = rest.slice(cut).trimStart();
-              }
-              if (rest) chunks.push(rest);
-              return chunks;
-            });
-
-          const escPdf = (s) => String(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
-          let stream = '0.031 0.463 0.973 rg\n0 742 595 100 re f\n';
-          stream += 'BT /F2 20 Tf 1 1 1 rg 46 792 Td (WINDALLS COMMERCIAL CLEANING) Tj ET\n';
-          stream += 'BT /F1 11 Tf 0.85 0.92 1 rg 46 768 Td (Client Portal Access & Project Confirmation) Tj ET\n';
-          let y = 706;
-          cleanLines.forEach((ln) => {
-            if (y < 46) return;
-            const isHeading = ln === 'PROJECT DETAILS' || ln === 'CLIENT PORTAL LOGIN';
-            const font = isHeading ? '/F2 11' : '/F1 10.5';
-            const colRgb = isHeading ? '0.031 0.463 0.973' : '0.06 0.1 0.18';
-            stream += `BT ${font} Tf ${colRgb} rg 46 ${y} Td (${escPdf(ln)}) Tj ET\n`;
-            y -= isHeading ? 18 : 16;
-          });
-
-          const objs = [
-            '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n',
-            '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n',
-            '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >> endobj\n',
-            `4 0 obj << /Length ${stream.length} >> stream\n${stream}endstream endobj\n`,
-            '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n',
-            '6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj\n'
-          ];
-          let pdf = '%PDF-1.4\n';
-          const offsets = [0];
-          objs.forEach((o) => {
-            offsets.push(pdf.length);
-            pdf += o;
-          });
-          const xrefPos = pdf.length;
-          pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
-          for (let k = 1; k <= objs.length; k++) {
-            pdf += `${String(offsets[k]).padStart(10, '0')} 00000 n \n`;
-          }
-          pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
-
-          const blob = new Blob([pdf], { type: 'application/pdf' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
           const safeName = (curItem.name || 'Client').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
-          a.href = url;
-          a.download = `Windalls-Portal-${safeName}.pdf`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          URL.revokeObjectURL(url);
+          downloadWindallsPdf({
+            subtitle: 'Client Portal Access & Project Confirmation',
+            text: msgBox.value,
+            headings: ['PROJECT DETAILS', 'CLIENT PORTAL LOGIN'],
+            filename: `Windalls-Portal-${safeName}.pdf`
+          });
           markCompletedAfterShare('PDF Download');
           global.WindallsApp.toast('Downloaded PDF — status updated to Completed!', 'success');
           rerenderFn();

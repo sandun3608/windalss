@@ -312,6 +312,38 @@ async function notifyNewSubmission(kind, entry, state) {
   }
 }
 
+async function sendClientEmail({ toEmail, subject, textBody }) {
+  if (SMTP_USER && SMTP_PASS) {
+    try {
+      await sendSmtpEmail({ to: toEmail, subject, text: textBody });
+      return { ok: true, sentVia: 'smtp' };
+    } catch (smtpErr) {
+      console.warn('SMTP send warning:', smtpErr.message);
+    }
+  }
+
+  if (RESEND_API_KEY && typeof fetch === 'function') {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: RESEND_FROM,
+        to: [toEmail],
+        subject,
+        text: textBody
+      })
+    });
+    if (r.ok) {
+      return { ok: true, sentVia: 'resend' };
+    }
+  }
+
+  return { ok: false };
+}
+
 function sendJson(res, statusCode, payload) {
   const body = JSON.stringify(payload);
   res.writeHead(statusCode, {
@@ -512,39 +544,58 @@ const server = http.createServer(async (req, res) => {
         `Windalls Operations Team`
       ].filter((line) => line !== null).join('\n');
 
-      if (SMTP_USER && SMTP_PASS) {
-        try {
-          await sendSmtpEmail({ to: toEmail, subject, text: textBody });
-          appendLog(state, 'Portal Invite Emailed', `Sent Client Portal email via SMTP to ${toEmail} (${projectName}).`, 'Owner', 'admin');
-          await saveState(state);
-          return sendJson(res, 200, { ok: true, sentVia: 'smtp' });
-        } catch (smtpErr) {
-          console.warn('SMTP send warning:', smtpErr.message);
-        }
-      }
-
-      if (RESEND_API_KEY && typeof fetch === 'function') {
-        const r = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${RESEND_API_KEY}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            from: RESEND_FROM,
-            to: [toEmail],
-            subject,
-            text: textBody
-          })
-        });
-        if (r.ok) {
-          appendLog(state, 'Portal Invite Emailed', `Sent Client Portal credentials via Resend to ${toEmail} (${projectName}).`, 'Owner', 'admin');
-          await saveState(state);
-          return sendJson(res, 200, { ok: true, sentVia: 'resend' });
-        }
+      const delivered = await sendClientEmail({ toEmail, subject, textBody });
+      if (delivered.ok) {
+        appendLog(state, 'Portal Invite Emailed', `Sent Client Portal email via ${delivered.sentVia} to ${toEmail} (${projectName}).`, 'Owner', 'admin');
+        await saveState(state);
+        return sendJson(res, 200, { ok: true, sentVia: delivered.sentVia });
       }
 
       appendLog(state, 'Portal Invite Prepared', `Prepared portal credentials email for ${clientName} (${toEmail}).`, 'Owner', 'admin');
+      await saveState(state);
+      return sendJson(res, 200, { ok: false, fallbackMailto: true, message: 'Server SMTP/Resend not configured — opening Gmail compose.' });
+    }
+
+    if (urlPath === '/api/send-quotation' && req.method === 'POST') {
+      const payload = await readRequestBody(req, 128 * 1024);
+      const toEmail = String((payload && payload.toEmail) || '').trim();
+      if (!toEmail || !toEmail.includes('@')) {
+        return sendJson(res, 400, { ok: false, error: 'Valid customer email is required.' });
+      }
+      const clientName = String(payload.clientName || 'Valued Client').trim();
+      const quoteRef = String(payload.quoteRef || 'Quotation').trim();
+      const subject = String(payload.subject || '').trim() || `Windalls Commercial Cleaning Quotation — ${quoteRef}`;
+      const textBody = String(payload.messageText || '').trim();
+      if (!textBody) {
+        return sendJson(res, 400, { ok: false, error: 'Quotation message body is required.' });
+      }
+
+      const state = await getState();
+      const isReply = payload && payload.kind === 'reply';
+      const delivered = await sendClientEmail({ toEmail, subject, textBody });
+      if (delivered.ok) {
+        appendLog(
+          state,
+          isReply ? 'Enquiry Reply Emailed' : 'Quotation Emailed',
+          isReply
+            ? `Sent reply via ${delivered.sentVia} to ${toEmail} (${subject}).`
+            : `Sent quotation (${quoteRef}) via ${delivered.sentVia} to ${toEmail}.`,
+          'Operations',
+          'admin'
+        );
+        await saveState(state);
+        return sendJson(res, 200, { ok: true, sentVia: delivered.sentVia });
+      }
+
+      appendLog(
+        state,
+        isReply ? 'Enquiry Reply Prepared' : 'Quotation Prepared',
+        isReply
+          ? `Prepared reply email for ${clientName} (${toEmail}).`
+          : `Prepared quotation (${quoteRef}) email for ${clientName} (${toEmail}).`,
+        'Operations',
+        'admin'
+      );
       await saveState(state);
       return sendJson(res, 200, { ok: false, fallbackMailto: true, message: 'Server SMTP/Resend not configured — opening Gmail compose.' });
     }
