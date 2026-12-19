@@ -150,24 +150,40 @@
           } catch (e) {}
         }
         const rolePrefix = { admin: 'ADM', staff: 'STF', employee: 'EMP', client: 'CLI' };
+        d.users = d.users.filter((u) => !['usr-staff', 'usr-client', 'usr-emp'].includes(u.id));
         d.users.forEach((u, idx) => {
           if (!u.userCode) {
-            const defMatch = defaults.users.find((du) => du.id === u.id || du.role === u.role && du.email === u.email);
+            const defMatch = defaults.users.find((du) => du.id === u.id || (du.role === u.role && du.email === u.email));
             u.userCode = (defMatch && defMatch.userCode) || `${rolePrefix[u.role] || 'USR'}-${100 + idx}`;
           }
         });
-        const defStaff = defaults.users.find((u) => u.role === 'staff');
-        if (defStaff && !d.users.some((u) => u.role === 'staff')) {
-          d.users.splice(1, 0, deepClone(defStaff));
+      }
+      // Strip legacy dummy sample records on upgrade to v1.5.0
+      if (Array.isArray(d.proposals)) d.proposals = d.proposals.filter((x) => x.id !== 'prop-101');
+      if (Array.isArray(d.enquiries)) d.enquiries = d.enquiries.filter((x) => x.id !== 'enq-201');
+      if (Array.isArray(d.applications)) d.applications = d.applications.filter((x) => x.id !== 'app-301');
+      if (Array.isArray(d.activityLogs)) d.activityLogs = d.activityLogs.filter((x) => x.id !== 'log-init');
+      if (d.portalData) {
+        if (Array.isArray(d.portalData.projects)) {
+          d.portalData.projects = d.portalData.projects.filter((x) => !['PRJ-2026-01', 'PRJ-2026-02'].includes(x.id));
         }
-      }
-      if (!d.portalData && defaults.portalData) {
+        if (Array.isArray(d.portalData.employeeShifts)) {
+          d.portalData.employeeShifts = d.portalData.employeeShifts.filter((x) => !['sh-1', 'sh-2'].includes(x.id));
+        }
+        if (Array.isArray(d.portalData.employeeChecklists)) {
+          d.portalData.employeeChecklists = d.portalData.employeeChecklists.filter((x) => !['chk-1', 'chk-2', 'chk-3', 'chk-4', 'chk-5'].includes(x.id));
+        }
+        if (Array.isArray(d.portalData.clientSites)) {
+          d.portalData.clientSites = d.portalData.clientSites.filter((x) => !['Hawthorn Corporate Towers — Level 4 & 5', 'Southbank Client Suite'].includes(x.name));
+        }
+        if (Array.isArray(d.portalData.clientDocuments)) {
+          d.portalData.clientDocuments = d.portalData.clientDocuments.filter((x) => !['Site Cleaning Specification — 2026.pdf', 'Monthly Quality Inspection Report — Nov 2026.pdf', 'Public Liability & WHS Compliance Pack.pdf'].includes(x.name));
+        }
+      } else if (defaults.portalData) {
         d.portalData = deepClone(defaults.portalData);
-      } else if (d.portalData && !Array.isArray(d.portalData.projects) && defaults.portalData && defaults.portalData.projects) {
-        d.portalData.projects = deepClone(defaults.portalData.projects);
       }
-      if (!Array.isArray(d.activityLogs) && Array.isArray(defaults.activityLogs)) {
-        d.activityLogs = deepClone(defaults.activityLogs);
+      if (!Array.isArray(d.activityLogs)) {
+        d.activityLogs = [];
       }
       d.version = defaults.version;
       return true;

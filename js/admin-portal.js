@@ -1336,23 +1336,23 @@
           if (!Array.isArray(d.portalData.projects)) d.portalData.projects = [];
           const num = String(d.portalData.projects.length + 1).padStart(2, '0');
           d.portalData.projects.unshift({
-            id: `PRJ-2026-${num}`,
-            name: 'New Commercial Cleaning Contract',
-            clientEmail: 'client@windalls.com.au',
-            clientName: 'Commercial Client',
-            projectHead: 'Daniel Brooks — Operations Supervisor',
-            projectHeadEmail: 'staff@windalls.com.au',
-            projectHeadPhone: '0412 880 310',
-            workersText: 'Liam Cooper (Lead Specialist)',
-            workerEmails: 'employee@windalls.com.au',
+            id: `PRJ-${new Date().getFullYear()}-${num}`,
+            name: 'New Commercial Cleaning Project',
+            clientEmail: '',
+            clientName: '',
+            projectHead: '',
+            projectHeadEmail: '',
+            projectHeadPhone: '',
+            workersText: '',
+            workerEmails: '',
             startDate: new Date().toISOString().slice(0, 10),
-            deadline: '2027-06-30',
-            schedule: 'Mon–Fri · 6:00 PM – 9:00 PM',
+            deadline: '',
+            schedule: 'Mon–Fri · Evening Service',
             status: 'Active',
-            progress: 25,
+            progress: 0,
             inspectionScore: 'Scheduled',
-            nextPeriodic: 'To be scheduled',
-            scope: 'Describe cleaning specification, areas covered, and quality KPIs.'
+            nextPeriodic: '',
+            scope: ''
           });
         });
         global.WindallsStore.logActivity('Project Added', 'Created a new client project assignment.');
@@ -1985,7 +1985,7 @@
     const matchedProjects = allProjects.filter((pr) =>
       pr.clientEmail && session.email && pr.clientEmail.trim().toLowerCase() === session.email.trim().toLowerCase()
     );
-    const projects = matchedProjects.length ? matchedProjects : allProjects;
+    const projects = session.role === 'admin' ? allProjects : matchedProjects;
 
     return `
       <div class="portal-shell">
@@ -2097,7 +2097,14 @@
                   ${pr.scope ? `<p class="body-r" style="margin-top:14px;font-size:0.88rem;color:var(--w-g600);"><strong>Scope Summary:</strong> ${esc(pr.scope)}</p>` : ''}
                 </div>
               `;
-            }).join('')}
+            }).join('') || `
+              <div class="cms-panel">
+                <div class="cms-item-card" style="margin:0;text-align:center;padding:28px 18px;">
+                  <strong style="display:block;color:var(--w-navy);margin-bottom:6px;">No Active Projects Assigned Yet</strong>
+                  <p class="body-r" style="font-size:0.88rem;color:var(--w-g500);">Once Windalls links your facility project (${esc(session.email)}), your schedule, Project Head, team members, start date, and deadlines will appear here.</p>
+                </div>
+              </div>
+            `}
 
             <div class="cms-panel">
               <div class="cms-panel-header"><h2 class="h5-body">Compliance &amp; Inspection Documents</h2></div>
@@ -2106,7 +2113,7 @@
                   <div><strong>${esc(doc.name)}</strong><div style="font-size:0.8rem;color:var(--w-g500);">${esc(doc.type)} · Updated ${esc(doc.updated)}</div></div>
                   <span class="status-badge is-active">Available</span>
                 </div>
-              `).join('')}
+              `).join('') || '<p class="body-r" style="color:var(--w-g500);">No compliance or inspection documents uploaded yet.</p>'}
             </div>
           </main>
         </div>
@@ -2206,7 +2213,7 @@
                     <p class="body-r" style="font-size:0.86rem;margin-bottom:6px;"><strong>Shift Hours:</strong> ${esc(sh.time)}</p>
                     <p class="body-r" style="font-size:0.86rem;">${esc(sh.instructions)}</p>
                   </div>
-                `).join('')}
+                `).join('') || '<p class="body-r" style="color:var(--w-g500);">No shifts assigned yet — check with your supervisor.</p>'}
               </div>
             </div>
 
@@ -2217,7 +2224,7 @@
                   <input type="checkbox" ${chk.done ? 'checked' : ''} data-emp-chk="${idx}" style="width:18px;height:18px;accent-color:var(--w-blue);flex-shrink:0;" />
                   <span style="${chk.done ? 'text-decoration:line-through;color:var(--w-g500);' : 'font-weight:500;'}">${esc(chk.task)}</span>
                 </label>
-              `).join('')}
+              `).join('') || '<p class="body-r" style="color:var(--w-g500);">No checklist tasks assigned yet.</p>'}
             </div>
           </main>
         </div>

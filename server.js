@@ -119,12 +119,44 @@ async function writeUpstash(state) {
   }
 }
 
+function migrateStateToLatest(state) {
+  if (!state || state.version === DEFAULT_DATA.version) return false;
+  if (Array.isArray(state.proposals)) state.proposals = state.proposals.filter((x) => x.id !== 'prop-101');
+  if (Array.isArray(state.enquiries)) state.enquiries = state.enquiries.filter((x) => x.id !== 'enq-201');
+  if (Array.isArray(state.applications)) state.applications = state.applications.filter((x) => x.id !== 'app-301');
+  if (Array.isArray(state.activityLogs)) state.activityLogs = state.activityLogs.filter((x) => x.id !== 'log-init');
+  if (Array.isArray(state.users)) {
+    state.users = state.users.filter((u) => !['usr-staff', 'usr-client', 'usr-emp'].includes(u.id));
+  }
+  if (state.portalData) {
+    if (Array.isArray(state.portalData.projects)) {
+      state.portalData.projects = state.portalData.projects.filter((x) => !['PRJ-2026-01', 'PRJ-2026-02'].includes(x.id));
+    }
+    if (Array.isArray(state.portalData.employeeShifts)) {
+      state.portalData.employeeShifts = state.portalData.employeeShifts.filter((x) => !['sh-1', 'sh-2'].includes(x.id));
+    }
+    if (Array.isArray(state.portalData.employeeChecklists)) {
+      state.portalData.employeeChecklists = state.portalData.employeeChecklists.filter((x) => !['chk-1', 'chk-2', 'chk-3', 'chk-4', 'chk-5'].includes(x.id));
+    }
+    if (Array.isArray(state.portalData.clientSites)) {
+      state.portalData.clientSites = state.portalData.clientSites.filter((x) => !['Hawthorn Corporate Towers — Level 4 & 5', 'Southbank Client Suite'].includes(x.name));
+    }
+    if (Array.isArray(state.portalData.clientDocuments)) {
+      state.portalData.clientDocuments = state.portalData.clientDocuments.filter((x) => !['Site Cleaning Specification — 2026.pdf', 'Monthly Quality Inspection Report — Nov 2026.pdf', 'Public Liability & WHS Compliance Pack.pdf'].includes(x.name));
+    }
+  }
+  state.version = DEFAULT_DATA.version;
+  return true;
+}
+
 async function getState() {
   if (memoryState) return memoryState;
 
   const remote = await readUpstash();
   if (remote) {
+    const migrated = migrateStateToLatest(remote);
     memoryState = remote;
+    if (migrated) await saveState(memoryState);
     return memoryState;
   }
 
@@ -133,7 +165,9 @@ async function getState() {
       const raw = fs.readFileSync(DATA_FILE, 'utf8');
       const parsed = JSON.parse(raw);
       if (parsed && parsed.brand && parsed.home) {
+        const migrated = migrateStateToLatest(parsed);
         memoryState = parsed;
+        if (migrated) await saveState(memoryState);
         return memoryState;
       }
     }
