@@ -341,6 +341,12 @@
   gap: 6px;
 }
 
+.cms-backup-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 /* Visual Media & Logo Manager Cards */
 .cms-media-grid {
   display: grid;
@@ -761,6 +767,30 @@
     width: 100%;
     padding: 9px 10px;
     font-size: 0.78rem;
+  }
+  .cms-backup-panel .cms-panel-header {
+    text-align: center;
+    justify-content: center;
+  }
+  .cms-backup-panel .cms-panel-header p {
+    margin-inline: auto;
+  }
+  .cms-backup-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    width: 100%;
+    max-width: 340px;
+    margin: 0 auto;
+  }
+  .cms-backup-actions .btn-sm {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 16px;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+    box-sizing: border-box;
   }
 }
 

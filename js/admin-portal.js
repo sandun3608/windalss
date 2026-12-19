@@ -321,14 +321,14 @@
           </div>
         </div>
 
-        <div class="cms-panel">
+        <div class="cms-panel cms-backup-panel">
           <div class="cms-panel-header">
             <div>
               <h2 class="h5-body">Backup, Publish &amp; Restore</h2>
               <p class="body-r" style="font-size:0.84rem;">Export all edits &amp; uploaded images to JSON, import a previous backup, or reset back to original Windalls defaults.</p>
             </div>
           </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <div class="cms-backup-actions">
             <button type="button" class="btn-sm is-blue" id="cms-export-btn-2">${icon('download', 15)} Download site-data.json</button>
             <label class="btn-sm is-ghost" style="cursor:pointer;">
               ${icon('upload', 15)} Import site-data.json
