@@ -90,7 +90,13 @@
 
       const session = global.WindallsStore.getSession();
       const loginHref = session
-        ? (session.role === 'admin' ? '#/admin' : session.role === 'client' ? '#/portal/client' : '#/portal/employee')
+        ? (session.role === 'admin'
+            ? '#/admin'
+            : session.role === 'staff'
+              ? '#/portal/staff'
+              : session.role === 'client'
+                ? '#/portal/client'
+                : '#/portal/employee')
         : '#/login';
       const loginLabel = session ? (session.role === 'admin' ? 'Admin' : 'Portal') : 'Login';
 
@@ -385,8 +391,8 @@
         const session = global.WindallsStore.getSession();
         if (path === '/admin') {
           if (!session) {
-            this.toast('Please sign in with administrator credentials.', 'info');
-            location.hash = '#/admin-login';
+            this.toast('Please sign in to continue.', 'info');
+            location.hash = '#/login';
             return;
           }
           if (session.role !== 'admin') {
@@ -483,18 +489,20 @@
         document.title = 'Contact Windalls | Melbourne & Sydney';
         appEl.innerHTML = global.WindallsPagesMore.renderContact(data);
         global.WindallsPagesMore.bindContact();
-      } else if (path === '/login') {
-        document.title = 'Sign In | Windalls Portal';
-        appEl.innerHTML = global.WindallsPagesMore.renderAuth('login');
-        global.WindallsPagesMore.bindAuth();
-      } else if (path === '/admin-login') {
+      } else if (path === '/login' || path === '/admin-login') {
         const session = global.WindallsStore.getSession();
-        if (session && session.role === 'admin') {
-          location.hash = '#/admin';
+        if (session) {
+          location.hash = session.role === 'admin'
+            ? '#/admin'
+            : session.role === 'staff'
+              ? '#/portal/staff'
+              : session.role === 'client'
+                ? '#/portal/client'
+                : '#/portal/employee';
           return;
         }
-        document.title = 'Admin Sign In | Windalls CMS';
-        appEl.innerHTML = global.WindallsPagesMore.renderAuth('admin-login');
+        document.title = 'Sign In | Windalls Portal';
+        appEl.innerHTML = global.WindallsPagesMore.renderAuth('login');
         global.WindallsPagesMore.bindAuth();
       } else if (path === '/register') {
         document.title = 'Request Portal Access | Windalls';

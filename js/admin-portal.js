@@ -2722,7 +2722,7 @@
   }
 
   function bindAdmin(rerenderFn) {
-    const closeDrawer = bindPortalDrawer('#/admin-login');
+    const closeDrawer = bindPortalDrawer('#/login');
 
     document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {

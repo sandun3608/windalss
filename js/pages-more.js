@@ -797,17 +797,16 @@
   }
 
   /* ========================================================================
-     PORTAL AUTH SCREENS (/login, /admin-login, /register, /forgot-password)
+     PORTAL AUTH SCREENS (/login, /register, /forgot-password)
      ======================================================================== */
   function renderAuth(mode) {
     const isReg = mode === 'register';
     const isForgot = mode === 'forgot';
-    const isAdminLogin = mode === 'admin-login';
     const data = global.WindallsStore.get();
     const b = data.brand || {};
     const pi = data.pageImages || {};
     return `
-      <div class="auth-page page-shell ${isAdminLogin ? 'is-admin-login' : ''}">
+      <div class="auth-page page-shell">
         <div class="auth-visual-panel">
           <img class="auth-visual-bg" src="${esc(pi.authHero || 'assets/images/hero-bg.jpg')}" alt="" />
           <div class="auth-visual-overlay"></div>
@@ -817,29 +816,17 @@
             </a>
           </div>
           <div class="auth-visual-bottom">
-            ${isAdminLogin ? `
-              <span class="label-caps" style="color:#7BB7FF;margin-bottom:10px;">Restricted Administrator Gateway</span>
-              <h1 class="h2-display" style="color:#fff;margin-bottom:14px;">Windalls CMS &amp; Operations Admin.</h1>
-              <p style="color:rgba(255,255,255,0.8);max-width:460px;line-height:1.6;">
-                Dedicated administrative sign-in for live website content management, media library updates, client &amp; staff approvals, and enquiry management.
-              </p>
-              <div class="auth-role-badges">
-                <span class="auth-role-pill">Admin CMS Studio</span>
-                <span class="auth-role-pill">Portal Approvals</span>
-                <span class="auth-role-pill">Live Site Controls</span>
-              </div>
-            ` : `
-              <span class="label-caps" style="color:#7BB7FF;margin-bottom:10px;">Secure Portal Access</span>
-              <h1 class="h2-display" style="color:#fff;margin-bottom:14px;">One Unified Gateway for Windalls Operations.</h1>
-              <p style="color:rgba(255,255,255,0.8);max-width:460px;line-height:1.6;">
-                Role-based access to Client Facility Reports &amp; Schedules, Employee Shift Operations, and Windalls Portal Services across Melbourne &amp; Sydney.
-              </p>
-              <div class="auth-role-badges">
-                <span class="auth-role-pill">Client Portal</span>
-                <span class="auth-role-pill">Staff Operations</span>
-                <span class="auth-role-pill">Employee Portal</span>
-              </div>
-            `}
+            <span class="label-caps" style="color:#7BB7FF;margin-bottom:10px;">Secure Portal Access</span>
+            <h1 class="h2-display" style="color:#fff;margin-bottom:14px;">One Unified Gateway for Windalls Operations.</h1>
+            <p style="color:rgba(255,255,255,0.8);max-width:460px;line-height:1.6;">
+              Sign in with your Email or User ID to access your Client Portal, Staff Operations, Employee Workspace, or Admin CMS Studio.
+            </p>
+            <div class="auth-role-badges">
+              <span class="auth-role-pill">Client Portal</span>
+              <span class="auth-role-pill">Staff Operations</span>
+              <span class="auth-role-pill">Employee Portal</span>
+              <span class="auth-role-pill">Admin CMS</span>
+            </div>
           </div>
         </div>
 
@@ -892,35 +879,13 @@
               <p class="body-r" style="margin-top:20px;text-align:center;">
                 Already have an account? <a href="#/login" style="color:var(--w-blue);font-weight:600;">Sign In</a>
               </p>
-            ` : isAdminLogin ? `
-              <div class="auth-admin-badge">${icon('lock', 13)}<span>Administrator Access Only</span></div>
-              <h2 class="h3-display" style="margin-bottom:10px;">Admin CMS Sign In</h2>
-              <p class="body-r" style="margin-bottom:24px;">Sign in with your Windalls administrator login details to enter the CMS Admin Panel.</p>
-              <form id="auth-admin-login-form" class="prose-stack" style="gap:16px;">
-                <div class="form-group">
-                  <label class="form-label">Administrator Email or ID</label>
-                  <input type="text" name="email" id="admin-login-email" class="form-input" required autocomplete="username" placeholder="Enter administrator email or ID" />
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Administrator Password</label>
-                  <input type="password" name="password" id="admin-login-password" class="form-input" required autocomplete="current-password" placeholder="Enter administrator password" />
-                </div>
-                <button type="submit" class="btn btn-primary" style="width:100%;">
-                  <span>Sign In to Admin Panel</span>
-                  ${icon('arrowRight', 18)}
-                </button>
-              </form>
-
-              <p class="body-r" style="margin-top:22px;text-align:center;font-size:0.88rem;">
-                Client or staff member? <a href="#/login" style="color:var(--w-blue);font-weight:600;">Portal Sign In</a>
-              </p>
             ` : `
               <span class="eyebrow">Windalls Portal</span>
               <h2 class="h3-display" style="margin-bottom:10px;">Sign In</h2>
-              <p class="body-r" style="margin-bottom:24px;">Access your authorised Client, Staff, or Employee dashboard.</p>
+              <p class="body-r" style="margin-bottom:24px;">Access your Client, Staff, Employee, or Admin dashboard from one sign-in.</p>
               <form id="auth-login-form" class="prose-stack" style="gap:16px;">
                 <div class="form-group">
-                  <label class="form-label">Email Address or Client / Staff / Member ID</label>
+                  <label class="form-label">Email Address or User ID</label>
                   <input type="text" name="email" id="login-email" class="form-input" required autocomplete="username" placeholder="you@company.com.au or CLI-201 / STF-101" />
                 </div>
                 <div class="form-group">
@@ -957,21 +922,6 @@
       }
       return res;
     };
-
-    const adminLoginForm = document.getElementById('auth-admin-login-form');
-    if (adminLoginForm) {
-      adminLoginForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const fd = new FormData(adminLoginForm);
-        const res = await attemptLogin(fd.get('email'), fd.get('password'), { requiredRole: 'admin' });
-        if (!res.ok) {
-          global.WindallsApp.toast(res.error, 'error');
-          return;
-        }
-        global.WindallsApp.toast('Welcome back, ' + res.user.name + '!', 'success');
-        location.hash = '#/admin';
-      });
-    }
 
     const loginForm = document.getElementById('auth-login-form');
     if (loginForm) {
