@@ -3874,6 +3874,8 @@ body.is-home-route .footer-portal-bar {
   .home-sec-expertise .section-header-split {
     display: flex;
     flex-direction: column;
+    align-items: center;
+    text-align: center;
     gap: 12px;
   }
   .home-sec-expertise .section-header-split > div:first-child {
@@ -3881,15 +3883,24 @@ body.is-home-route .footer-portal-bar {
   }
   .home-sec-expertise .section-header-split .eyebrow {
     order: 1;
-    align-self: flex-start;
+    align-self: center;
     margin-bottom: 0;
   }
   .home-sec-expertise .section-header-split > div:last-child {
     order: 2;
+    width: 100%;
+    text-align: center;
+  }
+  .home-sec-expertise .section-header-split .h3-display {
+    text-align: center;
+    max-width: 24ch;
+    margin-inline: auto;
   }
   .home-sec-expertise .section-header-split .body-lg {
-    text-align: justify;
-    text-justify: inter-word;
+    text-align: center;
+    max-width: 34ch;
+    padding-inline: 12px;
+    margin-inline: auto;
   }
   .home-sec-expertise .section-header-split > div:first-child > div {
     order: 3;

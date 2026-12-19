@@ -32,6 +32,7 @@
         if (window.innerWidth <= 768) {
           this.resetOrbitalInlineStyles();
         }
+        this.checkVisibleRevealsAndCounters();
       }, { passive: true });
 
       window.addEventListener('wheel', (e) => {
@@ -93,6 +94,7 @@
         if (y > 60) header.classList.add('is-scrolled');
         else header.classList.remove('is-scrolled');
       }
+      this.checkVisibleRevealsAndCounters();
     },
 
     resetOrbitalInlineStyles() {
@@ -196,6 +198,7 @@
       // Animated counters (start at 0 and count up smoothly when scrolled into view)
       const countEls = document.querySelectorAll('[data-count]');
       countEls.forEach((el) => {
+        el.dataset.counted = '0';
         const raw = el.getAttribute('data-count') || '';
         const match = raw.match(/^([^0-9]*)([0-9]+(?:\.[0-9]+)?)(.*)$/);
         if (match) {
@@ -206,24 +209,77 @@
       const countObs = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            const card = entry.target.closest('.metric-card');
-            const siblings = card && card.parentElement ? Array.from(card.parentElement.children) : [];
-            const idx = card ? Math.max(0, siblings.indexOf(card)) : 0;
-            this.animateCounter(entry.target, 120 + idx * 110);
+            this.triggerCounterGroup(entry.target);
             countObs.unobserve(entry.target);
           }
         });
-      }, { threshold: isMobile ? 0.25 : 0.35, rootMargin: isMobile ? '0px 0px -24px 0px' : '0px 0px -48px 0px' });
+      }, {
+        threshold: isMobile ? 0.05 : 0.25,
+        rootMargin: isMobile ? '0px 0px 40px 0px' : '0px 0px -24px 0px'
+      });
 
-      countEls.forEach((el) => countObs.observe(el));
+      countEls.forEach((el) => {
+        const target = el.closest('.metric-card') || el;
+        countObs.observe(target);
+      });
       this.observers.push(countObs);
 
-      // Run initial scrub frame
+      // Run initial scrub frame & check elements already in viewport
       this.updateOrbitalScrub();
       this.onScrollFrame(window.scrollY || 0);
+      requestAnimationFrame(() => this.checkVisibleRevealsAndCounters());
+    },
+
+    triggerCounterGroup(target) {
+      const bento = target.closest('.metrics-bento');
+      if (bento) {
+        const bentoRect = bento.getBoundingClientRect();
+        if (bentoRect.width === 0 || bentoRect.height === 0) return;
+        bento.classList.add('is-revealed');
+        const cards = Array.from(bento.querySelectorAll('.metric-card'));
+        cards.forEach((card, idx) => {
+          const valEl = card.querySelector('[data-count]');
+          if (valEl && valEl.dataset.counted !== '1') {
+            this.animateCounter(valEl, 100 + idx * 120);
+          }
+        });
+        return;
+      }
+
+      const valEl = target.hasAttribute('data-count') ? target : target.querySelector('[data-count]');
+      if (!valEl || valEl.dataset.counted === '1') return;
+      const rect = valEl.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      this.animateCounter(valEl, 100);
+    },
+
+    checkVisibleRevealsAndCounters() {
+      if (this.prefersReduced) return;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+
+      document.querySelectorAll('[data-reveal]:not(.is-revealed), [data-stagger]:not(.is-revealed)').forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) return;
+        if (rect.top < vh - 8 && rect.bottom > 0) {
+          el.classList.add('is-revealed');
+        }
+      });
+
+      document.querySelectorAll('[data-count]').forEach((el) => {
+        if (el.dataset.counted === '1') return;
+        const container = el.closest('.metrics-bento') || el.closest('.metric-card') || el;
+        const rect = container.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        if (rect.top < vh + 24 && rect.bottom > 0) {
+          this.triggerCounterGroup(el);
+        }
+      });
     },
 
     animateCounter(el, delayMs) {
+      if (el.dataset.counted === '1') return;
+      el.dataset.counted = '1';
+
       const raw = el.getAttribute('data-count') || '';
       const match = raw.match(/^([^0-9]*)([0-9]+(?:\.[0-9]+)?)(.*)$/);
       if (!match) {
