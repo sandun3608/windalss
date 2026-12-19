@@ -1082,7 +1082,7 @@
     const pi = data.pageImages || {};
     const cats = s.categories || [];
     return `
-      <div class="page-shell">
+      <div class="page-shell is-services-page">
         ${renderPageHero('03 · Our Services', s.heroHeadline, s.heroSub, ['01 Commercial Cleaning', '02 Specialist Cleaning', '03 Facilities Management & Support'], pi.servicesHero || 'assets/images/hero-services.jpg')}
 
         <section class="section">

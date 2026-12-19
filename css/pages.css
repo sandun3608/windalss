@@ -1039,12 +1039,152 @@
   }
 
   /* Services & Industries */
+  .is-services-page .section {
+    padding: 36px 0 48px;
+    background: linear-gradient(180deg, #F6F9FF 0%, #FFFFFF 14%, #FFFFFF 100%);
+  }
+  .is-services-page .editorial-split {
+    gap: 14px;
+    margin-bottom: 24px !important;
+  }
+  .is-services-page .editorial-split .eyebrow {
+    display: inline-flex;
+    padding: 5px 12px;
+    border-radius: 99px;
+    background: var(--w-glass-blue);
+    border: 1px solid rgba(8, 118, 248, 0.16);
+    color: var(--w-blue);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .is-services-page .editorial-split .h3-display {
+    font-size: clamp(1.44rem, 6vw, 1.82rem);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+  .is-services-page .editorial-split .prose-stack {
+    background: var(--w-white);
+    border: 1px solid rgba(8, 118, 248, 0.12);
+    border-left: 3.5px solid var(--w-blue);
+    border-radius: 16px;
+    padding: 14px 16px;
+    box-shadow: 0 10px 26px rgba(3, 16, 36, 0.045);
+    gap: 10px;
+  }
+  .is-services-page .editorial-split .prose-stack p {
+    font-size: 0.88rem;
+    line-height: 1.58;
+    color: var(--w-g600);
+  }
+  .is-services-page #services-filter-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px;
+    border-radius: 18px;
+    background: #F4F8FF;
+    border: 1px solid rgba(8, 118, 248, 0.13);
+    margin-bottom: 28px;
+    overflow: visible;
+  }
+  .is-services-page #services-filter-bar .filter-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.24;
+    font-size: 0.75rem;
+    padding: 10px 8px;
+    border-radius: 12px;
+    background: var(--w-white);
+    border: 1px solid rgba(3, 16, 36, 0.06);
+    color: var(--w-navy);
+    min-height: 44px;
+  }
+  .is-services-page #services-filter-bar .filter-pill.is-active {
+    background: var(--w-blue);
+    border-color: var(--w-blue);
+    color: var(--w-white);
+    box-shadow: 0 8px 18px rgba(8, 118, 248, 0.24);
+  }
   .service-cat-block {
-    margin-bottom: 40px !important;
+    margin-bottom: 36px !important;
+  }
+  .is-services-page .service-cat-block > .quality-split {
+    background: linear-gradient(160deg, var(--w-white) 0%, #F4F8FF 100%);
+    border: 1px solid rgba(8, 118, 248, 0.16);
+    border-radius: 22px;
+    padding: 14px 14px 18px !important;
+    margin-bottom: 14px !important;
+    gap: 14px;
+    box-shadow: 0 16px 36px rgba(3, 16, 36, 0.06);
+  }
+  .is-services-page .service-cat-block > .quality-split .quality-split-media {
+    border-radius: 16px;
+    box-shadow: 0 10px 24px rgba(3, 16, 36, 0.12);
+  }
+  .is-services-page .service-cat-block > .quality-split .card-num-badge {
+    margin-bottom: 8px !important;
+  }
+  .is-services-page .service-cat-block > .quality-split .h3-display {
+    font-size: 1.32rem;
+    line-height: 1.18;
+    margin-bottom: 6px !important;
+  }
+  .is-services-page .service-cat-block > .quality-split .body-lg {
+    font-size: 0.88rem;
+    line-height: 1.54;
+    color: var(--w-g600);
+  }
+  .is-services-page .bento-2 {
+    gap: 12px;
   }
   .service-detail-card {
-    padding: 20px 18px;
-    border-radius: 16px;
+    padding: 18px 16px;
+    border-radius: 18px;
+    background: var(--w-white);
+    border: 1px solid rgba(3, 16, 36, 0.07);
+    border-top: 2.5px solid rgba(8, 118, 248, 0.28);
+    box-shadow: 0 10px 26px rgba(3, 16, 36, 0.045);
+    gap: 9px;
+  }
+  .service-detail-card:active {
+    transform: scale(0.985);
+    border-color: var(--w-blue);
+  }
+  .is-services-page .service-detail-card .label-caps {
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: var(--w-glass-blue);
+    color: var(--w-blue);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+  }
+  .is-services-page .service-detail-card h3 {
+    font-size: 1.06rem;
+    line-height: 1.26;
+  }
+  .is-services-page .service-detail-card .body-r {
+    font-size: 0.87rem;
+    line-height: 1.56;
+    color: var(--w-g600);
+  }
+  .is-services-page .service-detail-card .check-list {
+    background: #F6F9FE;
+    border: 1px solid rgba(8, 118, 248, 0.12);
+    border-radius: 14px;
+    padding: 12px 13px;
+    gap: 8px;
+    margin-top: 4px !important;
+  }
+  .is-services-page .service-detail-card .check-item {
+    font-size: 0.83rem;
+    line-height: 1.42;
   }
   .industry-full-card {
     padding: 12px 12px 18px;
