@@ -961,14 +961,15 @@
         <!-- Mission & Vision -->
         <section class="section-sm" style="padding-top:0;">
           <div class="container">
-            <div class="bento-2" data-stagger>
-              <div class="bento-card is-blue about-mv-card">
-                <svg class="about-mv-svg is-mission-svg" viewBox="0 0 600 340" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <circle cx="510" cy="68" r="140" fill="rgba(255,255,255,0.08)" />
-                  <circle cx="510" cy="68" r="96" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" />
-                  <path d="M-40 310 C 140 230, 310 120, 640 40" stroke="rgba(255,255,255,0.3)" stroke-width="1.4" />
-                  <path d="M40 350 C 210 260, 370 175, 650 115" stroke="rgba(195,225,255,0.26)" stroke-width="1.1" />
-                  <path d="M180 350 C 310 285, 445 230, 640 195" stroke="rgba(255,255,255,0.16)" stroke-width="1" />
+            <div class="bento-2 about-mv-grid" data-stagger>
+              <div class="bento-card is-blue about-mv-card is-mv-left">
+                <svg class="about-mv-svg" viewBox="0 0 600 340" fill="none" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M-20 290 C 220 245, 410 175, 600 148 C 790 121, 980 68, 1220 38 L 1220 82 C 990 105, 770 147, 600 176 C 430 205, 240 285, -20 325 Z" fill="rgba(255,255,255,0.08)" />
+                  <circle cx="600" cy="148" r="175" stroke="rgba(255,255,255,0.16)" stroke-width="1.2" />
+                  <circle cx="600" cy="148" r="118" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" />
+                  <path d="M-20 290 C 220 245, 410 175, 600 148 C 790 121, 980 68, 1220 38" stroke="rgba(255,255,255,0.42)" stroke-width="1.6" />
+                  <path d="M-20 325 C 240 285, 430 205, 600 176 C 770 147, 990 105, 1220 82" stroke="rgba(195,228,255,0.3)" stroke-width="1.2" />
+                  <path d="M-20 112 C 220 68, 420 105, 600 126 C 780 147, 980 190, 1220 160" stroke="rgba(255,255,255,0.2)" stroke-width="1.1" />
                 </svg>
                 <div class="about-mv-body">
                   <span class="label-caps about-mv-pill">Our Mission</span>
@@ -976,13 +977,16 @@
                   <p>${esc(a.mission)}</p>
                 </div>
               </div>
-              <div class="bento-card is-navy about-mv-card">
-                <svg class="about-mv-svg is-vision-svg" viewBox="0 0 600 340" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <circle cx="500" cy="76" r="134" fill="rgba(8,118,248,0.06)" />
-                  <circle cx="500" cy="76" r="88" stroke="rgba(8,118,248,0.18)" stroke-width="1.2" />
-                  <path d="M-30 295 C 150 250, 320 155, 635 32" stroke="rgba(8,118,248,0.26)" stroke-width="1.5" />
-                  <path d="M60 345 C 235 280, 390 195, 645 105" stroke="rgba(62,139,242,0.2)" stroke-width="1.1" />
-                  <circle cx="496" cy="84" r="5" fill="#0876F8" fill-opacity="0.45" />
+              <div class="bento-card is-navy about-mv-card is-mv-right">
+                <svg class="about-mv-svg" viewBox="600 0 600 340" fill="none" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M-20 290 C 220 245, 410 175, 600 148 C 790 121, 980 68, 1220 38 L 1220 82 C 990 105, 770 147, 600 176 C 430 205, 240 285, -20 325 Z" fill="rgba(255,255,255,0.08)" />
+                  <circle cx="600" cy="148" r="175" stroke="rgba(255,255,255,0.16)" stroke-width="1.2" />
+                  <circle cx="600" cy="148" r="118" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" />
+                  <path d="M-20 290 C 220 245, 410 175, 600 148 C 790 121, 980 68, 1220 38" stroke="rgba(255,255,255,0.42)" stroke-width="1.6" />
+                  <path d="M-20 325 C 240 285, 430 205, 600 176 C 770 147, 990 105, 1220 82" stroke="rgba(195,228,255,0.3)" stroke-width="1.2" />
+                  <path d="M-20 112 C 220 68, 420 105, 600 126 C 780 147, 980 190, 1220 160" stroke="rgba(255,255,255,0.2)" stroke-width="1.1" />
+                  <circle cx="1065" cy="60" r="34" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.24)" stroke-width="1.1" />
+                  <circle cx="1065" cy="60" r="5.5" fill="#FFFFFF" fill-opacity="0.9" />
                 </svg>
                 <div class="about-mv-body">
                   <span class="label-caps about-mv-pill">Our Vision</span>
