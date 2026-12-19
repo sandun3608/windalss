@@ -540,6 +540,58 @@
       return { ok: true, user: newUser };
     },
 
+    provisionClientLogin({ name, email, organisation }) {
+      const cleanEmail = (email || '').trim().toLowerCase();
+      const cleanName = (name || '').trim() || 'Windalls Client';
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        return { ok: false, error: 'Customer does not have a valid email address.' };
+      }
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+      let rand = '';
+      for (let i = 0; i < 6; i++) {
+        rand += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      const generatedPassword = `Win#${rand}`;
+      const d = this.get();
+      if (!Array.isArray(d.users)) d.users = [];
+      let existing = d.users.find((u) => u.email.trim().toLowerCase() === cleanEmail);
+
+      if (existing) {
+        if (existing.role === 'admin' || existing.role === 'staff') {
+          return { ok: false, error: 'This email belongs to an internal Admin or Staff account.' };
+        }
+        existing.status = 'active';
+        existing.role = 'client';
+        existing.password = generatedPassword;
+        if (!existing.userCode) {
+          existing.userCode = `CLI-${Math.floor(200 + Math.random() * 799)}`;
+        }
+        if (organisation && !existing.organisation) existing.organisation = organisation.trim();
+        this.save(d);
+        this.logActivity('Client Credentials Generated', `Regenerated active Client Portal login for ${cleanName} (${existing.userCode}).`);
+        return { ok: true, user: existing, password: generatedPassword, existed: true };
+      }
+
+      let code = `CLI-${Math.floor(200 + Math.random() * 799)}`;
+      while (d.users.some((u) => u.userCode && u.userCode.toLowerCase() === code.toLowerCase())) {
+        code = `CLI-${Math.floor(200 + Math.random() * 799)}`;
+      }
+      const newUser = {
+        id: 'usr-' + Date.now(),
+        userCode: code,
+        name: cleanName,
+        email: cleanEmail,
+        password: generatedPassword,
+        role: 'client',
+        status: 'active',
+        organisation: (organisation || cleanName).trim()
+      };
+      d.users.push(newUser);
+      this.save(d);
+      this.logActivity('Client Account Provisioned', `Created Client Portal login for ${cleanName} (${code}).`);
+      return { ok: true, user: newUser, password: generatedPassword, existed: false };
+    },
+
     registerAccount({ name, email, password, role, organisation }) {
       const d = this.get();
       const users = d.users || [];

@@ -502,6 +502,52 @@
   flex-wrap: wrap;
 }
 
+.cms-modal-onboard {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #F7FAFF 0%, #FFFFFF 100%);
+  border: 1.5px solid rgba(8, 118, 248, 0.2);
+}
+
+.cms-onboard-actions {
+  margin-top: 14px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cms-creds-box {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #EFF6FF;
+  border: 1px solid rgba(8, 118, 248, 0.24);
+}
+
+.cms-creds-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cms-creds-grid > div {
+  background: var(--w-white);
+  border-radius: 10px;
+  padding: 8px 10px;
+  border: 1px solid rgba(3, 16, 36, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cms-creds-grid strong {
+  font-size: 0.84rem;
+  color: var(--w-navy);
+  word-break: break-word;
+}
+
 .cms-backup-actions {
   display: flex;
   gap: 10px;
@@ -684,6 +730,8 @@
 .status-badge.is-completed { background: #DCFCE7; color: #15803D; }
 .status-badge.is-review,
 .status-badge.is-draft { background: #FEF3C7; color: #B45309; }
+.status-badge.is-confirmed { background: #CCFBF1; color: #0F766E; }
+.status-badge.is-archived { background: #E2E8F0; color: #475569; }
 
 /* Table */
 .cms-table-wrap {
@@ -1118,6 +1166,17 @@
   .cms-modal-footer .btn-sm {
     width: 100%;
     padding: 10px 10px;
+  }
+  .cms-creds-grid {
+    grid-template-columns: 1fr;
+  }
+  .cms-onboard-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .cms-onboard-actions .btn-sm {
+    width: 100%;
+    white-space: normal;
   }
 }
 

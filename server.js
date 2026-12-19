@@ -399,6 +399,72 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, user: { id: newUser.id, userCode: newUser.userCode, status: newUser.status } });
     }
 
+    if (urlPath === '/api/send-portal-invite' && req.method === 'POST') {
+      const payload = await readRequestBody(req, 128 * 1024);
+      const toEmail = String((payload && payload.toEmail) || '').trim();
+      if (!toEmail || !toEmail.includes('@')) {
+        return sendJson(res, 400, { ok: false, error: 'Valid customer email is required.' });
+      }
+      const clientName = String(payload.clientName || 'Valued Client').trim();
+      const loginUrl = String(payload.loginUrl || 'https://windalls.com.au/#/login').trim();
+      const userCode = String(payload.userCode || '').trim();
+      const password = String(payload.password || '').trim();
+      const projectName = String(payload.projectName || 'Commercial Cleaning Programme').trim();
+      const startDate = String(payload.startDate || 'TBA').trim();
+      const deadline = String(payload.deadline || 'Ongoing').trim();
+      const projectHead = String(payload.projectHead || 'Windalls Operations Team').trim();
+
+      const state = await getState();
+      if (!RESEND_API_KEY || typeof fetch !== 'function') {
+        appendLog(state, 'Portal Invite Prepared', `Prepared portal credentials email for ${clientName} (${toEmail}).`, 'Owner', 'admin');
+        await saveState(state);
+        return sendJson(res, 200, { ok: false, fallbackMailto: true, message: 'Server email key not configured — opening email client.' });
+      }
+
+      const subject = `Your Windalls Client Portal Access — ${projectName}`;
+      const textBody = [
+        `Hi ${clientName},`,
+        '',
+        `Thank you for confirming your service agreement with Windalls. Your Client Portal account is now active so you can view your project schedule, team members, Project Head contact, start date and compliance documents anytime.`,
+        '',
+        `Portal Login Link: ${loginUrl}`,
+        `Username / Email: ${toEmail}`,
+        userCode ? `Client ID: ${userCode}` : null,
+        password ? `Password: ${password}` : null,
+        '',
+        `Project: ${projectName}`,
+        `Start Date: ${startDate}`,
+        `End / Review Date: ${deadline}`,
+        `Project Head: ${projectHead}`,
+        '',
+        `Kind regards,`,
+        `Windalls Operations Team`
+      ].filter((line) => line !== null).join('\n');
+
+      const r = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${RESEND_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: RESEND_FROM,
+          to: [toEmail],
+          subject,
+          text: textBody
+        })
+      });
+
+      if (!r.ok) {
+        const errTxt = await r.text().catch(() => '');
+        return sendJson(res, 200, { ok: false, fallbackMailto: true, error: errTxt || 'Email API rejected request' });
+      }
+
+      appendLog(state, 'Portal Invite Emailed', `Sent Client Portal credentials to ${toEmail} (${projectName}).`, 'Owner', 'admin');
+      await saveState(state);
+      return sendJson(res, 200, { ok: true, sentVia: 'resend' });
+    }
+
     if (req.method === 'GET' || req.method === 'HEAD') {
       return serveStaticFile(urlPath, res);
     }
