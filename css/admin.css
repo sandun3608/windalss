@@ -339,12 +339,18 @@
   flex-direction: row;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .cms-table-actions .btn-sm {
-  padding: 7px 12px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
   border-radius: 9px;
+}
+
+.cms-table .card-num-badge,
+.cms-table .status-badge {
+  white-space: nowrap;
 }
 
 /* Enquiry Detail Popup Modal */
