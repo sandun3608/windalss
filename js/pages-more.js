@@ -881,8 +881,7 @@
               </p>
             ` : `
               <span class="eyebrow">Windalls Portal</span>
-              <h2 class="h3-display" style="margin-bottom:10px;">Sign In</h2>
-              <p class="body-r" style="margin-bottom:24px;">Access your Client, Staff, Employee, or Admin dashboard from one sign-in.</p>
+              <h2 class="h3-display" style="margin-bottom:22px;">Sign In</h2>
               <form id="auth-login-form" class="prose-stack" style="gap:16px;">
                 <div class="form-group">
                   <label class="form-label">Email Address or User ID</label>
