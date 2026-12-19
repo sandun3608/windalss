@@ -948,21 +948,7 @@
     box-shadow: none;
   }
   .page-hero-eyebrow {
-    background: rgba(5, 18, 40, 0.48);
-    border-color: rgba(123, 183, 255, 0.36);
-    color: rgba(255, 255, 255, 0.96);
-    box-shadow: 0 6px 18px rgba(3, 12, 28, 0.22);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    font-size: 0.67rem;
-    padding: 5px 12px;
-    gap: 7px;
-    margin-bottom: 10px;
-    animation: heroFadeUp 0.55s var(--ease-expo) 0.04s both;
-  }
-  .page-hero-dot {
-    background: #4CA2FF;
-    box-shadow: 0 0 10px #4CA2FF;
+    display: none;
   }
   .page-hero h1 {
     font-size: clamp(1.68rem, 6.8vw, 2.15rem);
