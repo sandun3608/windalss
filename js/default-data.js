@@ -41,8 +41,8 @@
     pageImages: {
       aboutHero: 'assets/images/hero-about.jpg',
       aboutIntro: 'assets/images/service-commercial.jpg',
-      aboutMission: 'assets/images/hero-twilight-bg.jpg',
-      aboutVision: 'assets/images/hero-harbour-bg.jpg',
+      aboutMission: 'assets/images/cta-banner-bg.jpg',
+      aboutVision: 'assets/images/cta-banner-bg.jpg',
       aboutCommitment: 'assets/images/service-facilities.jpg',
       servicesHero: 'assets/images/hero-services.jpg',
       industriesHero: 'assets/images/hero-industries.jpg',

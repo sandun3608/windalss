@@ -963,7 +963,7 @@
           <div class="container">
             <div class="bento-2" data-stagger>
               <div class="bento-card is-blue about-mv-card">
-                <img class="about-mv-bg" src="${esc(pi.aboutMission || 'assets/images/hero-twilight-bg.jpg')}" alt="" loading="lazy" />
+                <img class="about-mv-bg" src="${esc(pi.aboutMission || 'assets/images/cta-banner-bg.jpg')}" alt="" loading="lazy" />
                 <div class="about-mv-overlay is-mission" aria-hidden="true"></div>
                 <div class="about-mv-body">
                   <span class="label-caps">Our Mission</span>
@@ -972,7 +972,7 @@
                 </div>
               </div>
               <div class="bento-card is-navy about-mv-card">
-                <img class="about-mv-bg" src="${esc(pi.aboutVision || 'assets/images/hero-harbour-bg.jpg')}" alt="" loading="lazy" />
+                <img class="about-mv-bg is-vision-wave" src="${esc(pi.aboutVision || 'assets/images/cta-banner-bg.jpg')}" alt="" loading="lazy" />
                 <div class="about-mv-overlay is-vision" aria-hidden="true"></div>
                 <div class="about-mv-body">
                   <span class="label-caps">Our Vision</span>
