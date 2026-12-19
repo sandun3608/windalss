@@ -1223,13 +1223,23 @@
   color: var(--w-white);
 }
 
+.careers-partners-tabs {
+  display: none;
+}
+
 /* Responsive for Inner Pages */
 @media (max-width: 1024px) {
   .editorial-split,
   .approach-layout,
   .insights-reader-grid,
   .auth-page {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editorial-split > *,
+  .form-card,
+  .form-group {
+    min-width: 0;
+    max-width: 100%;
   }
   .bento-3 {
     grid-template-columns: repeat(2, 1fr);
@@ -1353,8 +1363,22 @@
     padding: 12px 14px;
   }
   .form-card {
-    padding: 22px 18px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 20px 16px;
     border-radius: 18px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .form-grid,
+  .form-group,
+  .form-input,
+  .form-select,
+  .form-textarea {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   /* Filter Pills */
@@ -1742,6 +1766,195 @@
   }
   .auth-form-panel {
     padding: 28px 18px 44px;
+  }
+
+  /* Careers & Partnerships Mobile Management */
+  .is-careers-page .section {
+    padding: 34px 0;
+  }
+  .is-careers-page .section-sm {
+    padding: 26px 0;
+  }
+  .is-careers-page .eyebrow {
+    display: inline-flex;
+    padding: 5px 12px;
+    border-radius: 99px;
+    background: var(--w-glass-blue);
+    border: 1px solid rgba(8, 118, 248, 0.16);
+    color: var(--w-blue);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .is-careers-page .section-header-split {
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .is-careers-page .section-header-split .h3-display,
+  .is-careers-page .careers-sec-register .h3-display {
+    font-size: clamp(1.38rem, 5.8vw, 1.75rem);
+    line-height: 1.16;
+  }
+  .is-careers-page .section-header-split .body-lg,
+  .is-careers-page .careers-sec-register .body-lg {
+    font-size: 0.9rem;
+    line-height: 1.58;
+    text-align: justify;
+    text-justify: inter-word;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+  }
+
+  /* 01 Careers Roles: horizontal swipeable carousel */
+  .is-careers-page .careers-sec-roles .bento-3 {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 12px;
+    padding: 2px 2px 10px;
+  }
+  .is-careers-page .careers-sec-roles .bento-3::-webkit-scrollbar {
+    display: none;
+  }
+  .is-careers-page .careers-sec-roles .bento-card {
+    flex: 0 0 80%;
+    scroll-snap-align: start;
+    padding: 18px 16px;
+    border-radius: 18px;
+    background: var(--w-white);
+    border: 1px solid rgba(3, 16, 36, 0.07);
+    border-top: 2.5px solid rgba(8, 118, 248, 0.3);
+    box-shadow: 0 10px 24px rgba(3, 16, 36, 0.045);
+    gap: 8px;
+  }
+  .is-careers-page .careers-sec-roles .bento-card .h5-body {
+    font-size: 1.02rem;
+    line-height: 1.26;
+  }
+  .is-careers-page .careers-sec-roles .bento-card .body-r {
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--w-g600);
+  }
+
+  /* 02 Workplace Philosophy: compact 2-column grid */
+  .is-careers-page .careers-sec-philosophy .bento-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .is-careers-page .careers-sec-philosophy .bento-card {
+    padding: 14px 12px;
+    border-radius: 14px;
+    gap: 6px;
+    background: #F8FAFE;
+    border: 1px solid rgba(8, 118, 248, 0.1);
+  }
+  .is-careers-page .careers-sec-philosophy .bento-card .h5-body {
+    font-size: 0.9rem;
+    line-height: 1.24;
+  }
+  .is-careers-page .careers-sec-philosophy .bento-card .body-r {
+    font-size: 0.79rem;
+    line-height: 1.44;
+    color: var(--w-g600);
+  }
+
+  /* 04 Subcontractors & 05 Partnerships: 2-tab mobile switcher */
+  .is-careers-page .careers-partners-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 6px;
+    border-radius: 14px;
+    background: #F4F8FF;
+    border: 1px solid rgba(8, 118, 248, 0.14);
+    margin-bottom: 14px;
+  }
+  .is-careers-page .careers-partners-tabs .filter-pill {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+    padding: 9px 8px;
+    border-radius: 10px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    background: var(--w-white);
+    border: 1px solid rgba(3, 16, 36, 0.06);
+    color: var(--w-navy);
+  }
+  .is-careers-page .careers-partners-tabs .filter-pill.is-active {
+    background: var(--w-blue);
+    border-color: var(--w-blue);
+    color: var(--w-white);
+    box-shadow: 0 6px 16px rgba(8, 118, 248, 0.22);
+  }
+  .is-careers-page .careers-partner-panel {
+    display: none;
+  }
+  .is-careers-page .careers-partner-panel.is-active {
+    display: flex;
+    animation: tabFadeSlide 0.28s var(--ease-expo) both;
+  }
+  .is-careers-page .careers-partner-panel .h4-display {
+    font-size: 1.18rem;
+    line-height: 1.24;
+  }
+  .is-careers-page .careers-partner-panel .check-list {
+    gap: 8px;
+  }
+  .is-careers-page .careers-partner-panel .check-item {
+    font-size: 0.83rem;
+    line-height: 1.4;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--w-white);
+    border: 1px solid rgba(3, 16, 36, 0.06);
+  }
+  .is-careers-page .careers-partner-item {
+    padding: 11px 12px !important;
+    border-radius: 12px !important;
+  }
+
+  /* 07 Register Your Interest: responsive pathway selector + full-width form */
+  .is-careers-page .careers-sec-register .editorial-split {
+    gap: 18px;
+  }
+  .is-careers-page #career-form-tabs {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 14px;
+    background: #F4F8FF;
+    border: 1px solid rgba(8, 118, 248, 0.14);
+    overflow: visible;
+    margin-bottom: 18px !important;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .is-careers-page #career-form-tabs .filter-pill {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.8rem;
+    background: var(--w-white);
+    border: 1px solid rgba(3, 16, 36, 0.06);
+    color: var(--w-navy);
+  }
+  .is-careers-page #career-form-tabs .filter-pill.is-active {
+    background: var(--w-blue);
+    border-color: var(--w-blue);
+    color: var(--w-white);
+    box-shadow: 0 6px 16px rgba(8, 118, 248, 0.22);
   }
 }
 

@@ -320,11 +320,11 @@
     const c = data.careers;
     const pi = data.pageImages || {};
     return `
-      <div class="page-shell">
+      <div class="page-shell is-careers-page">
         ${renderPageHero('08 · Careers & Partnerships', c.heroHeadline, c.heroSub, ['Careers at Windalls', 'Subcontractor Registration', 'Business & Strategic Partnerships'], pi.careersHero || 'assets/images/hero-careers.jpg')}
 
         <!-- 01 Careers & Opportunities -->
-        <section class="section">
+        <section class="section careers-sec-roles">
           <div class="container">
             <div class="section-header-split" data-reveal>
               <div><span class="eyebrow">01 · Careers at Windalls</span></div>
@@ -346,7 +346,7 @@
         </section>
 
         <!-- 02 Workplace Philosophy -->
-        <section class="section-sm">
+        <section class="section-sm careers-sec-philosophy">
           <div class="container">
             <div class="section-header-split" data-reveal>
               <div><span class="eyebrow">02 · Workplace Philosophy</span></div>
@@ -364,10 +364,14 @@
         </section>
 
         <!-- 04 Subcontractors & 05 Strategic Partnerships -->
-        <section class="section">
+        <section class="section careers-sec-partners">
           <div class="container">
+            <div class="careers-partners-tabs" id="careers-partners-tabs" role="tablist" aria-label="Partner pathways">
+              <button type="button" class="filter-pill is-active" data-partner-tab="subcontractors" role="tab" aria-selected="true">04 · Subcontractors</button>
+              <button type="button" class="filter-pill" data-partner-tab="partnerships" role="tab" aria-selected="false">05 · Partnerships</button>
+            </div>
             <div class="bento-2" data-stagger>
-              <div class="bento-card">
+              <div class="bento-card careers-partner-panel is-active" data-partner-panel="subcontractors">
                 <span class="card-num-badge">04 · Subcontractors</span>
                 <h3 class="h4-display">Working with Professional Service Partners</h3>
                 <p class="body-r">We welcome expressions of interest from established cleaning businesses and specialist contractors across Melbourne and Sydney.</p>
@@ -384,12 +388,12 @@
                 </div>
               </div>
 
-              <div class="bento-card">
+              <div class="bento-card careers-partner-panel" data-partner-panel="partnerships">
                 <span class="card-num-badge">05 · Business Partnerships</span>
                 <h3 class="h4-display">Creating Value Through Collaboration</h3>
                 <div class="prose-stack" style="gap:12px;margin-top:6px;">
                   ${(c.partnerTypes || []).map((pt) => `
-                    <div style="padding:14px;border-radius:14px;background:var(--w-white);border:1px solid var(--border-light);">
+                    <div class="careers-partner-item" style="padding:14px;border-radius:14px;background:var(--w-white);border:1px solid var(--border-light);">
                       <div style="font-weight:600;color:var(--w-navy);font-size:0.95rem;margin-bottom:3px;">${esc(pt.title)}</div>
                       <div style="font-size:0.86rem;color:var(--w-g500);line-height:1.45;">${esc(pt.desc)}</div>
                     </div>
@@ -401,7 +405,7 @@
         </section>
 
         <!-- 07 Interactive Register Your Interest Form -->
-        <section class="section-sm" id="register-interest-section">
+        <section class="section-sm careers-sec-register" id="register-interest-section">
           <div class="container">
             <div class="editorial-split">
               <div data-reveal>
@@ -465,6 +469,23 @@
   }
 
   function bindCareers() {
+    const partnerTabBar = document.getElementById('careers-partners-tabs');
+    if (partnerTabBar) {
+      partnerTabBar.querySelectorAll('[data-partner-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-partner-tab');
+          partnerTabBar.querySelectorAll('[data-partner-tab]').forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          document.querySelectorAll('.careers-partner-panel').forEach((panel) => {
+            panel.classList.toggle('is-active', panel.getAttribute('data-partner-panel') === target);
+          });
+        });
+      });
+    }
+
     const tabBar = document.getElementById('career-form-tabs');
     const typeInput = document.getElementById('app-type-input');
     const abnGroup = document.getElementById('abn-field-group');
