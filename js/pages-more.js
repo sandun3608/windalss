@@ -75,13 +75,74 @@
   /* ========================================================================
      07. INSIGHTS (Managed Dynamically by Admin Panel) + ARTICLE VIEW
      ======================================================================== */
+  function renderArticleBlocks(article) {
+    const paragraphs = Array.isArray(article.body)
+      ? article.body
+      : String(article.body || '').split(/\n\n+/);
+    return paragraphs.map((block) => {
+      const trimmed = String(block).trim();
+      if (trimmed.startsWith('### ')) {
+        return `<h3>${esc(trimmed.slice(4))}</h3>`;
+      }
+      return `<p>${esc(trimmed)}</p>`;
+    }).join('');
+  }
+
+  function renderInlineReaderMarkup(article, index, total) {
+    if (!article) return '';
+    return `
+      <div class="insights-reader-shell is-tab-anim">
+        <div class="insights-reader-topbar">
+          <div class="insights-reader-meta">
+            <span class="card-num-badge">${esc(article.category)}</span>
+            <span class="label-caps">${esc(article.date)} · ${esc(article.readTime || '4 min read')}</span>
+            <span class="label-caps">By ${esc(article.author || 'Windalls')}</span>
+          </div>
+          ${total > 1 ? `
+            <div class="insights-reader-nav">
+              <span class="insights-reader-counter">Article ${String(index + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}</span>
+              <button type="button" class="btn-sm is-ghost" data-reader-step="-1" aria-label="Previous article">${icon('arrowLeft', 15)}</button>
+              <button type="button" class="btn-sm is-ghost" data-reader-step="1" aria-label="Next article">${icon('arrowRight', 15)}</button>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="insights-reader-header">
+          <h2 class="h2-display">${esc(article.title)}</h2>
+          <p class="insights-reader-lead">${esc(article.excerpt)}</p>
+        </div>
+
+        <div class="insights-reader-grid">
+          <div class="insights-reader-aside">
+            <div class="insights-reader-cover">
+              <img src="${esc(article.image)}" alt="${esc(article.title)}" />
+            </div>
+            <div class="bento-card is-blue insights-reader-cta">
+              <span class="label-caps">Need a Tailored Cleaning Programme?</span>
+              <h3 class="h5-body">Speak with our Melbourne &amp; Sydney operations team.</h3>
+              <p>Structured cleaning specifications, regular inspections and dependable service delivery tailored to your facility.</p>
+              <div style="margin-top:6px;">
+                ${buttonL('Request a Proposal', '#/request-proposal', 'is-glass')}
+              </div>
+            </div>
+          </div>
+
+          <div class="insights-reader-prose">
+            ${renderArticleBlocks(article)}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderInsights(data) {
     const articles = (data.insights || []).filter((a) => a.published !== false);
     const categories = ['ALL'].concat([...new Set(articles.map((a) => a.category))]);
     const pi = data.pageImages || {};
+    const activeArticle = articles[0] || null;
 
     return `
-      <div class="page-shell">
+      <div class="page-shell is-insights-page">
         ${renderPageHero('07 · Insights', 'Insights for Better Commercial Environments.', 'Industry articles, commercial cleaning advice, workplace hygiene guidance and operational perspectives — dynamically managed by Windalls.', ['Commercial Cleaning', 'Workplace Hygiene', 'Facilities Management'], pi.insightsHero || 'assets/images/hero-insights.jpg')}
 
         <section class="section">
@@ -93,8 +154,8 @@
             </div>
 
             <div class="insights-grid" id="insights-list-grid" data-stagger>
-              ${articles.length ? articles.map((article) => `
-                <article class="insight-card" data-article-cat="${esc(article.category)}">
+              ${articles.length ? articles.map((article, idx) => `
+                <article class="insight-card ${idx === 0 ? 'is-selected-article' : ''}" data-article-cat="${esc(article.category)}" data-article-slug="${esc(article.slug)}">
                   <div>
                     <div class="insight-cover">
                       <img src="${esc(article.image)}" alt="${esc(article.title)}" loading="lazy" />
@@ -117,6 +178,12 @@
                 </div>
               `}
             </div>
+
+            ${activeArticle ? `
+              <div class="insights-inline-reader" id="insights-inline-reader">
+                ${renderInlineReaderMarkup(activeArticle, 0, articles.length)}
+              </div>
+            ` : ''}
           </div>
         </section>
       </div>
@@ -126,21 +193,81 @@
   function bindInsights() {
     const bar = document.getElementById('insights-filter-bar');
     const grid = document.getElementById('insights-list-grid');
+    const reader = document.getElementById('insights-inline-reader');
     if (!bar || !grid) return;
-    const cards = grid.querySelectorAll('.insight-card');
+
+    const articles = (global.WindallsStore.get().insights || []).filter((a) => a.published !== false);
+    const cards = Array.from(grid.querySelectorAll('.insight-card'));
+    let activeSlug = articles[0] ? articles[0].slug : '';
+
+    const selectArticle = (slug, shouldScroll) => {
+      const idx = articles.findIndex((a) => a.slug === slug);
+      if (idx === -1) return;
+      activeSlug = slug;
+      cards.forEach((c) => c.classList.toggle('is-selected-article', c.getAttribute('data-article-slug') === slug));
+      if (reader) {
+        reader.innerHTML = renderInlineReaderMarkup(articles[idx], idx, articles.length);
+        bindReaderNav();
+        if (shouldScroll) {
+          const top = reader.getBoundingClientRect().top + window.scrollY - 104;
+          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        }
+      }
+    };
+
+    const bindReaderNav = () => {
+      if (!reader) return;
+      reader.querySelectorAll('[data-reader-step]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!articles.length) return;
+          const step = Number(btn.getAttribute('data-reader-step') || 0);
+          const curIdx = Math.max(0, articles.findIndex((a) => a.slug === activeSlug));
+          const nextIdx = (curIdx + step + articles.length) % articles.length;
+          selectArticle(articles[nextIdx].slug, false);
+        });
+      });
+    };
+    bindReaderNav();
+
+    cards.forEach((card) => {
+      const slug = card.getAttribute('data-article-slug');
+      const link = card.querySelector('.button-l');
+      if (link) {
+        link.addEventListener('click', (e) => {
+          if (window.innerWidth > 768 && reader && slug) {
+            e.preventDefault();
+            selectArticle(slug, true);
+          }
+        });
+      }
+      card.addEventListener('click', (e) => {
+        if (window.innerWidth > 768 && reader && slug && !e.target.closest('a')) {
+          selectArticle(slug, true);
+        }
+      });
+    });
+
     bar.querySelectorAll('[data-ins-cat]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const cat = btn.getAttribute('data-ins-cat');
         bar.querySelectorAll('.filter-pill').forEach((b) => b.classList.toggle('is-active', b === btn));
         grid.classList.add('is-revealed');
+        let firstVisibleSlug = '';
+        let activeStillVisible = false;
         cards.forEach((c) => {
           const match = cat === 'ALL' || c.getAttribute('data-article-cat') === cat;
           c.style.display = match ? '' : 'none';
           if (match) {
+            const cSlug = c.getAttribute('data-article-slug') || '';
+            if (!firstVisibleSlug) firstVisibleSlug = cSlug;
+            if (cSlug === activeSlug) activeStillVisible = true;
             c.style.setProperty('--mob-delay', '0s');
             c.classList.add('is-revealed');
           }
         });
+        if (window.innerWidth > 768 && !activeStillVisible && firstVisibleSlug) {
+          selectArticle(firstVisibleSlug, false);
+        }
         if (global.WindallsMotion) global.WindallsMotion.checkVisibleRevealsAndCounters();
       });
     });
@@ -150,10 +277,6 @@
     const decoded = decodeURIComponent(slug || '');
     const article = (data.insights || []).find((a) => a.slug === decoded) || (data.insights || [])[0];
     if (!article) return renderInsights(data);
-
-    const paragraphs = Array.isArray(article.body)
-      ? article.body
-      : String(article.body || '').split(/\n\n+/);
 
     return `
       <div class="page-shell">
@@ -173,13 +296,7 @@
               <img class="article-hero-img" src="${esc(article.image)}" alt="${esc(article.title)}" />
 
               <div>
-                ${paragraphs.map((block) => {
-                  const trimmed = String(block).trim();
-                  if (trimmed.startsWith('### ')) {
-                    return `<h3>${esc(trimmed.slice(4))}</h3>`;
-                  }
-                  return `<p>${esc(trimmed)}</p>`;
-                }).join('')}
+                ${renderArticleBlocks(article)}
               </div>
 
               <div class="bento-card" style="margin-top:44px;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;">
