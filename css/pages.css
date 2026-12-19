@@ -232,45 +232,33 @@
   padding: clamp(26px, 3.2vw, 38px);
 }
 
-.about-mv-bg {
+.is-about-page .bento-card.is-blue.about-mv-card {
+  background:
+    radial-gradient(circle at 88% 14%, rgba(123, 183, 255, 0.32) 0%, rgba(123, 183, 255, 0) 48%),
+    radial-gradient(circle at 12% 92%, rgba(14, 42, 136, 0.62) 0%, rgba(14, 42, 136, 0) 54%),
+    linear-gradient(135deg, #1032A8 0%, var(--w-blue) 58%, var(--w-mark-blue) 100%);
+  box-shadow: 0 20px 44px rgba(8, 118, 248, 0.22);
+}
+
+.is-about-page .bento-card.is-navy.about-mv-card {
+  background:
+    radial-gradient(circle at 88% 14%, rgba(8, 118, 248, 0.14) 0%, rgba(8, 118, 248, 0) 50%),
+    radial-gradient(circle at 10% 90%, rgba(62, 139, 242, 0.12) 0%, rgba(62, 139, 242, 0) 52%),
+    linear-gradient(145deg, var(--w-white) 0%, #EFF6FF 62%, #E2EEFF 100%);
+}
+
+.about-mv-svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: right center;
-  opacity: 0.88;
-  transition: transform 0.7s var(--ease-expo);
   z-index: 0;
   pointer-events: none;
+  transition: transform 0.75s var(--ease-expo);
 }
 
-.about-mv-bg.is-vision-wave {
-  transform: scaleX(-1);
-  opacity: 0.42;
-}
-
-.about-mv-card:hover .about-mv-bg {
+.about-mv-card:hover .about-mv-svg {
   transform: scale(1.04);
-}
-
-.about-mv-card:hover .about-mv-bg.is-vision-wave {
-  transform: scaleX(-1) scale(1.04);
-}
-
-.about-mv-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.about-mv-overlay.is-mission {
-  background: linear-gradient(95deg, rgba(8, 56, 170, 0.74) 0%, rgba(8, 118, 248, 0.34) 55%, rgba(28, 69, 200, 0.42) 100%);
-}
-
-.about-mv-overlay.is-vision {
-  background: linear-gradient(95deg, rgba(255, 255, 255, 0.88) 0%, rgba(235, 243, 255, 0.68) 56%, rgba(214, 232, 255, 0.46) 100%);
 }
 
 .about-mv-body {
@@ -281,19 +269,37 @@
   gap: 12px;
 }
 
-.is-about-page .bento-card.is-blue.about-mv-card .label-caps,
+.about-mv-pill {
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 99px;
+  margin-bottom: 2px;
+}
+
+.is-about-page .bento-card.is-blue.about-mv-card .about-mv-pill {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: var(--w-white);
+  backdrop-filter: blur(8px);
+}
+
+.is-about-page .bento-card.is-navy.about-mv-card .about-mv-pill {
+  background: var(--w-white);
+  border: 1px solid rgba(8, 118, 248, 0.2);
+  color: var(--w-blue);
+  box-shadow: 0 4px 12px rgba(8, 118, 248, 0.08);
+}
+
 .is-about-page .bento-card.is-blue.about-mv-card h3 {
   color: var(--w-white);
-  text-shadow: 0 2px 14px rgba(3, 16, 36, 0.22);
 }
 
 .is-about-page .bento-card.is-blue.about-mv-card p {
-  color: rgba(255, 255, 255, 0.94);
-  text-shadow: 0 1px 10px rgba(3, 16, 36, 0.2);
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .is-about-page .bento-card.is-navy.about-mv-card p {
-  color: var(--w-navy);
+  color: var(--w-g700);
 }
 
 /* Bento Grids */
