@@ -16,6 +16,7 @@
   let activeAdminTab = 'dashboard';
   let activeStaffTab = 'staff-overview';
   let activeUserRoleFilter = 'all';
+  let activeInboxModal = null;
 
   const BUILTIN_IMAGES = [
     { label: 'Hero Exterior Property (New Hero)', val: 'assets/images/hero-house-bg.jpg' },
@@ -1134,7 +1135,8 @@
                     <td data-label="Status"><span class="status-badge is-${esc(p.status)}">${esc(p.status)}</span></td>
                     <td data-label="Action">
                       <div class="cms-table-actions">
-                        <button type="button" class="btn-sm is-success" data-cycle-status="proposals:${i}">Next Status</button>
+                        <button type="button" class="btn-sm is-blue" data-view-inbox="proposals:${i}">${icon('eye', 14)} <span>View</span></button>
+                        <button type="button" class="btn-sm is-ghost" data-cycle-status="proposals:${i}" title="Change status">Status</button>
                         ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-inbox="proposals:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
                       </div>
                     </td>
@@ -1160,7 +1162,8 @@
                     <td data-label="Status"><span class="status-badge is-${esc(e.status)}">${esc(e.status)}</span></td>
                     <td data-label="Action">
                       <div class="cms-table-actions">
-                        <button type="button" class="btn-sm is-success" data-cycle-status="enquiries:${i}">Next Status</button>
+                        <button type="button" class="btn-sm is-blue" data-view-inbox="enquiries:${i}">${icon('eye', 14)} <span>View</span></button>
+                        <button type="button" class="btn-sm is-ghost" data-cycle-status="enquiries:${i}" title="Change status">Status</button>
                         ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-inbox="enquiries:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
                       </div>
                     </td>
@@ -1186,7 +1189,8 @@
                     <td data-label="Status"><span class="status-badge is-${esc(a.status)}">${esc(a.status)}</span></td>
                     <td data-label="Action">
                       <div class="cms-table-actions">
-                        <button type="button" class="btn-sm is-success" data-cycle-status="applications:${i}">Next Status</button>
+                        <button type="button" class="btn-sm is-blue" data-view-inbox="applications:${i}">${icon('eye', 14)} <span>View</span></button>
+                        <button type="button" class="btn-sm is-ghost" data-cycle-status="applications:${i}" title="Change status">Status</button>
                         ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-inbox="applications:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
                       </div>
                     </td>
@@ -1196,9 +1200,115 @@
             </table>
           </div>
         </div>
+        ${renderInboxModal(data, { isOwner })}
       `;
     }
     return '';
+  }
+
+  function renderInboxModal(data, opts) {
+    if (!activeInboxModal) return '';
+    const { col, idx } = activeInboxModal;
+    const list = data[col] || [];
+    const item = list[idx];
+    if (!item) {
+      activeInboxModal = null;
+      return '';
+    }
+    const isOwner = !!(opts && opts.isOwner);
+    const kindMeta = {
+      proposals: { label: 'Proposal & Site Inspection', title: `${item.name}${item.company ? ' · ' + item.company : ''}`, messageLabel: 'Client Notes / Facility Scope', messageText: item.notes || 'No additional notes provided.' },
+      enquiries: { label: 'Contact & Mail Enquiry', title: item.subject || item.name, messageLabel: 'Enquiry Message', messageText: item.message || 'No message body.' },
+      applications: { label: item.type || 'Career / Partner Submission', title: item.name, messageLabel: 'Experience, Capabilities & Details', messageText: item.details || 'No details provided.' }
+    }[col] || { label: 'Submission', title: item.name || 'Details', messageLabel: 'Notes', messageText: '' };
+
+    const fields = [
+      ['Submitted Date', item.date || '—'],
+      ['Contact Name', item.name || '—'],
+      item.company ? ['Company / Organisation', item.company] : null,
+      item.email ? ['Email Address', item.email, `mailto:${item.email}`] : null,
+      item.phone ? ['Phone Number', item.phone, `tel:${item.phone}`] : null,
+      item.location ? ['Location', item.location] : null,
+      item.facilityType ? ['Facility / Industry', item.facilityType] : null,
+      item.serviceType ? ['Service Category', item.serviceType] : null,
+      item.frequency ? ['Cleaning Frequency', item.frequency] : null,
+      item.siteInspection ? ['Site Inspection', item.siteInspection] : null,
+      item.category ? ['Enquiry Category', item.category] : null,
+      item.abn ? ['ABN / Licence Details', item.abn] : null
+    ].filter(Boolean);
+
+    const telHref = item.phone ? `tel:${String(item.phone).replace(/[^+\d]/g, '')}` : '';
+    const mailSubject = encodeURIComponent(`Re: ${kindMeta.title} — Windalls`);
+
+    return `
+      <div class="cms-modal-backdrop" id="cms-inbox-modal" role="dialog" aria-modal="true" aria-labelledby="cms-modal-title">
+        <div class="cms-modal-card">
+          <div class="cms-modal-header">
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <span class="cms-section-badge" style="margin:0;">${esc(kindMeta.label)}</span>
+                <span class="status-badge is-${esc(item.status)}">${esc(item.status)}</span>
+              </div>
+              <h3 id="cms-modal-title" class="h5-body" style="color:var(--w-navy);word-break:break-word;">${esc(kindMeta.title)}</h3>
+            </div>
+            <button type="button" class="cms-modal-close" id="cms-modal-close-x" aria-label="Close popup">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <div class="cms-modal-body">
+            <div class="cms-modal-grid">
+              ${fields.map(([label, val, href]) => `
+                <div class="cms-modal-tile">
+                  <span class="label-caps">${esc(label)}</span>
+                  ${href
+                    ? `<a href="${esc(href)}" style="color:var(--w-blue);font-weight:600;word-break:break-word;">${esc(val)}</a>`
+                    : `<strong>${esc(val)}</strong>`}
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="cms-modal-message">
+              <span class="label-caps" style="color:var(--w-blue);margin-bottom:6px;">${esc(kindMeta.messageLabel)}</span>
+              <p>${esc(kindMeta.messageText)}</p>
+            </div>
+
+            <div class="cms-modal-status-row">
+              <span class="label-caps">Update Status</span>
+              <div class="cms-modal-status-pills">
+                ${[
+                  ['new', 'New'],
+                  ['review', 'In Review'],
+                  ['completed', 'Completed']
+                ].map(([stVal, stLabel]) => `
+                  <button type="button" class="filter-pill ${item.status === stVal ? 'is-active' : ''}" data-modal-status="${stVal}">${stLabel}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top:12px;">
+              <label class="form-label">Internal Staff / Owner Follow-up Note</label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input type="text" id="cms-modal-note-input" class="form-input" style="flex:1;min-width:200px;" value="${esc(item.internalNote || '')}" placeholder="e.g. Called client, site visit scheduled for Tuesday 10 AM..." />
+                <button type="button" class="btn-sm is-ghost" id="cms-modal-save-note">${icon('check', 14)} Save Note</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cms-modal-footer">
+            <div class="cms-modal-footer-left">
+              ${item.email ? `<a href="mailto:${esc(item.email)}?subject=${mailSubject}" class="btn-sm is-blue">${icon('mail', 15)} <span>Reply Email</span></a>` : ''}
+              ${telHref ? `<a href="${esc(telHref)}" class="btn-sm is-ghost">${icon('phone', 15)} <span>Call</span></a>` : ''}
+              <button type="button" class="btn-sm is-ghost" id="cms-modal-copy">${icon('fileText', 15)} <span>Copy Details</span></button>
+            </div>
+            <div class="cms-modal-footer-right">
+              ${isOwner ? `<button type="button" class="btn-sm is-danger" id="cms-modal-del">${icon('trash', 15)} <span>Delete</span></button>` : ''}
+              <button type="button" class="btn-sm is-ghost" id="cms-modal-close-btn">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   /* Smart Image Optimizer (keeps SVG untouched, smoothly resizes huge photos so localStorage never overflows) */
@@ -1506,7 +1616,98 @@
       });
     });
 
-    // Inbox Actions
+    // Inbox Actions & Popup Modal
+    document.querySelectorAll('[data-view-inbox]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        if (e.target && e.target.closest('a, [data-cycle-status], [data-del-inbox]')) return;
+        const [col, idxStr] = btn.getAttribute('data-view-inbox').split(':');
+        activeInboxModal = { col, idx: Number(idxStr) };
+        rerenderFn();
+      });
+    });
+
+    const modalEl = document.getElementById('cms-inbox-modal');
+    if (modalEl && activeInboxModal) {
+      const closeModal = () => {
+        activeInboxModal = null;
+        rerenderFn();
+      };
+      const closeX = document.getElementById('cms-modal-close-x');
+      const closeBtn = document.getElementById('cms-modal-close-btn');
+      if (closeX) closeX.addEventListener('click', closeModal);
+      if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      modalEl.addEventListener('click', (e) => {
+        if (e.target === modalEl) closeModal();
+      });
+      const onEsc = (e) => {
+        if (e.key === 'Escape') {
+          document.removeEventListener('keydown', onEsc);
+          if (activeInboxModal) closeModal();
+        }
+      };
+      document.addEventListener('keydown', onEsc);
+
+      modalEl.querySelectorAll('[data-modal-status]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextSt = btn.getAttribute('data-modal-status');
+          const { col, idx } = activeInboxModal;
+          global.WindallsStore.update((d) => {
+            if (d[col] && d[col][idx]) d[col][idx].status = nextSt;
+          });
+          global.WindallsStore.logActivity('Enquiry Status Changed', `Updated ${col} item #${idx + 1} to "${nextSt}".`);
+          global.WindallsApp.toast(`Marked as ${nextSt}`, 'success');
+          rerenderFn();
+        });
+      });
+
+      const saveNoteBtn = document.getElementById('cms-modal-save-note');
+      const noteInput = document.getElementById('cms-modal-note-input');
+      if (saveNoteBtn && noteInput) {
+        saveNoteBtn.addEventListener('click', () => {
+          const { col, idx } = activeInboxModal;
+          const noteVal = noteInput.value.trim();
+          global.WindallsStore.update((d) => {
+            if (d[col] && d[col][idx]) d[col][idx].internalNote = noteVal;
+          });
+          global.WindallsStore.logActivity('Follow-up Note Saved', `Added internal note on ${col} #${idx + 1}.`);
+          global.WindallsApp.toast('Follow-up note saved!', 'success');
+          rerenderFn();
+        });
+      }
+
+      const copyBtn = document.getElementById('cms-modal-copy');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          const { col, idx } = activeInboxModal;
+          const item = (global.WindallsStore.get()[col] || [])[idx];
+          if (!item) return;
+          const text = Object.keys(item)
+            .filter((k) => k !== 'id')
+            .map((k) => `${k}: ${item[k]}`)
+            .join('\n');
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+              global.WindallsApp.toast('Enquiry details copied to clipboard!', 'success');
+            });
+          } else {
+            global.WindallsApp.toast('Copy supported in HTTPS browsers.', 'info');
+          }
+        });
+      }
+
+      const delModalBtn = document.getElementById('cms-modal-del');
+      if (delModalBtn && isOwner) {
+        delModalBtn.addEventListener('click', () => {
+          const { col, idx } = activeInboxModal;
+          global.WindallsStore.update((d) => { d[col].splice(idx, 1); });
+          global.WindallsStore.logActivity('Inbox Item Deleted', `Removed entry from ${col}.`);
+          activeInboxModal = null;
+          global.WindallsApp.toast('Enquiry deleted.', 'info');
+          rerenderFn();
+        });
+      }
+    }
+
     document.querySelectorAll('[data-cycle-status]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const [col, idx] = btn.getAttribute('data-cycle-status').split(':');
