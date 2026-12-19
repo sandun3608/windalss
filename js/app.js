@@ -403,10 +403,11 @@
           location.hash = '#/login';
           return;
         }
+        const rerenderPortal = () => this.route({ skipServerPull: true, preserveScroll: true });
         if (path === '/admin') {
           document.title = 'Owner Admin Studio | Windalls';
           appEl.innerHTML = global.WindallsPortals.renderAdmin(data, session);
-          global.WindallsPortals.bindAdmin(() => this.route());
+          global.WindallsPortals.bindAdmin(rerenderPortal);
         } else if (path === '/portal/staff') {
           if (session.role !== 'staff' && session.role !== 'admin') {
             this.toast('Staff access required for Operations Portal.', 'error');
@@ -415,7 +416,7 @@
           }
           document.title = 'Staff Operations Portal | Windalls';
           appEl.innerHTML = global.WindallsPortals.renderStaffPortal(data, session);
-          global.WindallsPortals.bindStaffPortal(() => this.route());
+          global.WindallsPortals.bindStaffPortal(rerenderPortal);
         } else if (path === '/portal/client') {
           if (session.role !== 'client' && session.role !== 'admin') {
             location.hash = session.role === 'staff' ? '#/portal/staff' : '#/portal/employee';
@@ -423,7 +424,7 @@
           }
           document.title = 'Client Project Portal | Windalls';
           appEl.innerHTML = global.WindallsPortals.renderClientPortal(data, session);
-          global.WindallsPortals.bindSimplePortal(() => this.route());
+          global.WindallsPortals.bindSimplePortal(rerenderPortal);
         } else {
           if (session.role !== 'employee' && session.role !== 'admin') {
             location.hash = session.role === 'staff' ? '#/portal/staff' : '#/portal/client';
@@ -431,9 +432,11 @@
           }
           document.title = 'Employee Workspace | Windalls';
           appEl.innerHTML = global.WindallsPortals.renderEmployeePortal(data, session);
-          global.WindallsPortals.bindSimplePortal(() => this.route());
+          global.WindallsPortals.bindSimplePortal(rerenderPortal);
         }
-        global.WindallsMotion.scrollToTop();
+        if (!o.preserveScroll) {
+          global.WindallsMotion.scrollToTop();
+        }
         return;
       }
 

@@ -19,6 +19,7 @@
   let activeInboxFilter = 'active';
   let activeInboxModal = null;
   let pendingModalScrollShare = false;
+  let activeInboxEscHandler = null;
 
   const BUILTIN_IMAGES = [
     { label: 'Hero Exterior Property (New Hero)', val: 'assets/images/hero-house-bg.jpg' },
@@ -1875,19 +1876,23 @@
       modalEl.addEventListener('click', (e) => {
         if (e.target === modalEl) closeModal();
       });
-      const onEsc = (e) => {
+      if (activeInboxEscHandler) {
+        document.removeEventListener('keydown', activeInboxEscHandler);
+      }
+      activeInboxEscHandler = (e) => {
         if (e.key === 'Escape') {
-          document.removeEventListener('keydown', onEsc);
+          document.removeEventListener('keydown', activeInboxEscHandler);
+          activeInboxEscHandler = null;
           if (activeInboxModal) closeModal();
         }
       };
-      document.addEventListener('keydown', onEsc);
+      document.addEventListener('keydown', activeInboxEscHandler);
 
       if (pendingModalScrollShare) {
         pendingModalScrollShare = false;
         const shareCard = document.getElementById('cms-generated-share-card');
         if (shareCard) {
-          setTimeout(() => shareCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 40);
+          requestAnimationFrame(() => shareCard.scrollIntoView({ behavior: 'smooth', block: 'start' }));
         }
       }
 
@@ -2161,8 +2166,13 @@
       const delModalBtn = document.getElementById('cms-modal-del');
       if (delModalBtn && isOwner) {
         delModalBtn.addEventListener('click', () => {
+          if (!activeInboxModal) return;
           const { col, idx } = activeInboxModal;
-          global.WindallsStore.update((d) => { d[col].splice(idx, 1); });
+          global.WindallsStore.update((d) => {
+            if (Array.isArray(d[col]) && idx >= 0 && idx < d[col].length) {
+              d[col].splice(idx, 1);
+            }
+          });
           global.WindallsStore.logActivity('Inbox Item Deleted', `Removed entry from ${col}.`);
           activeInboxModal = null;
           global.WindallsApp.toast('Enquiry deleted.', 'info');
@@ -2186,10 +2196,20 @@
     });
     if (isOwner) {
       document.querySelectorAll('[data-del-inbox]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const [col, idx] = btn.getAttribute('data-del-inbox').split(':');
-          global.WindallsStore.update((d) => { d[col].splice(Number(idx), 1); });
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const [col, idxStr] = btn.getAttribute('data-del-inbox').split(':');
+          const idx = Number(idxStr);
+          global.WindallsStore.update((d) => {
+            if (Array.isArray(d[col]) && idx >= 0 && idx < d[col].length) {
+              d[col].splice(idx, 1);
+            }
+          });
+          if (activeInboxModal && activeInboxModal.col === col) {
+            activeInboxModal = null;
+          }
           global.WindallsStore.logActivity('Inbox Item Deleted', `Removed entry from ${col}.`);
+          global.WindallsApp.toast('Enquiry deleted.', 'info');
           rerenderFn();
         });
       });

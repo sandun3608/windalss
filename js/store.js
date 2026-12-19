@@ -46,6 +46,10 @@
     serverSyncAvailable: false,
     serverEndpoint: null,
     serverSyncPromise: null,
+    saveSeq: 0,
+    serverWriteScheduled: false,
+    pendingServerWrites: 0,
+    serverWriteQueue: Promise.resolve(),
 
     init() {
       const defaults = global.WINDALLS_DEFAULT_DATA;
@@ -191,8 +195,10 @@
 
     async tryLoadFromServer() {
       if (!location.protocol.startsWith('http')) return false;
+      if (this.pendingServerWrites > 0 || this.serverWriteScheduled) return false;
       if (this.serverSyncPromise) return this.serverSyncPromise;
 
+      const seqAtStart = this.saveSeq;
       const tryJsonEndpoint = async (url) => {
         try {
           const res = await fetch(url, { method: 'GET', cache: 'no-store' });
@@ -219,6 +225,10 @@
         }
 
         if (json && json.brand) {
+          // Never overwrite unsaved or newer local edits with an older server snapshot
+          if (this.pendingServerWrites > 0 || this.serverWriteScheduled || this.saveSeq !== seqAtStart) {
+            return false;
+          }
           const merged = deepMerge(global.WINDALLS_DEFAULT_DATA, json);
           const prevStr = JSON.stringify(this.data);
           const nextStr = JSON.stringify(merged);
@@ -252,23 +262,61 @@
         console.warn('localStorage quota warning:', err);
       }
       if (!opts || !opts.skipServer) {
-        this.trySaveToServer();
+        this.saveSeq += 1;
+        this.scheduleServerSave();
       }
       this.notify();
     },
 
-    async trySaveToServer() {
-      if (!this.serverSyncAvailable || !location.protocol.startsWith('http')) return;
-      try {
-        await fetch(this.serverEndpoint || 'api/data', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(this.data),
-          keepalive: true
+    scheduleServerSave() {
+      if (!location.protocol.startsWith('http')) return;
+      if (this.serverWriteScheduled) return;
+      this.serverWriteScheduled = true;
+      Promise.resolve().then(() => {
+        this.serverWriteScheduled = false;
+        this.trySaveToServer();
+      });
+    },
+
+    trySaveToServer() {
+      if (!location.protocol.startsWith('http')) return Promise.resolve(false);
+      this.pendingServerWrites += 1;
+      const targetSeq = this.saveSeq;
+      this.serverWriteQueue = this.serverWriteQueue
+        .catch(() => {})
+        .then(async () => {
+          try {
+            if (this.serverSyncPromise) {
+              try { await this.serverSyncPromise; } catch (e) {}
+            }
+            if (!this.serverSyncAvailable && !this.serverEndpoint) {
+              try {
+                const probe = await fetch('api/health', { method: 'GET', cache: 'no-store' });
+                if (probe.ok) {
+                  this.serverSyncAvailable = true;
+                  this.serverEndpoint = 'api/data';
+                }
+              } catch (e) {}
+            }
+            if (!this.serverSyncAvailable) return false;
+            const body = JSON.stringify(this.data);
+            const res = await fetch(this.serverEndpoint || 'api/data', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body
+            });
+            return res.ok;
+          } catch (e) {
+            console.warn('Server save warning:', e);
+            return false;
+          } finally {
+            this.pendingServerWrites = Math.max(0, this.pendingServerWrites - 1);
+            if (this.saveSeq > targetSeq && !this.serverWriteScheduled) {
+              this.scheduleServerSave();
+            }
+          }
         });
-      } catch (e) {
-        // Silent fallback to localStorage
-      }
+      return this.serverWriteQueue;
     },
 
     async submitEntryToServer(kind, savedEntry) {
