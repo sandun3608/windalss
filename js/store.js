@@ -67,8 +67,42 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
         } catch (e) {}
       }
+      if (typeof global.addEventListener === 'function' && !this._storageBound) {
+        this._storageBound = true;
+        global.addEventListener('storage', (ev) => {
+          if (ev.key === STORAGE_KEY && ev.newValue) {
+            this.syncFromLocalStorage();
+          }
+        });
+      }
       this.tryLoadFromServer();
       return this.data;
+    },
+
+    syncFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.brand) {
+          this.data = deepMerge(global.WINDALLS_DEFAULT_DATA, parsed);
+          this.notify();
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    },
+
+    syncUserToServer(user) {
+      if (!user || !location.protocol.startsWith('http')) return;
+      if (this.serverEndpoint === 'api/data' || !this.serverEndpoint) {
+        fetch('api/users/upsert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user }),
+          keepalive: true
+        }).catch(() => {});
+      }
     },
 
     migrateDefaultImages(defaults) {
@@ -492,6 +526,7 @@
     },
 
     login(identifier, password, options = {}) {
+      this.syncFromLocalStorage();
       const users = this.get().users || [];
       const normalized = (identifier || '').trim().toLowerCase();
       const compactId = normalized.replace(/[^a-z0-9]/g, '');
@@ -504,9 +539,9 @@
         const idMatch = (u.id || '').trim().toLowerCase() === normalized;
         return emailMatch || codeMatch || idMatch;
       });
-      if (!user) return { ok: false, error: 'Account not found for that Email or ID.' };
+      if (!user) return { ok: false, reason: 'not_found', error: 'Account not found for that Email or ID.' };
       if (user.password !== rawPassword && user.password !== trimmedPassword) {
-        return { ok: false, error: 'Incorrect password for this Email / ID. Check using the eye icon.' };
+        return { ok: false, reason: 'bad_password', error: 'Incorrect password for this Email / ID. Check using the eye icon.' };
       }
       if (user.status === 'pending') {
         return { ok: false, error: 'Your account is pending approval from an administrator.' };
@@ -538,8 +573,43 @@
         organisation: user.organisation || ''
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      this.syncUserToServer(user);
       this.logActivity('Portal Sign In', `${user.name} (${user.userCode || user.email}) signed in as ${user.role}.`, session);
       return { ok: true, user: session };
+    },
+
+    async loginWithServerFallback(identifier, password, options = {}) {
+      let res = this.login(identifier, password, options);
+      if (res.ok || !location.protocol.startsWith('http')) return res;
+
+      try {
+        const resp = await fetch('api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier, password })
+        });
+        if (resp.ok) {
+          const json = await resp.json();
+          if (json && json.ok && json.user) {
+            const d = this.get();
+            if (!Array.isArray(d.users)) d.users = [];
+            const idx = d.users.findIndex((u) => u.id === json.user.id || u.email === json.user.email);
+            if (idx >= 0) d.users[idx] = json.user;
+            else d.users.push(json.user);
+            this.save(d, { skipServer: true });
+            return this.login(identifier, password, options);
+          }
+          if (json && !json.ok && json.error) {
+            res = json;
+          }
+        }
+      } catch (e) {}
+
+      const synced = await this.tryLoadFromServer();
+      if (synced) {
+        res = this.login(identifier, password, options);
+      }
+      return res;
     },
 
     updateAdminCredentials({ userId, name, email, password }) {
@@ -628,6 +698,7 @@
       };
       users.push(newUser);
       this.save(d);
+      this.syncUserToServer(newUser);
       this.logActivity('Account Created', `Created ${validRole} account for ${cleanName} (${generatedCode}).`);
       return { ok: true, user: newUser };
     },
@@ -642,6 +713,7 @@
       if (!user) return { ok: false, error: 'User account not found.' };
       user.password = nextPw;
       this.save(d);
+      this.syncUserToServer(user);
       this.logActivity('Credentials Updated', `Updated login password for ${user.name} (${user.userCode || user.email}).`);
       return { ok: true, user, password: nextPw };
     },
@@ -669,6 +741,7 @@
         }
         if (organisation && !existing.organisation) existing.organisation = organisation.trim();
         this.save(d);
+        this.syncUserToServer(existing);
         this.logActivity('Client Credentials Generated', `Regenerated active Client Portal login for ${cleanName} (${existing.userCode}).`);
         return { ok: true, user: existing, password: generatedPassword, existed: true };
       }
@@ -692,6 +765,7 @@
       };
       d.users.push(newUser);
       this.save(d);
+      this.syncUserToServer(newUser);
       this.logActivity('Client Account Provisioned', `Created Client Portal login for ${cleanName} (${code}).`);
       return { ok: true, user: newUser, password: generatedPassword, existed: false };
     },

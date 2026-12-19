@@ -508,6 +508,65 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, entry: savedEntry });
     }
 
+    if (urlPath === '/api/users/upsert' && req.method === 'POST') {
+      const payload = await readRequestBody(req, 128 * 1024);
+      const u = payload && payload.user;
+      if (!u || typeof u !== 'object' || !u.email) {
+        return sendJson(res, 400, { ok: false, error: 'Valid user payload is required.' });
+      }
+      const state = await getState();
+      if (!Array.isArray(state.users)) state.users = [];
+      const cleanEmail = String(u.email || '').trim().toLowerCase();
+      const idx = state.users.findIndex((x) =>
+        (u.id && x.id === u.id) || (x.email && x.email.trim().toLowerCase() === cleanEmail)
+      );
+      if (idx >= 0) {
+        state.users[idx] = Object.assign({}, state.users[idx], u, { email: cleanEmail });
+      } else {
+        state.users.push(Object.assign({}, u, { email: cleanEmail }));
+      }
+      await saveState(state);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (urlPath === '/api/login' && req.method === 'POST') {
+      const payload = await readRequestBody(req, 64 * 1024);
+      const normalized = String((payload && payload.identifier) || '').trim().toLowerCase();
+      const compactId = normalized.replace(/[^a-z0-9]/g, '');
+      const rawPassword = String((payload && payload.password) || '');
+      const trimmedPassword = rawPassword.trim();
+
+      const state = await getState();
+      const users = Array.isArray(state.users) ? state.users : [];
+      const user = users.find((u) => {
+        const emailMatch = (u.email || '').trim().toLowerCase() === normalized;
+        const rawCode = (u.userCode || '').trim().toLowerCase();
+        const codeMatch = rawCode && (rawCode === normalized || (compactId && rawCode.replace(/[^a-z0-9]/g, '') === compactId));
+        const idMatch = (u.id || '').trim().toLowerCase() === normalized;
+        return emailMatch || codeMatch || idMatch;
+      });
+      if (!user) {
+        return sendJson(res, 200, { ok: false, reason: 'not_found', error: 'Account not found for that Email or ID.' });
+      }
+      if (user.password !== rawPassword && user.password !== trimmedPassword) {
+        return sendJson(res, 200, { ok: false, reason: 'bad_password', error: 'Incorrect password for this Email / ID. Check using the eye icon.' });
+      }
+      if (user.status === 'pending') {
+        return sendJson(res, 200, { ok: false, error: 'Your account is pending approval from an administrator.' });
+      }
+      if (user.status === 'rejected') {
+        return sendJson(res, 200, { ok: false, error: 'Your access request was declined. Please contact Windalls HQ.' });
+      }
+      if (user.status !== 'active') {
+        return sendJson(res, 200, { ok: false, error: 'This account has been deactivated by the administrator.' });
+      }
+      user.lastLogin = nowStamp() + ' UTC';
+      user.loginCount = (Number(user.loginCount) || 0) + 1;
+      appendLog(state, 'Portal Sign In', `${user.name} (${user.userCode || user.email}) signed in as ${user.role}.`, user.name, user.role);
+      await saveState(state);
+      return sendJson(res, 200, { ok: true, user });
+    }
+
     if (urlPath === '/api/register' && req.method === 'POST') {
       const payload = await readRequestBody(req, 256 * 1024);
       const name = String((payload && payload.name) || '').trim();

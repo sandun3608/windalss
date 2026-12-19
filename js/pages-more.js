@@ -917,14 +917,7 @@
 
   function bindAuth() {
     const attemptLogin = async (identifier, password, options) => {
-      let res = global.WindallsStore.login(identifier, password, options);
-      if (!res.ok && location.protocol.startsWith('http')) {
-        const synced = await global.WindallsStore.tryLoadFromServer();
-        if (synced) {
-          res = global.WindallsStore.login(identifier, password, options);
-        }
-      }
-      return res;
+      return global.WindallsStore.loginWithServerFallback(identifier, password, options);
     };
 
     const togglePwBtn = document.getElementById('toggle-login-password');
