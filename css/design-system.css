@@ -2778,12 +2778,12 @@ ul, ol {
   box-shadow: 0 8px 20px rgba(8, 118, 248, 0.24);
 }
 
-body.is-home-route .footer-admin-pill,
-body.is-home-route .mega-admin-link {
+.footer-admin-pill,
+.mega-admin-link {
   display: none;
 }
 
-body.is-home-route .footer-portal-bar {
+.footer-portal-bar {
   justify-content: center;
 }
 
