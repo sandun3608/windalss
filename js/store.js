@@ -480,15 +480,19 @@
       const users = this.get().users || [];
       const normalized = (identifier || '').trim().toLowerCase();
       const compactId = normalized.replace(/[^a-z0-9]/g, '');
+      const rawPassword = String(password || '');
+      const trimmedPassword = rawPassword.trim();
       const user = users.find((u) => {
-        if (u.password !== password) return false;
         const emailMatch = (u.email || '').trim().toLowerCase() === normalized;
         const rawCode = (u.userCode || '').trim().toLowerCase();
         const codeMatch = rawCode && (rawCode === normalized || (compactId && rawCode.replace(/[^a-z0-9]/g, '') === compactId));
         const idMatch = (u.id || '').trim().toLowerCase() === normalized;
         return emailMatch || codeMatch || idMatch;
       });
-      if (!user) return { ok: false, error: 'Invalid email / ID or password.' };
+      if (!user) return { ok: false, error: 'Account not found for that Email or ID.' };
+      if (user.password !== rawPassword && user.password !== trimmedPassword) {
+        return { ok: false, error: 'Incorrect password for this Email / ID. Check using the eye icon.' };
+      }
       if (user.status === 'pending') {
         return { ok: false, error: 'Your account is pending approval from an administrator.' };
       }

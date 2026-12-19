@@ -893,7 +893,12 @@
                     <label class="form-label">Password</label>
                     <a href="#/forgot-password" style="font-size:0.82rem;color:var(--w-blue);font-weight:600;">Forgot password?</a>
                   </div>
-                  <input type="password" name="password" id="login-password" class="form-input" required autocomplete="current-password" placeholder="Enter your password" />
+                  <div class="password-input-wrap">
+                    <input type="password" name="password" id="login-password" class="form-input" required autocomplete="current-password" placeholder="Enter your password" />
+                    <button type="button" class="password-toggle-btn" id="toggle-login-password" aria-label="Show password" title="Show or hide password">
+                      ${icon('eye', 18)}
+                    </button>
+                  </div>
                 </div>
                 <button type="submit" class="btn btn-primary" style="width:100%;">
                   <span>Sign In to Portal</span>
@@ -922,6 +927,17 @@
       }
       return res;
     };
+
+    const togglePwBtn = document.getElementById('toggle-login-password');
+    const loginPwInput = document.getElementById('login-password');
+    if (togglePwBtn && loginPwInput) {
+      togglePwBtn.addEventListener('click', () => {
+        const show = loginPwInput.type === 'password';
+        loginPwInput.type = show ? 'text' : 'password';
+        togglePwBtn.classList.toggle('is-visible', show);
+        togglePwBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      });
+    }
 
     const loginForm = document.getElementById('auth-login-form');
     if (loginForm) {

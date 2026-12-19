@@ -1101,6 +1101,40 @@
   resize: vertical;
 }
 
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrap .form-input {
+  padding-right: 46px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--w-slate-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.password-toggle-btn:hover,
+.password-toggle-btn.is-visible {
+  color: var(--w-blue);
+  background: rgba(8, 118, 248, 0.1);
+}
+
 /* ==========================================================================
    PORTAL AUTH SCREENS (Login / Register / Forgot Password)
    Clean, premium corporate split-layout inspired by Zailar & Synex
