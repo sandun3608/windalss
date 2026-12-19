@@ -8,6 +8,7 @@
 'use strict';
 
 const http = require('http');
+const tls = require('tls');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -25,8 +26,84 @@ const UPSTASH_KEY = process.env.UPSTASH_DATA_KEY || 'windalls_cms_data_v1';
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const RESEND_FROM = process.env.RESEND_FROM || 'Windalls Website <onboarding@resend.dev>';
+const SMTP_HOST = process.env.SMTP_HOST || 'smtp.gmail.com';
+const SMTP_PORT = Number(process.env.SMTP_PORT || 465);
+const SMTP_USER = process.env.SMTP_USER || '';
+const SMTP_PASS = process.env.SMTP_PASS || '';
 const NOTIFY_EMAIL = process.env.NOTIFY_EMAIL || '';
 const ENQUIRY_WEBHOOK_URL = process.env.ENQUIRY_WEBHOOK_URL || '';
+
+function sendSmtpEmail({ to, subject, text }) {
+  return new Promise((resolve, reject) => {
+    if (!SMTP_USER || !SMTP_PASS) {
+      return reject(new Error('SMTP credentials not configured'));
+    }
+    const socket = tls.connect({ host: SMTP_HOST, port: SMTP_PORT, servername: SMTP_HOST }, () => {});
+    socket.setTimeout(15000);
+
+    let buffer = '';
+    let step = 0;
+    const b64User = Buffer.from(SMTP_USER).toString('base64');
+    const b64Pass = Buffer.from(SMTP_PASS).toString('base64');
+    const mailBody = [
+      `From: "Windalls Operations" <${SMTP_USER}>`,
+      `To: <${to}>`,
+      `Subject: ${subject}`,
+      'Content-Type: text/plain; charset=utf-8',
+      '',
+      text.replace(/^\./gm, '..'),
+      '.'
+    ].join('\r\n');
+
+    const fail = (err) => {
+      try { socket.destroy(); } catch (e) {}
+      reject(err);
+    };
+
+    socket.on('timeout', () => fail(new Error('SMTP timeout')));
+    socket.on('error', fail);
+    socket.on('data', (chunk) => {
+      buffer += chunk.toString('utf8');
+      const lines = buffer.split('\r\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line || /^\d{3}-/.test(line)) continue;
+        const code = parseInt(line.slice(0, 3), 10);
+        if (code >= 400) return fail(new Error(`SMTP ${line}`));
+        if (step === 0 && code === 220) {
+          step = 1;
+          socket.write(`EHLO windalls.com.au\r\n`);
+        } else if (step === 1 && code === 250) {
+          step = 2;
+          socket.write(`AUTH LOGIN\r\n`);
+        } else if (step === 2 && code === 334) {
+          step = 3;
+          socket.write(`${b64User}\r\n`);
+        } else if (step === 3 && code === 334) {
+          step = 4;
+          socket.write(`${b64Pass}\r\n`);
+        } else if (step === 4 && code === 235) {
+          step = 5;
+          socket.write(`MAIL FROM:<${SMTP_USER}>\r\n`);
+        } else if (step === 5 && code === 250) {
+          step = 6;
+          socket.write(`RCPT TO:<${to}>\r\n`);
+        } else if (step === 6 && (code === 250 || code === 251)) {
+          step = 7;
+          socket.write(`DATA\r\n`);
+        } else if (step === 7 && code === 354) {
+          step = 8;
+          socket.write(`${mailBody}\r\n`);
+        } else if (step === 8 && code === 250) {
+          step = 9;
+          socket.write(`QUIT\r\n`);
+          socket.end();
+          return resolve(true);
+        }
+      }
+    });
+  });
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -415,14 +492,8 @@ const server = http.createServer(async (req, res) => {
       const projectHead = String(payload.projectHead || 'Windalls Operations Team').trim();
 
       const state = await getState();
-      if (!RESEND_API_KEY || typeof fetch !== 'function') {
-        appendLog(state, 'Portal Invite Prepared', `Prepared portal credentials email for ${clientName} (${toEmail}).`, 'Owner', 'admin');
-        await saveState(state);
-        return sendJson(res, 200, { ok: false, fallbackMailto: true, message: 'Server email key not configured — opening email client.' });
-      }
-
       const subject = `Your Windalls Client Portal Access — ${projectName}`;
-      const textBody = [
+      const textBody = String(payload.messageText || '').trim() || [
         `Hi ${clientName},`,
         '',
         `Thank you for confirming your service agreement with Windalls. Your Client Portal account is now active so you can view your project schedule, team members, Project Head contact, start date and compliance documents anytime.`,
@@ -441,28 +512,41 @@ const server = http.createServer(async (req, res) => {
         `Windalls Operations Team`
       ].filter((line) => line !== null).join('\n');
 
-      const r = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${RESEND_API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          from: RESEND_FROM,
-          to: [toEmail],
-          subject,
-          text: textBody
-        })
-      });
-
-      if (!r.ok) {
-        const errTxt = await r.text().catch(() => '');
-        return sendJson(res, 200, { ok: false, fallbackMailto: true, error: errTxt || 'Email API rejected request' });
+      if (SMTP_USER && SMTP_PASS) {
+        try {
+          await sendSmtpEmail({ to: toEmail, subject, text: textBody });
+          appendLog(state, 'Portal Invite Emailed', `Sent Client Portal email via SMTP to ${toEmail} (${projectName}).`, 'Owner', 'admin');
+          await saveState(state);
+          return sendJson(res, 200, { ok: true, sentVia: 'smtp' });
+        } catch (smtpErr) {
+          console.warn('SMTP send warning:', smtpErr.message);
+        }
       }
 
-      appendLog(state, 'Portal Invite Emailed', `Sent Client Portal credentials to ${toEmail} (${projectName}).`, 'Owner', 'admin');
+      if (RESEND_API_KEY && typeof fetch === 'function') {
+        const r = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${RESEND_API_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            from: RESEND_FROM,
+            to: [toEmail],
+            subject,
+            text: textBody
+          })
+        });
+        if (r.ok) {
+          appendLog(state, 'Portal Invite Emailed', `Sent Client Portal credentials via Resend to ${toEmail} (${projectName}).`, 'Owner', 'admin');
+          await saveState(state);
+          return sendJson(res, 200, { ok: true, sentVia: 'resend' });
+        }
+      }
+
+      appendLog(state, 'Portal Invite Prepared', `Prepared portal credentials email for ${clientName} (${toEmail}).`, 'Owner', 'admin');
       await saveState(state);
-      return sendJson(res, 200, { ok: true, sentVia: 'resend' });
+      return sendJson(res, 200, { ok: false, fallbackMailto: true, message: 'Server SMTP/Resend not configured — opening Gmail compose.' });
     }
 
     if (req.method === 'GET' || req.method === 'HEAD') {

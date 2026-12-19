@@ -1163,7 +1163,9 @@
                     <td data-label="Action">
                       <div class="cms-table-actions">
                         <button type="button" class="btn-sm is-blue" data-view-inbox="proposals:${i}">${icon('eye', 14)} <span>View</span></button>
-                        <button type="button" class="btn-sm is-ghost" data-cycle-status="proposals:${i}" title="Cycle status">Status</button>
+                        <select class="form-select cms-status-select" data-select-status="proposals:${i}" aria-label="Status">
+                          ${[['new','New'],['review','In Review'],['confirmed','Confirmed'],['completed','Completed'],['archived','Archived']].map(([sv, sl]) => `<option value="${sv}" ${p.status === sv ? 'selected' : ''}>${sl}</option>`).join('')}
+                        </select>
                         ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-inbox="proposals:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
                       </div>
                     </td>
@@ -1190,7 +1192,9 @@
                     <td data-label="Action">
                       <div class="cms-table-actions">
                         <button type="button" class="btn-sm is-blue" data-view-inbox="enquiries:${i}">${icon('eye', 14)} <span>View</span></button>
-                        <button type="button" class="btn-sm is-ghost" data-cycle-status="enquiries:${i}" title="Cycle status">Status</button>
+                        <select class="form-select cms-status-select" data-select-status="enquiries:${i}" aria-label="Status">
+                          ${[['new','New'],['review','In Review'],['confirmed','Confirmed'],['completed','Completed'],['archived','Archived']].map(([sv, sl]) => `<option value="${sv}" ${e.status === sv ? 'selected' : ''}>${sl}</option>`).join('')}
+                        </select>
                         ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-inbox="enquiries:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
                       </div>
                     </td>
@@ -1217,7 +1221,9 @@
                     <td data-label="Action">
                       <div class="cms-table-actions">
                         <button type="button" class="btn-sm is-blue" data-view-inbox="applications:${i}">${icon('eye', 14)} <span>View</span></button>
-                        <button type="button" class="btn-sm is-ghost" data-cycle-status="applications:${i}" title="Cycle status">Status</button>
+                        <select class="form-select cms-status-select" data-select-status="applications:${i}" aria-label="Status">
+                          ${[['new','New'],['review','In Review'],['confirmed','Confirmed'],['completed','Completed'],['archived','Archived']].map(([sv, sl]) => `<option value="${sv}" ${a.status === sv ? 'selected' : ''}>${sl}</option>`).join('')}
+                        </select>
                         ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-inbox="applications:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
                       </div>
                     </td>
@@ -1287,6 +1293,34 @@
     const portalLoginUrl = (typeof location !== 'undefined' && location.origin && location.protocol.startsWith('http'))
       ? `${location.origin}/#/login`
       : 'https://windalls.com.au/#/login';
+    const readyPassword = item.generatedPassword || (clientUser && clientUser.password) || '';
+    const readyCode = (clientUser && clientUser.userCode) || item.generatedUserCode || 'CLI';
+    const hasCredentials = !!(readyPassword && clientUser);
+
+    const welcomeMessageText = hasCredentials ? [
+      `Hi ${item.name || 'Valued Client'},`,
+      '',
+      `Thank you for confirming your commercial cleaning arrangement with Windalls. Your project has been scheduled and your Client Portal access is now ready.`,
+      '',
+      `PROJECT DETAILS`,
+      `• Project: ${defaultProjName}`,
+      `• Start Date: ${defaultStart || 'TBA'}`,
+      `• End / Review Date: ${defaultDeadline || 'Ongoing'}`,
+      `• Schedule: ${defaultSchedule}`,
+      defaultHead ? `• Project Head: ${defaultHead}${defaultHeadPhone ? ' (' + defaultHeadPhone + ')' : ''}` : null,
+      defaultWorkers ? `• Assigned Team: ${defaultWorkers}` : null,
+      '',
+      `CLIENT PORTAL LOGIN`,
+      `• Portal Link: ${portalLoginUrl}`,
+      `• Username / Email: ${item.email}`,
+      `• Client ID: ${readyCode}`,
+      `• Password: ${readyPassword}`,
+      '',
+      `You can sign in anytime to view your team, Project Head contact details, schedule & inspection updates.`,
+      '',
+      `Kind regards,`,
+      `Windalls Operations Team`
+    ].filter((l) => l !== null).join('\n') : '';
 
     return `
       <div class="cms-modal-backdrop" id="cms-inbox-modal" role="dialog" aria-modal="true" aria-labelledby="cms-modal-title">
@@ -1322,29 +1356,14 @@
               <p>${esc(kindMeta.messageText)}</p>
             </div>
 
-            <div class="cms-modal-status-row">
-              <span class="label-caps">Set Status</span>
-              <div class="cms-modal-status-pills">
-                ${[
-                  ['new', 'New'],
-                  ['review', 'In Review'],
-                  ['confirmed', 'Confirmed'],
-                  ['completed', 'Completed'],
-                  ['archived', 'Archived']
-                ].map(([stVal, stLabel]) => `
-                  <button type="button" class="filter-pill ${item.status === stVal ? 'is-active' : ''}" data-modal-status="${stVal}">${stLabel}</button>
-                `).join('')}
-              </div>
-            </div>
-
             ${isOwner ? `
               <div class="cms-modal-onboard">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
                   <div>
                     <span class="cms-section-badge" style="margin-bottom:4px;">Deal Confirmation &amp; Client Onboarding</span>
-                    <h4 class="h6-body" style="font-weight:700;color:var(--w-navy);">Project Schedule, Start Date &amp; Portal Login</h4>
+                    <h4 class="h6-body" style="font-weight:700;color:var(--w-navy);">Project Details, Start Date &amp; Portal Access</h4>
                   </div>
-                  ${clientUser ? `<span class="status-badge is-active">Account: ${esc(clientUser.userCode || 'CLI')}</span>` : ''}
+                  ${clientUser ? `<span class="status-badge is-active">ID: ${esc(readyCode)}</span>` : ''}
                 </div>
 
                 <div class="cms-form-grid" style="gap:10px;">
@@ -1382,23 +1401,25 @@
                   </div>
                 </div>
 
-                <div class="cms-onboard-actions">
-                  <button type="button" class="btn-sm is-success" id="cms-modal-confirm-project">${icon('check', 14)} <span>${linkedProj ? 'Update Project & Confirm' : 'Confirm & Create Project'}</span></button>
-                  <button type="button" class="btn-sm is-blue" id="cms-modal-gen-creds">${icon('lock', 14)} <span>${clientUser ? 'Regenerate Username & Password' : 'Generate Username & Password'}</span></button>
+                <div style="margin-top:14px;">
+                  <button type="button" class="btn btn-primary" id="cms-modal-complete-gen" style="width:100%;justify-content:center;">
+                    ${icon('check', 16)}
+                    <span>${hasCredentials ? 'Update Project & Regenerate Credentials' : 'Complete & Generate Credentials'}</span>
+                  </button>
                 </div>
 
-                ${(item.generatedPassword || clientUser) ? `
-                  <div class="cms-creds-box">
-                    <div style="font-weight:700;font-size:0.86rem;color:var(--w-navy);margin-bottom:8px;">Client Portal Login Details Ready</div>
-                    <div class="cms-creds-grid">
-                      <div><span class="label-caps">Portal Link</span><strong>${esc(portalLoginUrl)}</strong></div>
-                      <div><span class="label-caps">Username / Email</span><strong>${esc(item.email)}</strong></div>
-                      <div><span class="label-caps">Client ID</span><strong>${esc((clientUser && clientUser.userCode) || item.generatedUserCode || 'CLI')}</strong></div>
-                      <div><span class="label-caps">Password</span><strong>${esc(item.generatedPassword || (clientUser && clientUser.password) || 'Click Regenerate')}</strong></div>
+                ${hasCredentials ? `
+                  <div class="cms-welcome-preview">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                      <strong style="font-size:0.88rem;color:var(--w-navy);">Client Welcome &amp; Login Message Ready</strong>
+                      <span class="status-badge is-confirmed">Completed &amp; Active</span>
                     </div>
-                    <div class="cms-onboard-actions" style="margin-top:10px;">
-                      <button type="button" class="btn-sm is-blue" id="cms-modal-send-invite">${icon('mail', 14)} <span>Send to Customer Email</span></button>
-                      <button type="button" class="btn-sm is-ghost" id="cms-modal-copy-wa">${icon('chat', 14)} <span>Copy WhatsApp Message</span></button>
+                    <textarea id="cms-welcome-msg-box" class="form-textarea cms-welcome-text" readonly>${esc(welcomeMessageText)}</textarea>
+                    <div class="cms-action-bar-4">
+                      <button type="button" class="btn-sm is-blue" id="cms-modal-send-invite">${icon('mail', 14)} <span>Send Email</span></button>
+                      <button type="button" class="btn-sm is-success" id="cms-modal-send-wa">${icon('chat', 14)} <span>Send WhatsApp</span></button>
+                      <button type="button" class="btn-sm is-ghost" id="cms-modal-download-pdf">${icon('download', 14)} <span>Download PDF</span></button>
+                      <button type="button" class="btn-sm is-ghost" id="cms-modal-cancel-btn">Cancel</button>
                     </div>
                   </div>
                 ` : ''}
@@ -1416,14 +1437,13 @@
 
           <div class="cms-modal-footer">
             <div class="cms-modal-footer-left">
-              ${item.email ? `<a href="mailto:${esc(item.email)}?subject=${mailSubject}" class="btn-sm is-blue">${icon('mail', 15)} <span>Reply Email</span></a>` : ''}
-              ${telHref ? `<a href="${esc(telHref)}" class="btn-sm is-ghost">${icon('phone', 15)} <span>Call</span></a>` : ''}
-              <button type="button" class="btn-sm is-ghost" id="cms-modal-copy">${icon('fileText', 15)} <span>Copy</span></button>
+              ${telHref ? `<a href="${esc(telHref)}" class="btn-sm is-ghost">${icon('phone', 15)} <span>Call Client</span></a>` : ''}
+              <button type="button" class="btn-sm is-ghost" id="cms-modal-copy">${icon('fileText', 15)} <span>Copy Inquiry</span></button>
             </div>
             <div class="cms-modal-footer-right">
               <button type="button" class="btn-sm is-ghost" id="cms-modal-archive">${icon('inbox', 15)} <span>${item.status === 'archived' ? 'Unarchive' : 'Archive'}</span></button>
               ${isOwner ? `<button type="button" class="btn-sm is-danger" id="cms-modal-del">${icon('trash', 15)} <span>Delete</span></button>` : ''}
-              <button type="button" class="btn-sm is-ghost" id="cms-modal-close-btn">Close</button>
+              <button type="button" class="btn-sm is-ghost" id="cms-modal-close-btn">Cancel</button>
             </div>
           </div>
         </div>
@@ -1824,8 +1844,10 @@
       };
       const closeX = document.getElementById('cms-modal-close-x');
       const closeBtn = document.getElementById('cms-modal-close-btn');
+      const cancelBtn = document.getElementById('cms-modal-cancel-btn');
       if (closeX) closeX.addEventListener('click', closeModal);
       if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
       modalEl.addEventListener('click', (e) => {
         if (e.target === modalEl) closeModal();
       });
@@ -1837,42 +1859,9 @@
       };
       document.addEventListener('keydown', onEsc);
 
-      modalEl.querySelectorAll('[data-modal-status]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const nextSt = btn.getAttribute('data-modal-status');
-          const { col, idx } = activeInboxModal;
-          const curItem = (global.WindallsStore.get()[col] || [])[idx];
-          if ((nextSt === 'confirmed' || nextSt === 'completed') && isOwner && curItem && document.getElementById('onboard-proj-name')) {
-            saveLinkedProject(curItem, nextSt);
-            global.WindallsStore.logActivity('Enquiry ' + nextSt, `${curItem.name} marked ${nextSt} and linked to Client Project.`);
-          } else {
-            global.WindallsStore.update((d) => {
-              if (d[col] && d[col][idx]) d[col][idx].status = nextSt;
-            });
-            global.WindallsStore.logActivity('Enquiry Status Changed', `Updated ${col} item #${idx + 1} to "${nextSt}".`);
-          }
-          global.WindallsApp.toast(`Marked as ${nextSt}`, 'success');
-          rerenderFn();
-        });
-      });
-
-      const confirmProjBtn = document.getElementById('cms-modal-confirm-project');
-      if (confirmProjBtn && isOwner) {
-        confirmProjBtn.addEventListener('click', () => {
-          const { col, idx } = activeInboxModal;
-          const curItem = (global.WindallsStore.get()[col] || [])[idx];
-          if (!curItem) return;
-          const nextStatus = curItem.status === 'completed' ? 'completed' : 'confirmed';
-          const info = saveLinkedProject(curItem, nextStatus);
-          global.WindallsStore.logActivity('Project Confirmed', `Linked project ${info.projId} (${info.projName}) starting ${info.startDate}.`);
-          global.WindallsApp.toast(`Project ${info.projId} saved & enquiry confirmed!`, 'success');
-          rerenderFn();
-        });
-      }
-
-      const genCredsBtn = document.getElementById('cms-modal-gen-creds');
-      if (genCredsBtn && isOwner) {
-        genCredsBtn.addEventListener('click', () => {
+      const completeGenBtn = document.getElementById('cms-modal-complete-gen');
+      if (completeGenBtn && isOwner) {
+        completeGenBtn.addEventListener('click', () => {
           const { col, idx } = activeInboxModal;
           const curItem = (global.WindallsStore.get()[col] || [])[idx];
           if (!curItem) return;
@@ -1885,14 +1874,15 @@
             global.WindallsApp.toast(res.error, 'error');
             return;
           }
-          saveLinkedProject(curItem, curItem.status === 'completed' ? 'completed' : 'confirmed');
+          const info = saveLinkedProject(curItem, 'completed');
           global.WindallsStore.update((d) => {
             if (d[col] && d[col][idx]) {
               d[col][idx].generatedUserCode = res.user.userCode;
               d[col][idx].generatedPassword = res.password;
             }
           });
-          global.WindallsApp.toast(`Client login ready! ID: ${res.user.userCode}`, 'success');
+          global.WindallsStore.logActivity('Completed & Credentials Ready', `Completed ${curItem.name} (${info.projId}) & generated login ${res.user.userCode}.`);
+          global.WindallsApp.toast(`Project ${info.projId} completed & login credentials generated!`, 'success');
           rerenderFn();
         });
       }
@@ -1912,12 +1902,15 @@
           const startDate = (document.getElementById('onboard-start-date') && document.getElementById('onboard-start-date').value) || 'TBA';
           const deadline = (document.getElementById('onboard-deadline') && document.getElementById('onboard-deadline').value) || 'Ongoing';
           const projectHead = (document.getElementById('onboard-head') && document.getElementById('onboard-head').value) || 'Windalls Operations Team';
+          const msgBox = document.getElementById('cms-welcome-msg-box');
+          const messageText = msgBox ? msgBox.value : '';
 
           if (!pw) {
-            global.WindallsApp.toast('Click "Generate Username & Password" first.', 'info');
+            global.WindallsApp.toast('Click "Complete & Generate Credentials" first.', 'info');
             return;
           }
 
+          sendInviteBtn.disabled = true;
           let sentServer = false;
           if (location.protocol.startsWith('http')) {
             try {
@@ -1933,48 +1926,134 @@
                   projectName: projName,
                   startDate,
                   deadline,
-                  projectHead
+                  projectHead,
+                  messageText
                 })
               });
               const json = await resp.json();
               if (json && json.ok) {
                 sentServer = true;
-                global.WindallsApp.toast(`Login details emailed directly to ${curItem.email}!`, 'success');
+                global.WindallsApp.toast(`Email sent automatically to ${curItem.email}!`, 'success');
               }
             } catch (err) {}
           }
+          sendInviteBtn.disabled = false;
 
           if (!sentServer) {
             const subj = encodeURIComponent(`Your Windalls Client Portal Access — ${projName}`);
-            const body = encodeURIComponent(
-              `Hi ${curItem.name},\n\nThank you for confirming your Windalls cleaning service.\n\nYou can track your project team, Project Head, start date, deadlines and schedules here:\nPortal Link: ${loginUrl}\nUsername / Email: ${curItem.email}\nClient ID: ${userCode}\nPassword: ${pw}\n\nProject: ${projName}\nStart Date: ${startDate}\nDeadline: ${deadline}\nProject Head: ${projectHead}\n\nKind regards,\nWindalls Operations Team`
-            );
-            window.location.href = `mailto:${curItem.email}?subject=${subj}&body=${body}`;
-            global.WindallsApp.toast('Opened email app with login details pre-filled!', 'info');
+            const body = encodeURIComponent(messageText);
+            const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(curItem.email)}&su=${subj}&body=${body}`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(messageText).catch(() => {});
+            }
+            const opened = window.open(gmailUrl, '_blank', 'noopener');
+            if (!opened) {
+              window.location.href = `mailto:${curItem.email}?subject=${subj}&body=${body}`;
+            }
+            global.WindallsApp.toast('Opened Gmail compose pre-filled (also copied to clipboard)!', 'info');
           }
         });
       }
 
-      const copyWaBtn = document.getElementById('cms-modal-copy-wa');
-      if (copyWaBtn && isOwner) {
-        copyWaBtn.addEventListener('click', () => {
+      const sendWaBtn = document.getElementById('cms-modal-send-wa');
+      if (sendWaBtn && isOwner) {
+        sendWaBtn.addEventListener('click', () => {
           const { col, idx } = activeInboxModal;
           const st = global.WindallsStore.get();
           const curItem = (st[col] || [])[idx];
           if (!curItem) return;
-          const u = (st.users || []).find((x) => curItem.email && x.email.trim().toLowerCase() === curItem.email.trim().toLowerCase());
-          const loginUrl = location.protocol.startsWith('http') ? `${location.origin}/#/login` : 'https://windalls.com.au/#/login';
-          const pw = curItem.generatedPassword || (u && u.password) || '[Generate Password First]';
-          const code = (u && u.userCode) || curItem.generatedUserCode || '';
-          const projName = (document.getElementById('onboard-proj-name') && document.getElementById('onboard-proj-name').value) || 'Commercial Cleaning';
-          const startDate = (document.getElementById('onboard-start-date') && document.getElementById('onboard-start-date').value) || 'TBA';
+          const msgBox = document.getElementById('cms-welcome-msg-box');
+          const waText = msgBox ? msgBox.value : '';
+          if (!waText) return;
 
-          const waText = `Hi ${curItem.name},\n\nThank you for confirming your Windalls project (${projName}, starting ${startDate}).\n\nHere are your Client Portal login details:\n🔗 Portal: ${loginUrl}\n📧 Email: ${curItem.email}\n🆔 Client ID: ${code}\n🔑 Password: ${pw}\n\nPlease sign in anytime to view your team, Project Head & schedules!`;
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(waText).then(() => {
-              global.WindallsApp.toast('WhatsApp login message copied! Paste in WhatsApp.', 'success');
-            });
+            navigator.clipboard.writeText(waText).catch(() => {});
           }
+          const rawPhone = String(curItem.phone || '').replace(/[^\d+]/g, '');
+          let waDigits = rawPhone.replace(/^\+/, '');
+          if (/^04\d{8}$/.test(waDigits)) waDigits = '61' + waDigits.slice(1);
+          else if (/^07\d{8}$/.test(waDigits)) waDigits = '94' + waDigits.slice(1);
+          else if (waDigits.startsWith('0')) waDigits = waDigits.slice(1);
+
+          const waUrl = waDigits
+            ? `https://wa.me/${waDigits}?text=${encodeURIComponent(waText)}`
+            : `https://wa.me/?text=${encodeURIComponent(waText)}`;
+          window.open(waUrl, '_blank', 'noopener');
+          global.WindallsApp.toast('Opening WhatsApp with client message ready!', 'success');
+        });
+      }
+
+      const pdfBtn = document.getElementById('cms-modal-download-pdf');
+      if (pdfBtn && isOwner) {
+        pdfBtn.addEventListener('click', () => {
+          const { col, idx } = activeInboxModal;
+          const curItem = (global.WindallsStore.get()[col] || [])[idx];
+          const msgBox = document.getElementById('cms-welcome-msg-box');
+          if (!curItem || !msgBox) return;
+
+          const cleanLines = msgBox.value
+            .replace(/[^\x20-\x7E\n]/g, '-')
+            .split('\n')
+            .flatMap((line) => {
+              if (line.length <= 82) return [line];
+              const chunks = [];
+              let rest = line;
+              while (rest.length > 82) {
+                let cut = rest.lastIndexOf(' ', 82);
+                if (cut < 30) cut = 82;
+                chunks.push(rest.slice(0, cut));
+                rest = rest.slice(cut).trimStart();
+              }
+              if (rest) chunks.push(rest);
+              return chunks;
+            });
+
+          const escPdf = (s) => String(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+          let stream = '0.031 0.463 0.973 rg\n0 742 595 100 re f\n';
+          stream += 'BT /F2 20 Tf 1 1 1 rg 46 792 Td (WINDALLS COMMERCIAL CLEANING) Tj ET\n';
+          stream += 'BT /F1 11 Tf 0.85 0.92 1 rg 46 768 Td (Client Portal Access & Project Confirmation) Tj ET\n';
+          let y = 706;
+          cleanLines.forEach((ln) => {
+            if (y < 46) return;
+            const isHeading = ln === 'PROJECT DETAILS' || ln === 'CLIENT PORTAL LOGIN';
+            const font = isHeading ? '/F2 11' : '/F1 10.5';
+            const colRgb = isHeading ? '0.031 0.463 0.973' : '0.06 0.1 0.18';
+            stream += `BT ${font} Tf ${colRgb} rg 46 ${y} Td (${escPdf(ln)}) Tj ET\n`;
+            y -= isHeading ? 18 : 16;
+          });
+
+          const objs = [
+            '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n',
+            '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n',
+            '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >> endobj\n',
+            `4 0 obj << /Length ${stream.length} >> stream\n${stream}endstream endobj\n`,
+            '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n',
+            '6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj\n'
+          ];
+          let pdf = '%PDF-1.4\n';
+          const offsets = [0];
+          objs.forEach((o) => {
+            offsets.push(pdf.length);
+            pdf += o;
+          });
+          const xrefPos = pdf.length;
+          pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+          for (let k = 1; k <= objs.length; k++) {
+            pdf += `${String(offsets[k]).padStart(10, '0')} 00000 n \n`;
+          }
+          pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+          const blob = new Blob([pdf], { type: 'application/pdf' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const safeName = (curItem.name || 'Client').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+          a.href = url;
+          a.download = `Windalls-Portal-${safeName}.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          global.WindallsApp.toast(`Downloaded Windalls-Portal-${safeName}.pdf`, 'success');
         });
       }
 
@@ -2043,19 +2122,16 @@
       }
     }
 
-    document.querySelectorAll('[data-cycle-status]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const [col, idx] = btn.getAttribute('data-cycle-status').split(':');
-        const order = ['new', 'review', 'confirmed', 'completed', 'archived'];
-        let nextSt = '';
+    document.querySelectorAll('[data-select-status]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const [col, idx] = sel.getAttribute('data-select-status').split(':');
+        const nextSt = sel.value;
         global.WindallsStore.update((d) => {
           const item = d[col][Number(idx)];
-          if (item) {
-            item.status = order[(order.indexOf(item.status) + 1) % order.length];
-            nextSt = item.status;
-          }
+          if (item) item.status = nextSt;
         });
         global.WindallsStore.logActivity('Enquiry Status Changed', `Updated ${col} item #${Number(idx) + 1} to "${nextSt}".`);
+        global.WindallsApp.toast(`Status updated to ${nextSt}`, 'success');
         rerenderFn();
       });
     });
