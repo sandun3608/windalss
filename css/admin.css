@@ -592,6 +592,15 @@
   text-align: center;
 }
 
+.cms-share-heading {
+  margin-top: 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--w-blue);
+}
+
 .cms-backup-actions {
   display: flex;
   gap: 10px;
@@ -1228,6 +1237,66 @@
   }
   .cms-action-bar-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Compact Single-Line Mobile Inbox Rows (Details show only on View Popup) */
+  .cms-inbox-table tr {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 12px;
+  }
+  .cms-inbox-table td.cms-inbox-extra,
+  .cms-inbox-table .cms-inbox-sub,
+  .cms-inbox-table .cms-inbox-del-btn {
+    display: none !important;
+  }
+  .cms-inbox-table td.cms-inbox-primary,
+  .cms-inbox-table td.cms-inbox-action-cell {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+  .cms-inbox-table td.cms-inbox-primary::before,
+  .cms-inbox-table td.cms-inbox-action-cell::before {
+    display: none !important;
+    content: none !important;
+  }
+  .cms-inbox-table td.cms-inbox-primary {
+    flex: 1;
+    min-width: 0;
+  }
+  .cms-inbox-table td.cms-inbox-primary strong {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.85rem;
+    color: var(--w-navy);
+  }
+  .cms-inbox-table td.cms-inbox-action-cell {
+    flex-shrink: 0;
+  }
+  .cms-inbox-table .cms-table-actions {
+    width: auto;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .cms-inbox-table .cms-table-actions .btn-sm.is-blue {
+    flex: none;
+    padding: 6px 10px;
+    font-size: 0.76rem;
+    border-radius: 8px;
+  }
+  .cms-inbox-table .cms-status-select {
+    flex: none;
+    min-width: 0;
+    max-width: 96px;
+    padding: 5px 6px !important;
+    font-size: 0.72rem !important;
+    border-radius: 8px !important;
   }
 }
 

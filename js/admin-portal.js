@@ -18,6 +18,7 @@
   let activeUserRoleFilter = 'all';
   let activeInboxFilter = 'active';
   let activeInboxModal = null;
+  let pendingModalScrollShare = false;
 
   const BUILTIN_IMAGES = [
     { label: 'Hero Exterior Property (New Hero)', val: 'assets/images/hero-house-bg.jpg' },
@@ -1150,23 +1151,23 @@
         <div class="cms-panel">
           <div class="cms-panel-header"><h2 class="h5-body">Proposal &amp; Site Inspection Requests (${filteredProposals.length})</h2></div>
           <div class="cms-table-wrap">
-            <table class="cms-table">
+            <table class="cms-table cms-inbox-table">
               <thead><tr><th>Date</th><th>Client / Facility</th><th>Service &amp; Location</th><th>Notes</th><th>Status</th><th>Action</th></tr></thead>
               <tbody>
                 ${filteredProposals.map(({ item: p, idx: i }) => `
                   <tr>
-                    <td data-label="Date">${esc(p.date)}</td>
-                    <td data-label="Client / Facility"><strong>${esc(p.name)}</strong><br><span style="color:var(--w-g500);">${esc(p.company)}</span><br><a href="mailto:${esc(p.email)}" style="color:var(--w-blue);word-break:break-word;">${esc(p.email)}</a><br>${esc(p.phone)}</td>
-                    <td data-label="Service & Location"><strong>${esc(p.serviceType)}</strong><br>${esc(p.facilityType)}<br><span style="color:var(--w-g500);">${esc(p.location)}</span></td>
-                    <td data-label="Notes" class="cms-td-notes">${esc(p.notes)}</td>
-                    <td data-label="Status"><span class="status-badge is-${esc(p.status)}">${esc(p.status)}</span></td>
-                    <td data-label="Action">
+                    <td class="cms-inbox-extra" data-label="Date">${esc(p.date)}</td>
+                    <td class="cms-inbox-primary" data-label="Client / Facility"><strong>${esc(p.name)}</strong><span class="cms-inbox-sub"><br><span style="color:var(--w-g500);">${esc(p.company)}</span><br><a href="mailto:${esc(p.email)}" style="color:var(--w-blue);word-break:break-word;">${esc(p.email)}</a><br>${esc(p.phone)}</span></td>
+                    <td class="cms-inbox-extra" data-label="Service & Location"><strong>${esc(p.serviceType)}</strong><br>${esc(p.facilityType)}<br><span style="color:var(--w-g500);">${esc(p.location)}</span></td>
+                    <td class="cms-inbox-extra cms-td-notes" data-label="Notes">${esc(p.notes)}</td>
+                    <td class="cms-inbox-extra" data-label="Status"><span class="status-badge is-${esc(p.status)}">${esc(p.status)}</span></td>
+                    <td class="cms-inbox-action-cell" data-label="Action">
                       <div class="cms-table-actions">
                         <button type="button" class="btn-sm is-blue" data-view-inbox="proposals:${i}">${icon('eye', 14)} <span>View</span></button>
                         <select class="form-select cms-status-select" data-select-status="proposals:${i}" aria-label="Status">
                           ${[['new','New'],['review','In Review'],['confirmed','Confirmed'],['completed','Completed'],['archived','Archived']].map(([sv, sl]) => `<option value="${sv}" ${p.status === sv ? 'selected' : ''}>${sl}</option>`).join('')}
                         </select>
-                        ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-inbox="proposals:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
+                        ${isOwner ? `<button type="button" class="btn-sm is-danger cms-inbox-del-btn" data-del-inbox="proposals:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
                       </div>
                     </td>
                   </tr>
@@ -1179,23 +1180,23 @@
         <div class="cms-panel">
           <div class="cms-panel-header"><h2 class="h5-body">Contact &amp; Mail Enquiries (${filteredEnquiries.length})</h2></div>
           <div class="cms-table-wrap">
-            <table class="cms-table">
+            <table class="cms-table cms-inbox-table">
               <thead><tr><th>Date</th><th>Sender</th><th>Category &amp; Subject</th><th>Message</th><th>Status</th><th>Action</th></tr></thead>
               <tbody>
                 ${filteredEnquiries.map(({ item: e, idx: i }) => `
                   <tr>
-                    <td data-label="Date">${esc(e.date)}</td>
-                    <td data-label="Sender"><strong>${esc(e.name)}</strong><br>${esc(e.company)}<br><a href="mailto:${esc(e.email)}" style="color:var(--w-blue);word-break:break-word;">${esc(e.email)}</a></td>
-                    <td data-label="Category & Subject"><strong>${esc(e.subject)}</strong><br><span style="color:var(--w-g500);">${esc(e.category)}</span></td>
-                    <td data-label="Message" class="cms-td-notes">${esc(e.message)}</td>
-                    <td data-label="Status"><span class="status-badge is-${esc(e.status)}">${esc(e.status)}</span></td>
-                    <td data-label="Action">
+                    <td class="cms-inbox-extra" data-label="Date">${esc(e.date)}</td>
+                    <td class="cms-inbox-primary" data-label="Sender"><strong>${esc(e.name)}</strong><span class="cms-inbox-sub"><br>${esc(e.company)}<br><a href="mailto:${esc(e.email)}" style="color:var(--w-blue);word-break:break-word;">${esc(e.email)}</a></span></td>
+                    <td class="cms-inbox-extra" data-label="Category & Subject"><strong>${esc(e.subject)}</strong><br><span style="color:var(--w-g500);">${esc(e.category)}</span></td>
+                    <td class="cms-inbox-extra cms-td-notes" data-label="Message">${esc(e.message)}</td>
+                    <td class="cms-inbox-extra" data-label="Status"><span class="status-badge is-${esc(e.status)}">${esc(e.status)}</span></td>
+                    <td class="cms-inbox-action-cell" data-label="Action">
                       <div class="cms-table-actions">
                         <button type="button" class="btn-sm is-blue" data-view-inbox="enquiries:${i}">${icon('eye', 14)} <span>View</span></button>
                         <select class="form-select cms-status-select" data-select-status="enquiries:${i}" aria-label="Status">
                           ${[['new','New'],['review','In Review'],['confirmed','Confirmed'],['completed','Completed'],['archived','Archived']].map(([sv, sl]) => `<option value="${sv}" ${e.status === sv ? 'selected' : ''}>${sl}</option>`).join('')}
                         </select>
-                        ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-inbox="enquiries:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
+                        ${isOwner ? `<button type="button" class="btn-sm is-danger cms-inbox-del-btn" data-del-inbox="enquiries:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
                       </div>
                     </td>
                   </tr>
@@ -1208,23 +1209,23 @@
         <div class="cms-panel">
           <div class="cms-panel-header"><h2 class="h5-body">Careers, Subcontractors &amp; Partnerships (${filteredApps.length})</h2></div>
           <div class="cms-table-wrap">
-            <table class="cms-table">
+            <table class="cms-table cms-inbox-table">
               <thead><tr><th>Date</th><th>Type</th><th>Applicant / Business</th><th>Details</th><th>Status</th><th>Action</th></tr></thead>
               <tbody>
                 ${filteredApps.map(({ item: a, idx: i }) => `
                   <tr>
-                    <td data-label="Date">${esc(a.date)}</td>
-                    <td data-label="Type"><span class="card-num-badge">${esc(a.type)}</span></td>
-                    <td data-label="Applicant / Business"><strong>${esc(a.name)}</strong><br><span style="word-break:break-word;">${esc(a.email)}</span><br>${esc(a.location)}</td>
-                    <td data-label="Details" class="cms-td-notes">${esc(a.details)}</td>
-                    <td data-label="Status"><span class="status-badge is-${esc(a.status)}">${esc(a.status)}</span></td>
-                    <td data-label="Action">
+                    <td class="cms-inbox-extra" data-label="Date">${esc(a.date)}</td>
+                    <td class="cms-inbox-extra" data-label="Type"><span class="card-num-badge">${esc(a.type)}</span></td>
+                    <td class="cms-inbox-primary" data-label="Applicant / Business"><strong>${esc(a.name)}</strong><span class="cms-inbox-sub"><br><span style="word-break:break-word;">${esc(a.email)}</span><br>${esc(a.location)}</span></td>
+                    <td class="cms-inbox-extra cms-td-notes" data-label="Details">${esc(a.details)}</td>
+                    <td class="cms-inbox-extra" data-label="Status"><span class="status-badge is-${esc(a.status)}">${esc(a.status)}</span></td>
+                    <td class="cms-inbox-action-cell" data-label="Action">
                       <div class="cms-table-actions">
                         <button type="button" class="btn-sm is-blue" data-view-inbox="applications:${i}">${icon('eye', 14)} <span>View</span></button>
                         <select class="form-select cms-status-select" data-select-status="applications:${i}" aria-label="Status">
                           ${[['new','New'],['review','In Review'],['confirmed','Confirmed'],['completed','Completed'],['archived','Archived']].map(([sv, sl]) => `<option value="${sv}" ${a.status === sv ? 'selected' : ''}>${sl}</option>`).join('')}
                         </select>
-                        ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-inbox="applications:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
+                        ${isOwner ? `<button type="button" class="btn-sm is-danger cms-inbox-del-btn" data-del-inbox="applications:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
                       </div>
                     </td>
                   </tr>
@@ -1404,26 +1405,36 @@
                 <div style="margin-top:14px;">
                   <button type="button" class="btn btn-primary" id="cms-modal-complete-gen" style="width:100%;justify-content:center;">
                     ${icon('check', 16)}
-                    <span>${hasCredentials ? 'Update Project & Regenerate Credentials' : 'Complete & Generate Credentials'}</span>
+                    <span>${hasCredentials ? 'Update Details &amp; Regenerate Credentials' : 'Complete &amp; Generate Credentials'}</span>
                   </button>
                 </div>
-
-                ${hasCredentials ? `
-                  <div class="cms-welcome-preview">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-                      <strong style="font-size:0.88rem;color:var(--w-navy);">Client Welcome &amp; Login Message Ready</strong>
-                      <span class="status-badge is-confirmed">Completed &amp; Active</span>
-                    </div>
-                    <textarea id="cms-welcome-msg-box" class="form-textarea cms-welcome-text" readonly>${esc(welcomeMessageText)}</textarea>
-                    <div class="cms-action-bar-4">
-                      <button type="button" class="btn-sm is-blue" id="cms-modal-send-invite">${icon('mail', 14)} <span>Send Email</span></button>
-                      <button type="button" class="btn-sm is-success" id="cms-modal-send-wa">${icon('chat', 14)} <span>Send WhatsApp</span></button>
-                      <button type="button" class="btn-sm is-ghost" id="cms-modal-download-pdf">${icon('download', 14)} <span>Download PDF</span></button>
-                      <button type="button" class="btn-sm is-ghost" id="cms-modal-cancel-btn">Cancel</button>
-                    </div>
-                  </div>
-                ` : ''}
               </div>
+
+              ${hasCredentials ? `
+                <div class="cms-welcome-preview" id="cms-generated-share-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                    <div>
+                      <span class="cms-section-badge" style="margin-bottom:3px;">Generated Access &amp; Project Pack</span>
+                      <div style="font-weight:700;font-size:0.94rem;color:var(--w-navy);">Client Login Credentials &amp; Welcome Message</div>
+                    </div>
+                    <span class="status-badge is-${esc(item.status === 'confirmed' ? 'confirmed' : 'completed')}">${item.status === 'confirmed' ? 'Confirmed &amp; Sent' : 'Ready to Share'}</span>
+                  </div>
+                  <div class="cms-creds-grid" style="margin-bottom:10px;">
+                    <div><span class="label-caps">Portal Link</span><strong>${esc(portalLoginUrl)}</strong></div>
+                    <div><span class="label-caps">Username / Email</span><strong>${esc(item.email)}</strong></div>
+                    <div><span class="label-caps">Client ID</span><strong>${esc(readyCode)}</strong></div>
+                    <div><span class="label-caps">Password</span><strong>${esc(readyPassword)}</strong></div>
+                  </div>
+                  <textarea id="cms-welcome-msg-box" class="form-textarea cms-welcome-text" readonly>${esc(welcomeMessageText)}</textarea>
+                  <div class="cms-share-heading">Share with Client (Auto-marks status Confirmed)</div>
+                  <div class="cms-action-bar-4">
+                    <button type="button" class="btn-sm is-success" id="cms-modal-send-wa">${icon('chat', 14)} <span>Send WhatsApp</span></button>
+                    <button type="button" class="btn-sm is-blue" id="cms-modal-send-invite">${icon('mail', 14)} <span>Send Email</span></button>
+                    <button type="button" class="btn-sm is-ghost" id="cms-modal-download-pdf">${icon('download', 14)} <span>Download PDF</span></button>
+                    <button type="button" class="btn-sm is-ghost" id="cms-modal-cancel-btn">Cancel</button>
+                  </div>
+                </div>
+              ` : ''}
             ` : ''}
 
             <div class="form-group" style="margin-top:12px;">
@@ -1859,6 +1870,25 @@
       };
       document.addEventListener('keydown', onEsc);
 
+      if (pendingModalScrollShare) {
+        pendingModalScrollShare = false;
+        const shareCard = document.getElementById('cms-generated-share-card');
+        if (shareCard) {
+          setTimeout(() => shareCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 40);
+        }
+      }
+
+      const markConfirmedAfterShare = (channel) => {
+        if (!activeInboxModal) return;
+        const { col, idx } = activeInboxModal;
+        const item = (global.WindallsStore.get()[col] || [])[idx];
+        if (!item) return;
+        global.WindallsStore.update((d) => {
+          if (d[col] && d[col][idx]) d[col][idx].status = 'confirmed';
+        });
+        global.WindallsStore.logActivity('Enquiry Confirmed', `Shared credentials via ${channel} — auto-marked ${item.name} as Confirmed.`);
+      };
+
       const completeGenBtn = document.getElementById('cms-modal-complete-gen');
       if (completeGenBtn && isOwner) {
         completeGenBtn.addEventListener('click', () => {
@@ -1874,15 +1904,16 @@
             global.WindallsApp.toast(res.error, 'error');
             return;
           }
-          const info = saveLinkedProject(curItem, 'completed');
+          const info = saveLinkedProject(curItem, curItem.status === 'confirmed' ? 'confirmed' : 'completed');
           global.WindallsStore.update((d) => {
             if (d[col] && d[col][idx]) {
               d[col][idx].generatedUserCode = res.user.userCode;
               d[col][idx].generatedPassword = res.password;
             }
           });
+          pendingModalScrollShare = true;
           global.WindallsStore.logActivity('Completed & Credentials Ready', `Completed ${curItem.name} (${info.projId}) & generated login ${res.user.userCode}.`);
-          global.WindallsApp.toast(`Project ${info.projId} completed & login credentials generated!`, 'success');
+          global.WindallsApp.toast(`Project ${info.projId} ready! Share credentials below.`, 'success');
           rerenderFn();
         });
       }
@@ -1933,7 +1964,7 @@
               const json = await resp.json();
               if (json && json.ok) {
                 sentServer = true;
-                global.WindallsApp.toast(`Email sent automatically to ${curItem.email}!`, 'success');
+                global.WindallsApp.toast(`Email sent automatically to ${curItem.email} — Marked Confirmed!`, 'success');
               }
             } catch (err) {}
           }
@@ -1950,8 +1981,10 @@
             if (!opened) {
               window.location.href = `mailto:${curItem.email}?subject=${subj}&body=${body}`;
             }
-            global.WindallsApp.toast('Opened Gmail compose pre-filled (also copied to clipboard)!', 'info');
+            global.WindallsApp.toast('Opened Gmail compose — status updated to Confirmed!', 'success');
           }
+          markConfirmedAfterShare('Email');
+          rerenderFn();
         });
       }
 
@@ -1979,7 +2012,9 @@
             ? `https://wa.me/${waDigits}?text=${encodeURIComponent(waText)}`
             : `https://wa.me/?text=${encodeURIComponent(waText)}`;
           window.open(waUrl, '_blank', 'noopener');
-          global.WindallsApp.toast('Opening WhatsApp with client message ready!', 'success');
+          markConfirmedAfterShare('WhatsApp');
+          global.WindallsApp.toast('Opening WhatsApp — status updated to Confirmed!', 'success');
+          rerenderFn();
         });
       }
 
@@ -2053,7 +2088,9 @@
           a.click();
           a.remove();
           URL.revokeObjectURL(url);
-          global.WindallsApp.toast(`Downloaded Windalls-Portal-${safeName}.pdf`, 'success');
+          markConfirmedAfterShare('PDF Download');
+          global.WindallsApp.toast(`Downloaded PDF — status updated to Confirmed!`, 'success');
+          rerenderFn();
         });
       }
 
