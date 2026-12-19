@@ -129,6 +129,25 @@
           }
         });
       }
+      if (Array.isArray(d.users) && Array.isArray(defaults.users)) {
+        const defAdmin = defaults.users.find((u) => u.role === 'admin');
+        const oldAdmin = d.users.find(
+          (u) => u.role === 'admin' && u.email === 'admin@windalls.com.au' && u.password === 'admin123'
+        );
+        if (defAdmin && oldAdmin) {
+          oldAdmin.email = defAdmin.email;
+          oldAdmin.password = defAdmin.password;
+          try {
+            const rawSession = localStorage.getItem(SESSION_KEY);
+            if (rawSession) {
+              const parsedSession = JSON.parse(rawSession);
+              if (parsedSession && parsedSession.email === 'admin@windalls.com.au') {
+                localStorage.removeItem(SESSION_KEY);
+              }
+            }
+          } catch (e) {}
+        }
+      }
       d.version = defaults.version;
       return true;
     },
@@ -263,20 +282,44 @@
     getSession() {
       try {
         const raw = localStorage.getItem(SESSION_KEY);
-        return raw ? JSON.parse(raw) : null;
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.id) return null;
+        const users = (this.data && this.data.users) || [];
+        const matched = users.find((u) => u.id === parsed.id && u.status === 'active');
+        if (!matched) {
+          localStorage.removeItem(SESSION_KEY);
+          return null;
+        }
+        return {
+          id: matched.id,
+          name: matched.name,
+          email: matched.email,
+          role: matched.role,
+          organisation: matched.organisation || ''
+        };
       } catch (e) {
         return null;
       }
     },
 
-    login(email, password) {
+    login(email, password, options = {}) {
       const users = this.get().users || [];
+      const normalizedEmail = (email || '').trim().toLowerCase();
       const user = users.find(
-        (u) => u.email.trim().toLowerCase() === email.trim().toLowerCase() && u.password === password
+        (u) => u.email.trim().toLowerCase() === normalizedEmail && u.password === password
       );
       if (!user) return { ok: false, error: 'Invalid email address or password.' };
       if (user.status !== 'active') {
         return { ok: false, error: 'Your account is pending administrator approval.' };
+      }
+      if (options.requiredRole && user.role !== options.requiredRole) {
+        return {
+          ok: false,
+          error: options.requiredRole === 'admin'
+            ? 'Administrator login details are required for Admin CMS access.'
+            : 'Invalid portal account type.'
+        };
       }
       const session = {
         id: user.id,
@@ -287,6 +330,39 @@
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(session));
       return { ok: true, user: session };
+    },
+
+    updateAdminCredentials({ userId, name, email, password }) {
+      const cleanName = (name || '').trim();
+      const cleanEmail = (email || '').trim().toLowerCase();
+      if (!cleanName) return { ok: false, error: 'Administrator name is required.' };
+      if (!cleanEmail || !cleanEmail.includes('@')) return { ok: false, error: 'Please enter a valid admin email address.' };
+      if (password && password.length < 6) {
+        return { ok: false, error: 'New admin password must be at least 6 characters.' };
+      }
+      const d = this.get();
+      const users = d.users || [];
+      const admin = users.find((u) => (userId ? u.id === userId : u.role === 'admin') && u.role === 'admin');
+      if (!admin) return { ok: false, error: 'Administrator account not found.' };
+      if (users.some((u) => u.id !== admin.id && u.email.trim().toLowerCase() === cleanEmail)) {
+        return { ok: false, error: 'Another portal account already uses this email address.' };
+      }
+      admin.name = cleanName;
+      admin.email = cleanEmail;
+      if (password) admin.password = password;
+      this.save(d);
+
+      const session = this.getSession();
+      if (session && session.id === admin.id) {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+          id: admin.id,
+          name: admin.name,
+          email: admin.email,
+          role: admin.role,
+          organisation: admin.organisation || ''
+        }));
+      }
+      return { ok: true, admin };
     },
 
     registerAccount({ name, email, password, role, organisation }) {

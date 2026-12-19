@@ -247,14 +247,14 @@
           </header>
 
           <main class="portal-content" id="admin-tab-content">
-            ${renderAdminTabBody(activeAdminTab, data)}
+            ${renderAdminTabBody(activeAdminTab, data, session)}
           </main>
         </div>
       </div>
     `;
   }
 
-  function renderAdminTabBody(tab, data) {
+  function renderAdminTabBody(tab, data, session) {
     const b = data.brand || {};
     const h = data.home || {};
     const pi = data.pageImages || {};
@@ -864,7 +864,44 @@
     }
 
     if (tab === 'users') {
+      const activeAdmin = (data.users || []).find((u) => session && u.id === session.id && u.role === 'admin')
+        || (data.users || []).find((u) => u.role === 'admin');
       return `
+        ${activeAdmin ? `
+          <div class="cms-panel">
+            <div class="cms-panel-header">
+              <div>
+                <h2 class="h5-body">Administrator Login Details</h2>
+                <p class="body-r" style="font-size:0.84rem;">Manage the dedicated Admin CMS sign-in email and password (used at Admin Sign In).</p>
+              </div>
+              <span class="status-badge is-active">Dedicated Admin Account</span>
+            </div>
+            <form id="admin-creds-form" data-admin-user-id="${esc(activeAdmin.id)}">
+              <div class="cms-form-grid">
+                <div class="form-group">
+                  <label class="form-label">Administrator Name</label>
+                  <input type="text" name="name" class="form-input" required value="${esc(activeAdmin.name)}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Admin Login Email</label>
+                  <input type="email" name="email" class="form-input" required value="${esc(activeAdmin.email)}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">New Password (leave blank to keep current)</label>
+                  <input type="password" name="password" class="form-input" minlength="6" placeholder="Minimum 6 characters" autocomplete="new-password" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Confirm New Password</label>
+                  <input type="password" name="confirmPassword" class="form-input" minlength="6" placeholder="Re-enter new password" autocomplete="new-password" />
+                </div>
+              </div>
+              <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+                <button type="submit" class="btn-sm is-blue">Save Admin Login Details</button>
+              </div>
+            </form>
+          </div>
+        ` : ''}
+
         <div class="cms-panel">
           <div class="cms-panel-header">
             <div>
@@ -956,7 +993,7 @@
       logoutBtn.addEventListener('click', () => {
         global.WindallsStore.logout();
         global.WindallsApp.toast('Signed out successfully.', 'info');
-        location.hash = '#/login';
+        location.hash = '#/admin-login';
       });
     }
 
@@ -1172,6 +1209,33 @@
         rerenderFn();
       });
     });
+
+    // Admin Credentials Update
+    const adminCredsForm = document.getElementById('admin-creds-form');
+    if (adminCredsForm) {
+      adminCredsForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(adminCredsForm);
+        const pw = String(fd.get('password') || '');
+        const cpw = String(fd.get('confirmPassword') || '');
+        if (pw && pw !== cpw) {
+          global.WindallsApp.toast('New passwords do not match.', 'error');
+          return;
+        }
+        const res = global.WindallsStore.updateAdminCredentials({
+          userId: adminCredsForm.getAttribute('data-admin-user-id'),
+          name: String(fd.get('name') || ''),
+          email: String(fd.get('email') || ''),
+          password: pw || ''
+        });
+        if (!res.ok) {
+          global.WindallsApp.toast(res.error, 'error');
+          return;
+        }
+        global.WindallsApp.toast('Administrator login details updated!', 'success');
+        rerenderFn();
+      });
+    }
 
     // User Approvals
     document.querySelectorAll('[data-approve-user]').forEach((btn) => {

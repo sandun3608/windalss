@@ -9,7 +9,7 @@
   'use strict';
 
   global.WINDALLS_DEFAULT_DATA = {
-    version: '1.2.0',
+    version: '1.3.0',
     brand: {
       name: 'Windalls',
       tagline: 'A Fresh Way Forward.',
@@ -575,9 +575,9 @@
       }
     ],
 
-    // Portal Users (Admin, Client, Employee — Controlled/Approval Based)
+    // Portal Users (Admin has dedicated credentials; Client & Employee are approval-based)
     users: [
-      { id: 'usr-admin', name: 'Windalls Administrator', email: 'admin@windalls.com.au', password: 'admin123', role: 'admin', status: 'active', organisation: 'Windalls HQ — Hawthorn, VIC' },
+      { id: 'usr-admin', name: 'Windalls Administrator', email: 'admin.cms@windalls.com.au', password: 'Windalls@Admin2026', role: 'admin', status: 'active', organisation: 'Windalls HQ — Hawthorn, VIC' },
       { id: 'usr-client', name: 'Sarah Mitchell', email: 'client@windalls.com.au', password: 'client123', role: 'client', status: 'active', organisation: 'Hawthorn Corporate Towers' },
       { id: 'usr-emp', name: 'Liam Cooper', email: 'employee@windalls.com.au', password: 'staff123', role: 'employee', status: 'active', organisation: 'Melbourne Operations Team' }
     ],

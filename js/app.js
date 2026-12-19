@@ -353,7 +353,7 @@
       if (!appEl) return;
 
       const isPortal = path === '/admin' || path.startsWith('/portal/');
-      const isAuth = path === '/login' || path === '/register' || path === '/forgot-password';
+      const isAuth = path === '/login' || path === '/admin-login' || path === '/register' || path === '/forgot-password';
       const isHome = path === '/' || path === '';
 
       document.body.classList.toggle('is-admin-route', isPortal);
@@ -364,13 +364,19 @@
       // Guard portals with auth check
       if (isPortal) {
         const session = global.WindallsStore.getSession();
-        if (!session) {
+        if (path === '/admin') {
+          if (!session) {
+            this.toast('Please sign in with administrator credentials.', 'info');
+            location.hash = '#/admin-login';
+            return;
+          }
+          if (session.role !== 'admin') {
+            this.toast('Administrator privileges required for CMS Admin Panel.', 'error');
+            location.hash = '#/admin-login';
+            return;
+          }
+        } else if (!session) {
           this.toast('Please sign in to access the Windalls Portal.', 'info');
-          location.hash = '#/login';
-          return;
-        }
-        if (path === '/admin' && session.role !== 'admin') {
-          this.toast('Administrator privileges required for CMS Admin Panel.', 'error');
           location.hash = '#/login';
           return;
         }
@@ -437,6 +443,15 @@
       } else if (path === '/login') {
         document.title = 'Sign In | Windalls Portal';
         appEl.innerHTML = global.WindallsPagesMore.renderAuth('login');
+        global.WindallsPagesMore.bindAuth();
+      } else if (path === '/admin-login') {
+        const session = global.WindallsStore.getSession();
+        if (session && session.role === 'admin') {
+          location.hash = '#/admin';
+          return;
+        }
+        document.title = 'Admin Sign In | Windalls CMS';
+        appEl.innerHTML = global.WindallsPagesMore.renderAuth('admin-login');
         global.WindallsPagesMore.bindAuth();
       } else if (path === '/register') {
         document.title = 'Request Portal Access | Windalls';
