@@ -41,6 +41,7 @@
     pageImages: {
       aboutHero: 'assets/images/hero-about.jpg',
       aboutIntro: 'assets/images/service-commercial.jpg',
+      aboutMissionVisionArt: 'assets/images/about-mv-art.jpg',
       aboutCommitment: 'assets/images/service-facilities.jpg',
       servicesHero: 'assets/images/hero-services.jpg',
       industriesHero: 'assets/images/hero-industries.jpg',

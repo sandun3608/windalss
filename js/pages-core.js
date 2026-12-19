@@ -963,14 +963,8 @@
           <div class="container">
             <div class="bento-2 about-mv-grid" data-stagger>
               <div class="bento-card is-blue about-mv-card is-mv-left">
-                <svg class="about-mv-svg" viewBox="0 0 600 340" fill="none" preserveAspectRatio="none" aria-hidden="true">
-                  <path d="M-20 290 C 220 245, 410 175, 600 148 C 790 121, 980 68, 1220 38 L 1220 82 C 990 105, 770 147, 600 176 C 430 205, 240 285, -20 325 Z" fill="rgba(255,255,255,0.08)" />
-                  <circle cx="600" cy="148" r="175" stroke="rgba(255,255,255,0.16)" stroke-width="1.2" />
-                  <circle cx="600" cy="148" r="118" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" />
-                  <path d="M-20 290 C 220 245, 410 175, 600 148 C 790 121, 980 68, 1220 38" stroke="rgba(255,255,255,0.42)" stroke-width="1.6" />
-                  <path d="M-20 325 C 240 285, 430 205, 600 176 C 770 147, 990 105, 1220 82" stroke="rgba(195,228,255,0.3)" stroke-width="1.2" />
-                  <path d="M-20 112 C 220 68, 420 105, 600 126 C 780 147, 980 190, 1220 160" stroke="rgba(255,255,255,0.2)" stroke-width="1.1" />
-                </svg>
+                <img class="about-mv-art" src="${esc(pi.aboutMissionVisionArt || 'assets/images/about-mv-art.jpg')}" alt="" loading="lazy" />
+                <div class="about-mv-overlay" aria-hidden="true"></div>
                 <div class="about-mv-body">
                   <span class="label-caps about-mv-pill">Our Mission</span>
                   <h3 class="h4-display">Dependable, Professionally Managed Service</h3>
@@ -978,16 +972,8 @@
                 </div>
               </div>
               <div class="bento-card is-navy about-mv-card is-mv-right">
-                <svg class="about-mv-svg" viewBox="600 0 600 340" fill="none" preserveAspectRatio="none" aria-hidden="true">
-                  <path d="M-20 290 C 220 245, 410 175, 600 148 C 790 121, 980 68, 1220 38 L 1220 82 C 990 105, 770 147, 600 176 C 430 205, 240 285, -20 325 Z" fill="rgba(255,255,255,0.08)" />
-                  <circle cx="600" cy="148" r="175" stroke="rgba(255,255,255,0.16)" stroke-width="1.2" />
-                  <circle cx="600" cy="148" r="118" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" />
-                  <path d="M-20 290 C 220 245, 410 175, 600 148 C 790 121, 980 68, 1220 38" stroke="rgba(255,255,255,0.42)" stroke-width="1.6" />
-                  <path d="M-20 325 C 240 285, 430 205, 600 176 C 770 147, 990 105, 1220 82" stroke="rgba(195,228,255,0.3)" stroke-width="1.2" />
-                  <path d="M-20 112 C 220 68, 420 105, 600 126 C 780 147, 980 190, 1220 160" stroke="rgba(255,255,255,0.2)" stroke-width="1.1" />
-                  <circle cx="1065" cy="60" r="34" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.24)" stroke-width="1.1" />
-                  <circle cx="1065" cy="60" r="5.5" fill="#FFFFFF" fill-opacity="0.9" />
-                </svg>
+                <img class="about-mv-art" src="${esc(pi.aboutMissionVisionArt || 'assets/images/about-mv-art.jpg')}" alt="" loading="lazy" />
+                <div class="about-mv-overlay" aria-hidden="true"></div>
                 <div class="about-mv-body">
                   <span class="label-caps about-mv-pill">Our Vision</span>
                   <h3 class="h4-display">Australia’s Most Respected Partner</h3>
