@@ -4218,17 +4218,21 @@ body.is-home-route .footer-portal-bar {
     margin-top: 22px;
   }
   .footer-directory {
-    padding: 42px 0 28px;
+    padding: 36px 0 26px;
   }
   .footer-dir-watermark {
     display: none;
   }
   .footer-dir-top {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 12px;
-    row-gap: 16px;
-    margin-bottom: 22px;
-    padding: 18px 0 8px;
+    column-gap: 18px;
+    row-gap: 22px;
+    margin-bottom: 18px;
+    padding: 0;
+  }
+  .footer-dir-top::before,
+  .footer-dir-top::after {
+    display: none;
   }
   .footer-dir-top > *,
   .footer-dir-top > *:first-child,
@@ -4238,60 +4242,101 @@ body.is-home-route .footer-portal-bar {
   }
   .footer-brand-col {
     grid-column: 1 / -1;
-    padding-bottom: 18px !important;
-    border-bottom: 1px solid rgba(3, 16, 36, 0.06) !important;
+    padding-bottom: 20px !important;
+    border-bottom: 1px solid rgba(3, 16, 36, 0.07) !important;
   }
   .footer-nav-col {
-    padding: 16px 14px !important;
-    border-radius: 16px;
-    background: linear-gradient(160deg, #F6F9FE 0%, #FFFFFF 100%);
-    border: 1px solid rgba(8, 118, 248, 0.14);
-    box-shadow: 0 8px 22px rgba(3, 16, 36, 0.035);
-    gap: 8px;
+    padding: 0 !important;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    gap: 6px;
   }
   .footer-nav-title {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.11em;
     padding-bottom: 8px;
     margin-bottom: 4px;
     color: var(--w-blue);
   }
   .footer-nav-title::after {
     right: 0;
-    background: linear-gradient(90deg, rgba(8, 118, 248, 0.28) 0%, rgba(8, 118, 248, 0.04) 100%);
+    background: linear-gradient(90deg, rgba(8, 118, 248, 0.25) 0%, rgba(3, 16, 36, 0.04) 100%);
   }
   .footer-nav-link {
-    font-size: 0.85rem;
-    font-weight: 600;
+    font-size: 0.84rem;
+    font-weight: 500;
+    line-height: 1.35;
     color: var(--w-navy);
     padding: 4px 0;
   }
   .footer-offices {
     grid-column: 1 / -1;
-    padding-top: 6px !important;
+    background: #F7F9FD;
+    border: 1px solid rgba(3, 16, 36, 0.065);
+    border-radius: 16px;
+    padding: 2px 16px !important;
+    gap: 0;
   }
   .footer-brand-logo-wrap .footer-logo-primary {
     height: 24px;
   }
   .footer-office-card {
-    padding: 16px;
+    padding: 14px 0;
+    background: transparent;
+    border: none;
+    border-left: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .footer-office-card:not(:last-child) {
+    border-bottom: 1px solid rgba(3, 16, 36, 0.07);
+  }
+  .footer-office-card:hover {
+    background: transparent;
+    transform: none;
+    box-shadow: none;
+  }
+  .footer-office-card h4 {
+    font-size: 0.84rem;
+    margin-bottom: 4px;
+  }
+  .footer-office-card p {
+    font-size: 0.8rem;
+    margin-bottom: 6px;
+  }
+  .footer-office-card .link-kinetic {
+    font-size: 0.8rem;
   }
   .footer-portal-bar {
     flex-direction: column;
     align-items: stretch;
-    padding: 12px;
+    padding: 16px 0 4px;
+    margin-bottom: 14px;
     gap: 10px;
-    border-radius: 14px;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+    border-top: 1px solid rgba(3, 16, 36, 0.07);
+    box-shadow: none;
   }
   .footer-portal-links {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 6px;
+    gap: 8px;
   }
   .footer-utility-link {
     text-align: center;
-    background: var(--w-white);
-    padding: 9px 10px;
-    font-size: 0.8rem;
+    background: var(--w-g100);
+    border: 1px solid rgba(3, 16, 36, 0.06);
+    border-radius: 99px;
+    padding: 9px 12px;
+    font-size: 0.78rem;
+    color: var(--w-navy);
+  }
+  .footer-utility-link:nth-child(3),
+  .footer-utility-link:nth-child(4) {
+    display: none;
   }
   .footer-utility-link:not(:last-child)::after {
     display: none;
@@ -4299,13 +4344,18 @@ body.is-home-route .footer-portal-bar {
   .footer-admin-pill {
     width: 100%;
     justify-content: center;
-    padding: 11px 16px;
+    border-radius: 99px;
+    padding: 10px 16px;
+    font-size: 0.8rem;
   }
   .footer-bottom-legal {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    font-size: 0.72rem;
+    align-items: center;
+    text-align: center;
+    gap: 5px;
+    padding-top: 14px;
+    font-size: 0.69rem;
+    letter-spacing: 0.06em;
     word-break: break-word;
   }
   .footer-acknowledgement {
