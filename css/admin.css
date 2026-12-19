@@ -1433,6 +1433,9 @@
     width: 100%;
     padding: 10px 10px;
   }
+  #cms-modal-del {
+    display: none !important;
+  }
   .cms-creds-grid {
     grid-template-columns: 1fr;
   }
