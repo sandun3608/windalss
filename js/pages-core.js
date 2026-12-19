@@ -1422,14 +1422,14 @@
         <section class="section">
           <div class="container">
             <div class="bento-2" data-stagger>
-              <div class="bento-card is-navy">
+              <div class="bento-card is-blue">
                 <span class="label-caps">Technology &amp; Operational Systems</span>
                 <h3 class="h4-display">Supporting Service Delivery Through Better Information</h3>
                 <p>Our operational systems focus on practical functionality—supporting accountability, clear documentation and service visibility without unnecessary complexity.</p>
                 <div class="check-list is-single" style="margin-top:12px;">
                   ${(ap.techItems || []).map((t) => `
-                    <div class="check-item" style="color:rgba(255,255,255,0.88);">
-                      <span class="check-item-icon" style="background:rgba(8,118,248,0.28);color:#7BB7FF;">${icon('check', 12)}</span>
+                    <div class="check-item" style="color:rgba(255,255,255,0.94);">
+                      <span class="check-item-icon" style="background:rgba(255,255,255,0.18);color:#FFFFFF;border:1px solid rgba(255,255,255,0.28);">${icon('check', 12)}</span>
                       <span>${esc(t)}</span>
                     </div>
                   `).join('')}
