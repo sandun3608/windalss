@@ -920,8 +920,8 @@
               <p class="body-r" style="margin-bottom:24px;">Access your authorised Client, Staff, or Employee dashboard.</p>
               <form id="auth-login-form" class="prose-stack" style="gap:16px;">
                 <div class="form-group">
-                  <label class="form-label">Email Address or Staff / Member ID</label>
-                  <input type="text" name="email" id="login-email" class="form-input" required autocomplete="username" placeholder="you@company.com.au or STF-101" />
+                  <label class="form-label">Email Address or Client / Staff / Member ID</label>
+                  <input type="text" name="email" id="login-email" class="form-input" required autocomplete="username" placeholder="you@company.com.au or CLI-201 / STF-101" />
                 </div>
                 <div class="form-group">
                   <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -947,12 +947,23 @@
   }
 
   function bindAuth() {
+    const attemptLogin = async (identifier, password, options) => {
+      let res = global.WindallsStore.login(identifier, password, options);
+      if (!res.ok && location.protocol.startsWith('http')) {
+        const synced = await global.WindallsStore.tryLoadFromServer();
+        if (synced) {
+          res = global.WindallsStore.login(identifier, password, options);
+        }
+      }
+      return res;
+    };
+
     const adminLoginForm = document.getElementById('auth-admin-login-form');
     if (adminLoginForm) {
-      adminLoginForm.addEventListener('submit', (e) => {
+      adminLoginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const fd = new FormData(adminLoginForm);
-        const res = global.WindallsStore.login(fd.get('email'), fd.get('password'), { requiredRole: 'admin' });
+        const res = await attemptLogin(fd.get('email'), fd.get('password'), { requiredRole: 'admin' });
         if (!res.ok) {
           global.WindallsApp.toast(res.error, 'error');
           return;
@@ -964,10 +975,10 @@
 
     const loginForm = document.getElementById('auth-login-form');
     if (loginForm) {
-      loginForm.addEventListener('submit', (e) => {
+      loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const fd = new FormData(loginForm);
-        const res = global.WindallsStore.login(fd.get('email'), fd.get('password'));
+        const res = await attemptLogin(fd.get('email'), fd.get('password'));
         if (!res.ok) {
           global.WindallsApp.toast(res.error, 'error');
           return;

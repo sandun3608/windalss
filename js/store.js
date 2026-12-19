@@ -479,12 +479,15 @@
     login(identifier, password, options = {}) {
       const users = this.get().users || [];
       const normalized = (identifier || '').trim().toLowerCase();
-      const user = users.find(
-        (u) =>
-          (u.email.trim().toLowerCase() === normalized ||
-            (u.userCode && u.userCode.trim().toLowerCase() === normalized)) &&
-          u.password === password
-      );
+      const compactId = normalized.replace(/[^a-z0-9]/g, '');
+      const user = users.find((u) => {
+        if (u.password !== password) return false;
+        const emailMatch = (u.email || '').trim().toLowerCase() === normalized;
+        const rawCode = (u.userCode || '').trim().toLowerCase();
+        const codeMatch = rawCode && (rawCode === normalized || (compactId && rawCode.replace(/[^a-z0-9]/g, '') === compactId));
+        const idMatch = (u.id || '').trim().toLowerCase() === normalized;
+        return emailMatch || codeMatch || idMatch;
+      });
       if (!user) return { ok: false, error: 'Invalid email / ID or password.' };
       if (user.status === 'pending') {
         return { ok: false, error: 'Your account is pending approval from an administrator.' };
