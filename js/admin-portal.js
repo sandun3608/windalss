@@ -18,8 +18,10 @@
   let activeUserRoleFilter = 'all';
   let activeInboxFilter = 'active';
   let activeInboxModal = null;
+  let activeProjectModalIdx = null;
   let pendingModalScrollTarget = '';
   let activeInboxEscHandler = null;
+  let activeProjectEscHandler = null;
 
   const BUILTIN_IMAGES = [
     { label: 'Hero Exterior Property (New Hero)', val: 'assets/images/hero-house-bg.jpg' },
@@ -1052,14 +1054,13 @@
               <p class="body-r" style="font-size:0.84rem;">All onboarded client projects appear here for both Owner Admin &amp; Staff, and sync directly to each client&rsquo;s portal.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn-sm is-ghost" id="cms-add-project">${icon('plus', 15)} Add Project</button>
-              <button type="button" class="btn-sm is-blue" data-save-cms>Save Projects</button>
+              <button type="button" class="btn-sm is-blue" id="cms-add-project">${icon('plus', 15)} Add Project</button>
             </div>
           </div>
 
           ${projects.length ? `
-            <div class="cms-table-wrap" style="margin-bottom:18px;">
-              <table class="cms-table">
+            <div class="cms-table-wrap">
+              <table class="cms-table cms-inbox-table">
                 <thead>
                   <tr>
                     <th>Project</th>
@@ -1073,32 +1074,32 @@
                 <tbody>
                   ${projects.map((pr, i) => `
                     <tr>
-                      <td data-label="Project">
-                        <span class="card-num-badge" style="margin-bottom:4px;">${esc(pr.id || 'PRJ-' + (i + 1))}</span><br>
+                      <td class="cms-inbox-primary" data-label="Project">
                         <strong>${esc(pr.name || 'Commercial Cleaning Project')}</strong>
+                        <span class="cms-inbox-sub"><br><span class="card-num-badge" style="margin-top:4px;">${esc(pr.id || 'PRJ-' + (i + 1))}</span></span>
                       </td>
-                      <td data-label="Client & Contact">
+                      <td class="cms-inbox-extra" data-label="Client & Contact">
                         <strong>${esc(pr.clientName || 'Client')}</strong>
                         ${pr.clientEmail ? `<br><span style="color:var(--w-blue);font-size:0.8rem;word-break:break-word;">${esc(pr.clientEmail)}</span>` : ''}
                         ${pr.clientPhone ? `<br><span style="color:var(--w-g500);font-size:0.8rem;">${esc(pr.clientPhone)}</span>` : ''}
                       </td>
-                      <td data-label="Dates & Schedule">
+                      <td class="cms-inbox-extra" data-label="Dates & Schedule">
                         <span style="font-weight:600;">Start: ${esc(pr.startDate || 'TBA')}</span><br>
                         <span style="font-size:0.8rem;color:var(--w-g500);">End: ${esc(pr.deadline || 'Ongoing')}</span><br>
                         <span style="font-size:0.78rem;color:var(--w-g500);">${esc(pr.schedule || '')}</span>
                       </td>
-                      <td data-label="Supervisor & Team">
+                      <td class="cms-inbox-extra" data-label="Supervisor & Team">
                         <strong>${esc(pr.projectHead || 'Unassigned')}</strong>
                         ${pr.workersText ? `<br><span style="font-size:0.8rem;color:var(--w-g500);">${esc(pr.workersText)}</span>` : ''}
                       </td>
-                      <td data-label="Status">
+                      <td class="cms-inbox-extra" data-label="Status">
                         <span class="status-badge is-${projBadgeClass(pr.status)}">${esc(pr.status || 'Active')}</span>
                         <div style="font-size:0.76rem;color:var(--w-g500);margin-top:4px;">${esc(String(pr.progress ?? 0))}% done</div>
                       </td>
-                      <td data-label="Action">
+                      <td class="cms-inbox-action-cell" data-label="Action">
                         <div class="cms-table-actions">
-                          <button type="button" class="btn-sm is-ghost" data-scroll-proj="cms-proj-card-${i}">Edit</button>
-                          ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-project="${i}" aria-label="Remove Project">${icon('trash', 14)}</button>` : ''}
+                          <button type="button" class="btn-sm is-blue" data-view-project="${i}">${icon('eye', 14)} <span>View</span></button>
+                          ${isOwner ? `<button type="button" class="btn-sm is-danger cms-inbox-del-btn" data-del-project="${i}" aria-label="Remove Project">${icon('trash', 14)}</button>` : ''}
                         </div>
                       </td>
                     </tr>
@@ -1106,37 +1107,7 @@
                 </tbody>
               </table>
             </div>
-          ` : '<p class="body-r" style="color:var(--w-g500);margin-bottom:14px;">No client projects yet. Use <strong>Complete &amp; Generate Credentials</strong> on any proposal/enquiry or click <strong>Add Project</strong> above.</p>'}
-
-          ${projects.map((pr, i) => `
-            <div class="cms-item-card" id="cms-proj-card-${i}">
-              <div class="cms-item-header">
-                <span class="card-num-badge">${esc(pr.id || 'PRJ-' + (i + 1))} &middot; ${esc(pr.name || 'Project')} &middot; ${esc(pr.status || 'Active')}</span>
-                ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-project="${i}">${icon('trash', 14)} Remove</button>` : ''}
-              </div>
-              <div class="form-grid">
-                <div class="form-group is-full"><label class="form-label">Project Title / Site</label><input class="form-input" data-cms-path="portalData.projects.${i}.name" value="${esc(pr.name)}" /></div>
-                <div class="form-group"><label class="form-label">Client / Company Name</label><input class="form-input" data-cms-path="portalData.projects.${i}.clientName" value="${esc(pr.clientName)}" /></div>
-                <div class="form-group"><label class="form-label">Client Login Email (links to Client Portal)</label><input class="form-input" data-cms-path="portalData.projects.${i}.clientEmail" value="${esc(pr.clientEmail)}" /></div>
-                <div class="form-group"><label class="form-label">Client Phone</label><input class="form-input" data-cms-path="portalData.projects.${i}.clientPhone" value="${esc(pr.clientPhone || '')}" /></div>
-                <div class="form-group"><label class="form-label">Project Head / Supervisor</label><input class="form-input" data-cms-path="portalData.projects.${i}.projectHead" value="${esc(pr.projectHead)}" /></div>
-                <div class="form-group"><label class="form-label">Project Head Contact (Phone)</label><input class="form-input" data-cms-path="portalData.projects.${i}.projectHeadPhone" value="${esc(pr.projectHeadPhone || '')}" /></div>
-                <div class="form-group"><label class="form-label">Start Date</label><input type="date" class="form-input" data-cms-path="portalData.projects.${i}.startDate" value="${esc(pr.startDate || '')}" /></div>
-                <div class="form-group"><label class="form-label">Deadline / Renewal Date</label><input type="date" class="form-input" data-cms-path="portalData.projects.${i}.deadline" value="${esc(pr.deadline || '')}" /></div>
-                <div class="form-group"><label class="form-label">Project Status</label>
-                  <select class="form-select" data-cms-path="portalData.projects.${i}.status">
-                    ${['Planning', 'Active', 'In Progress', 'On Track', 'Completed'].map((st) => `<option value="${st}" ${pr.status === st ? 'selected' : ''}>${st}</option>`).join('')}
-                  </select>
-                </div>
-                <div class="form-group"><label class="form-label">Completion Progress (%)</label><input type="number" min="0" max="100" class="form-input" data-cms-path="portalData.projects.${i}.progress" value="${esc(String(pr.progress ?? 50))}" /></div>
-                <div class="form-group"><label class="form-label">Cleaning Schedule</label><input class="form-input" data-cms-path="portalData.projects.${i}.schedule" value="${esc(pr.schedule || '')}" /></div>
-                <div class="form-group"><label class="form-label">Latest Inspection Score</label><input class="form-input" data-cms-path="portalData.projects.${i}.inspectionScore" value="${esc(pr.inspectionScore || '')}" /></div>
-                <div class="form-group is-full"><label class="form-label">Assigned Workers (Comma-separated names &amp; roles)</label><input class="form-input" data-cms-path="portalData.projects.${i}.workersText" value="${esc(pr.workersText || '')}" /></div>
-                <div class="form-group is-full"><label class="form-label">Assigned Employee Emails (Comma-separated, links to Employee Portal)</label><input class="form-input" data-cms-path="portalData.projects.${i}.workerEmails" value="${esc(pr.workerEmails || '')}" /></div>
-                <div class="form-group is-full"><label class="form-label">Project Scope &amp; Deliverables</label><textarea class="form-textarea" style="min-height:66px;" data-cms-path="portalData.projects.${i}.scope">${esc(pr.scope || '')}</textarea></div>
-              </div>
-            </div>
-          `).join('')}
+          ` : '<p class="body-r" style="color:var(--w-g500);margin-bottom:4px;">No client projects yet. Use <strong>Complete &amp; Generate Credentials</strong> on any proposal/enquiry or click <strong>Add Project</strong> above.</p>'}
         </div>
 
         <div class="cms-panel">
@@ -1176,7 +1147,8 @@
             </div>
           `).join('')}
         </div>
-        ${floatingSaveBar('Projects, Teams & Shifts')}
+        ${floatingSaveBar('Employee Shifts & Checklists')}
+        ${renderProjectModal(data)}
       `;
     }
 
@@ -1301,6 +1273,130 @@
       `;
     }
     return '';
+  }
+
+  function renderProjectModal(data) {
+    if (activeProjectModalIdx === null) return '';
+    const projects = (data.portalData && data.portalData.projects) || [];
+    const pr = projects[activeProjectModalIdx];
+    if (!pr) {
+      activeProjectModalIdx = null;
+      return '';
+    }
+    const badgeClass = pr.status === 'Completed' ? 'completed' : pr.status === 'Planning' ? 'review' : 'active';
+    return `
+      <div class="cms-modal-backdrop" id="cms-project-modal" role="dialog" aria-modal="true" aria-labelledby="cms-proj-modal-title">
+        <div class="cms-modal-card">
+          <div class="cms-modal-header">
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <span class="cms-section-badge" style="margin:0;">${esc(pr.id || 'PRJ')}</span>
+                <span class="status-badge is-${badgeClass}">${esc(pr.status || 'Active')}</span>
+              </div>
+              <h3 id="cms-proj-modal-title" class="h5-body" style="color:var(--w-navy);word-break:break-word;">${esc(pr.name || 'Commercial Cleaning Project')}</h3>
+            </div>
+            <button type="button" class="cms-modal-close" id="cms-proj-modal-close-x" aria-label="Close popup">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <div class="cms-modal-body">
+            <section class="cms-modal-section is-customer">
+              <div class="cms-modal-sec-head">
+                <div>
+                  <span class="cms-sec-pill">01 &middot; Project &amp; Client</span>
+                  <h4 class="h6-body cms-modal-sec-title">Site &amp; Client Details</h4>
+                </div>
+              </div>
+              <div class="cms-form-grid" style="gap:10px;">
+                <div class="form-group is-full">
+                  <label class="form-label">Project Title / Site</label>
+                  <input type="text" id="proj-modal-name" class="form-input" value="${esc(pr.name || '')}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Client / Company Name</label>
+                  <input type="text" id="proj-modal-client-name" class="form-input" value="${esc(pr.clientName || '')}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Client Login Email</label>
+                  <input type="email" id="proj-modal-client-email" class="form-input" value="${esc(pr.clientEmail || '')}" />
+                </div>
+                <div class="form-group is-full">
+                  <label class="form-label">Client Phone</label>
+                  <input type="tel" id="proj-modal-client-phone" class="form-input" value="${esc(pr.clientPhone || '')}" />
+                </div>
+              </div>
+            </section>
+
+            <section class="cms-modal-section is-project">
+              <div class="cms-modal-sec-head">
+                <div>
+                  <span class="cms-sec-pill is-blue">02 &middot; Team, Schedule &amp; Scope</span>
+                  <h4 class="h6-body cms-modal-sec-title">Operations &amp; Portal Sync</h4>
+                </div>
+              </div>
+              <div class="cms-form-grid" style="gap:10px;">
+                <div class="form-group">
+                  <label class="form-label">Project Head / Supervisor</label>
+                  <input type="text" id="proj-modal-head" class="form-input" value="${esc(pr.projectHead || '')}" placeholder="Supervisor name" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Supervisor Phone</label>
+                  <input type="tel" id="proj-modal-head-phone" class="form-input" value="${esc(pr.projectHeadPhone || '')}" placeholder="04XX XXX XXX" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Start Date</label>
+                  <input type="date" id="proj-modal-start" class="form-input" value="${esc(pr.startDate || '')}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Deadline / Renewal Date</label>
+                  <input type="date" id="proj-modal-deadline" class="form-input" value="${esc(pr.deadline || '')}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Project Status</label>
+                  <select id="proj-modal-status" class="form-select">
+                    ${['Planning', 'Active', 'In Progress', 'On Track', 'Completed'].map((st) => `<option value="${st}" ${pr.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Completion Progress (%)</label>
+                  <input type="number" min="0" max="100" id="proj-modal-progress" class="form-input" value="${esc(String(pr.progress ?? 50))}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Cleaning Schedule</label>
+                  <input type="text" id="proj-modal-schedule" class="form-input" value="${esc(pr.schedule || '')}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Latest Inspection Score</label>
+                  <input type="text" id="proj-modal-inspection" class="form-input" value="${esc(pr.inspectionScore || '')}" />
+                </div>
+                <div class="form-group is-full">
+                  <label class="form-label">Assigned Workers (Comma-separated names &amp; roles)</label>
+                  <input type="text" id="proj-modal-workers" class="form-input" value="${esc(pr.workersText || '')}" />
+                </div>
+                <div class="form-group is-full">
+                  <label class="form-label">Assigned Employee Emails (links to Employee Portal)</label>
+                  <input type="text" id="proj-modal-worker-emails" class="form-input" value="${esc(pr.workerEmails || '')}" />
+                </div>
+                <div class="form-group is-full">
+                  <label class="form-label">Project Scope &amp; Deliverables</label>
+                  <textarea id="proj-modal-scope" class="form-textarea" style="min-height:76px;">${esc(pr.scope || '')}</textarea>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="cms-modal-footer">
+            <div class="cms-modal-footer-left">
+              <button type="button" class="btn-sm is-blue" id="cms-proj-modal-save">${icon('check', 15)} <span>Save Project</span></button>
+            </div>
+            <div class="cms-modal-footer-right">
+              <button type="button" class="btn-sm is-ghost" id="cms-proj-modal-close-btn">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   function formatQuoteAmountDisplay(amount, basis, gst) {
@@ -1991,8 +2087,78 @@
           });
         });
         global.WindallsStore.logActivity('Project Added', 'Created a new client project assignment.');
+        activeProjectModalIdx = 0;
         rerenderFn();
       });
+    }
+    document.querySelectorAll('[data-view-project]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeProjectModalIdx = Number(btn.getAttribute('data-view-project'));
+        rerenderFn();
+      });
+    });
+
+    const projModalEl = document.getElementById('cms-project-modal');
+    if (projModalEl && activeProjectModalIdx !== null) {
+      const closeProjModal = () => {
+        activeProjectModalIdx = null;
+        rerenderFn();
+      };
+      const px = document.getElementById('cms-proj-modal-close-x');
+      const pb = document.getElementById('cms-proj-modal-close-btn');
+      if (px) px.addEventListener('click', closeProjModal);
+      if (pb) pb.addEventListener('click', closeProjModal);
+      projModalEl.addEventListener('click', (e) => {
+        if (e.target === projModalEl) closeProjModal();
+      });
+      if (activeProjectEscHandler) {
+        document.removeEventListener('keydown', activeProjectEscHandler);
+      }
+      activeProjectEscHandler = (e) => {
+        if (e.key === 'Escape') {
+          document.removeEventListener('keydown', activeProjectEscHandler);
+          activeProjectEscHandler = null;
+          if (activeProjectModalIdx !== null) closeProjModal();
+        }
+      };
+      document.addEventListener('keydown', activeProjectEscHandler);
+
+      const saveProjBtn = document.getElementById('cms-proj-modal-save');
+      if (saveProjBtn) {
+        saveProjBtn.addEventListener('click', () => {
+          const val = (id) => {
+            const el = document.getElementById(id);
+            return el ? el.value.trim() : '';
+          };
+          const idx = activeProjectModalIdx;
+          let savedName = '';
+          global.WindallsStore.update((d) => {
+            const pr = d.portalData && d.portalData.projects && d.portalData.projects[idx];
+            if (!pr) return;
+            pr.name = val('proj-modal-name') || pr.name;
+            pr.clientName = val('proj-modal-client-name');
+            pr.clientEmail = val('proj-modal-client-email');
+            pr.clientPhone = val('proj-modal-client-phone');
+            pr.projectHead = val('proj-modal-head');
+            pr.projectHeadPhone = val('proj-modal-head-phone');
+            pr.startDate = val('proj-modal-start');
+            pr.deadline = val('proj-modal-deadline');
+            pr.status = val('proj-modal-status') || 'Active';
+            const prog = Number(val('proj-modal-progress'));
+            pr.progress = Number.isFinite(prog) ? Math.max(0, Math.min(100, prog)) : 0;
+            pr.schedule = val('proj-modal-schedule');
+            pr.inspectionScore = val('proj-modal-inspection');
+            pr.workersText = val('proj-modal-workers');
+            pr.workerEmails = val('proj-modal-worker-emails');
+            pr.scope = val('proj-modal-scope');
+            savedName = pr.name;
+          });
+          global.WindallsStore.logActivity('Project Updated', `Updated project details for ${savedName || 'Client Project'}.`);
+          activeProjectModalIdx = null;
+          global.WindallsApp.toast('Project details saved!', 'success');
+          rerenderFn();
+        });
+      }
     }
     const addShift = document.getElementById('cms-add-shift');
     if (addShift) {
@@ -2040,13 +2206,6 @@
           rerenderFn();
         });
       });
-      document.querySelectorAll('[data-scroll-proj]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const card = document.getElementById(btn.getAttribute('data-scroll-proj'));
-          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        });
-      });
-
       document.querySelectorAll('[data-del-chk]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const i = Number(btn.getAttribute('data-del-chk'));
