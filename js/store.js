@@ -44,6 +44,8 @@
     data: null,
     listeners: [],
     serverSyncAvailable: false,
+    serverEndpoint: null,
+    serverSyncPromise: null,
 
     init() {
       const defaults = global.WINDALLS_DEFAULT_DATA;
@@ -172,24 +174,53 @@
     },
 
     async tryLoadFromServer() {
-      // Only attempt server fetch when running over http/https (e.g. GoDaddy)
-      if (!location.protocol.startsWith('http')) return;
-      try {
-        const res = await fetch('api/data.php', { method: 'GET', cache: 'no-store' });
-        if (res.ok) {
-          const json = await res.json();
-          if (json && json.brand) {
+      if (!location.protocol.startsWith('http')) return false;
+      if (this.serverSyncPromise) return this.serverSyncPromise;
+
+      const tryJsonEndpoint = async (url) => {
+        try {
+          const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+          if (!res.ok) return null;
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (!ct.includes('application/json')) return null;
+          return await res.json();
+        } catch (e) {
+          return null;
+        }
+      };
+
+      this.serverSyncPromise = (async () => {
+        let json = await tryJsonEndpoint('api/data');
+        if (json && (json.brand || json.status === 'empty')) {
+          this.serverSyncAvailable = true;
+          this.serverEndpoint = 'api/data';
+        } else {
+          json = await tryJsonEndpoint('api/data.php');
+          if (json && (json.brand || json.status === 'empty')) {
             this.serverSyncAvailable = true;
-            // Only overwrite if user hasn't made fresher local edits
-            if (!localStorage.getItem(STORAGE_KEY)) {
-              this.data = deepMerge(global.WINDALLS_DEFAULT_DATA, json);
-              this.notify();
-            }
+            this.serverEndpoint = 'api/data.php';
           }
         }
-      } catch (e) {
-        // Static / local mode without PHP — totally normal
-      }
+
+        if (json && json.brand) {
+          const merged = deepMerge(global.WINDALLS_DEFAULT_DATA, json);
+          const prevStr = JSON.stringify(this.data);
+          const nextStr = JSON.stringify(merged);
+          this.data = merged;
+          try {
+            localStorage.setItem(STORAGE_KEY, nextStr);
+          } catch (e) {}
+          if (prevStr !== nextStr) {
+            this.notify();
+          }
+          return true;
+        }
+        return false;
+      })().finally(() => {
+        this.serverSyncPromise = null;
+      });
+
+      return this.serverSyncPromise;
     },
 
     get() {
@@ -197,28 +228,51 @@
       return this.data;
     },
 
-    save(newData) {
+    save(newData, opts) {
       if (newData) this.data = newData;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
       } catch (err) {
         console.warn('localStorage quota warning:', err);
       }
-      this.trySaveToServer();
+      if (!opts || !opts.skipServer) {
+        this.trySaveToServer();
+      }
       this.notify();
     },
 
     async trySaveToServer() {
       if (!this.serverSyncAvailable || !location.protocol.startsWith('http')) return;
       try {
-        await fetch('api/data.php', {
+        await fetch(this.serverEndpoint || 'api/data', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(this.data)
+          body: JSON.stringify(this.data),
+          keepalive: true
         });
       } catch (e) {
         // Silent fallback to localStorage
       }
+    },
+
+    async submitEntryToServer(kind, savedEntry) {
+      if (!location.protocol.startsWith('http')) return;
+      if (this.serverEndpoint === 'api/data' || !this.serverEndpoint) {
+        try {
+          const res = await fetch('api/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ kind, entry: savedEntry }),
+            keepalive: true
+          });
+          if (res.ok) {
+            this.serverSyncAvailable = true;
+            this.serverEndpoint = 'api/data';
+            return;
+          }
+        } catch (e) {}
+      }
+      this.trySaveToServer();
     },
 
     update(mutatorFn) {
@@ -268,33 +322,42 @@
 
     /* Submissions Helpers */
     addProposal(entry) {
-      this.update((d) => {
-        d.proposals.unshift(Object.assign({
-          id: 'prop-' + Date.now(),
-          date: new Date().toISOString().slice(0, 10),
-          status: 'new'
-        }, entry));
-      });
+      const savedEntry = Object.assign({
+        id: 'prop-' + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        status: 'new'
+      }, entry);
+      const d = this.get();
+      if (!Array.isArray(d.proposals)) d.proposals = [];
+      d.proposals.unshift(savedEntry);
+      this.save(d, { skipServer: true });
+      this.submitEntryToServer('proposals', savedEntry);
     },
 
     addEnquiry(entry) {
-      this.update((d) => {
-        d.enquiries.unshift(Object.assign({
-          id: 'enq-' + Date.now(),
-          date: new Date().toISOString().slice(0, 10),
-          status: 'new'
-        }, entry));
-      });
+      const savedEntry = Object.assign({
+        id: 'enq-' + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        status: 'new'
+      }, entry);
+      const d = this.get();
+      if (!Array.isArray(d.enquiries)) d.enquiries = [];
+      d.enquiries.unshift(savedEntry);
+      this.save(d, { skipServer: true });
+      this.submitEntryToServer('enquiries', savedEntry);
     },
 
     addApplication(entry) {
-      this.update((d) => {
-        d.applications.unshift(Object.assign({
-          id: 'app-' + Date.now(),
-          date: new Date().toISOString().slice(0, 10),
-          status: 'new'
-        }, entry));
-      });
+      const savedEntry = Object.assign({
+        id: 'app-' + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        status: 'new'
+      }, entry);
+      const d = this.get();
+      if (!Array.isArray(d.applications)) d.applications = [];
+      d.applications.unshift(savedEntry);
+      this.save(d, { skipServer: true });
+      this.submitEntryToServer('applications', savedEntry);
     },
 
     /* Activity Tracking Helper (Owner Visibility) */
@@ -462,7 +525,8 @@
     },
 
     registerAccount({ name, email, password, role, organisation }) {
-      const users = this.get().users || [];
+      const d = this.get();
+      const users = d.users || [];
       const cleanEmail = (email || '').trim().toLowerCase();
       if (users.some((u) => u.email.trim().toLowerCase() === cleanEmail)) {
         return { ok: false, error: 'An account with this email already exists.' };
@@ -470,18 +534,29 @@
       const cleanRole = role === 'employee' ? 'employee' : 'client';
       const prefix = cleanRole === 'employee' ? 'EMP' : 'CLI';
       const generatedCode = `${prefix}-${Math.floor(200 + Math.random() * 799)}`;
-      this.update((d) => {
-        d.users.push({
-          id: 'usr-' + Date.now(),
-          userCode: generatedCode,
-          name: name.trim(),
-          email: cleanEmail,
-          password: password,
-          role: cleanRole,
-          status: 'pending', // Controlled approval-based provisioning
-          organisation: organisation.trim()
-        });
-      });
+      const newUser = {
+        id: 'usr-' + Date.now(),
+        userCode: generatedCode,
+        name: name.trim(),
+        email: cleanEmail,
+        password: password,
+        role: cleanRole,
+        status: 'pending',
+        organisation: organisation.trim()
+      };
+      d.users.push(newUser);
+      this.save(d, { skipServer: true });
+
+      if (location.protocol.startsWith('http') && (this.serverEndpoint === 'api/data' || !this.serverEndpoint)) {
+        fetch('api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newUser),
+          keepalive: true
+        }).catch(() => {});
+      } else {
+        this.trySaveToServer();
+      }
       this.logActivity('Portal Access Request', `${name.trim()} requested a ${cleanRole} account (${generatedCode}).`, { name: name.trim(), role: 'visitor' });
       return { ok: true };
     },

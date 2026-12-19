@@ -28,6 +28,16 @@
       });
     },
 
+    refreshActiveViewIfSafe() {
+      const path = this.getCurrentPath();
+      const isPortal = path === '/admin' || path.startsWith('/portal/');
+      const active = document.activeElement;
+      const isTyping = active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName);
+      if (isPortal && !isTyping) {
+        this.route({ skipServerPull: true });
+      }
+    },
+
     toast(message, type) {
       const box = document.getElementById('toast-container');
       if (!box) return;
@@ -344,7 +354,8 @@
       `;
     },
 
-    route() {
+    route(opts) {
+      const o = opts || {};
       this.closeMegaMenu();
       const path = this.getCurrentPath();
       const data = global.WindallsStore.get();
@@ -356,6 +367,12 @@
       const isPortal = path === '/admin' || path.startsWith('/portal/');
       const isAuth = path === '/login' || path === '/admin-login' || path === '/register' || path === '/forgot-password';
       const isHome = path === '/' || path === '';
+
+      if (!o.skipServerPull && (isPortal || isAuth) && location.protocol.startsWith('http')) {
+        global.WindallsStore.tryLoadFromServer().then((changed) => {
+          if (changed) this.refreshActiveViewIfSafe();
+        });
+      }
 
       document.body.classList.toggle('is-admin-route', isPortal);
       document.body.classList.toggle('is-home-route', isHome);

@@ -1,0 +1,383 @@
+/**
+ * Windalls Production Server (Zero-Dependency Node.js 18+)
+ * - Serves static website files (HTML, CSS, JS, SVG, Images)
+ * - Provides atomic JSON REST API (/api/data, /api/submit, /api/register, /api/health)
+ * - Supports Render local/persistent disk (DATA_DIR) + optional Upstash Redis REST cloud persistence
+ * - Supports optional instant Email / Webhook notifications on new enquiries & proposals
+ */
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const PORT = Number(process.env.PORT || 3000);
+const ROOT_DIR = __dirname;
+const DATA_DIR = process.env.DATA_DIR
+  ? path.resolve(process.env.DATA_DIR)
+  : path.join(ROOT_DIR, 'data');
+const DATA_FILE = path.join(DATA_DIR, 'site-data.json');
+
+const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '');
+const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
+const UPSTASH_KEY = process.env.UPSTASH_DATA_KEY || 'windalls_cms_data_v1';
+
+const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
+const RESEND_FROM = process.env.RESEND_FROM || 'Windalls Website <onboarding@resend.dev>';
+const NOTIFY_EMAIL = process.env.NOTIFY_EMAIL || '';
+const ENQUIRY_WEBHOOK_URL = process.env.ENQUIRY_WEBHOOK_URL || '';
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8'
+};
+
+function loadDefaultData() {
+  const defaultFile = path.join(ROOT_DIR, 'js', 'default-data.js');
+  const code = fs.readFileSync(defaultFile, 'utf8');
+  const sandbox = { window: {} };
+  vm.runInNewContext(code, sandbox, { filename: 'default-data.js' });
+  return JSON.parse(JSON.stringify(sandbox.window.WINDALLS_DEFAULT_DATA || {}));
+}
+
+const DEFAULT_DATA = loadDefaultData();
+let memoryState = null;
+let writeQueue = Promise.resolve();
+
+function ensureDir(dirPath) {
+  if (!fs.existsSync(dirPath)) {
+    fs.mkdirSync(dirPath, { recursive: true });
+  }
+}
+
+function clone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function nowStamp() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+
+function appendLog(state, action, details, actor, role) {
+  if (!Array.isArray(state.activityLogs)) state.activityLogs = [];
+  state.activityLogs.unshift({
+    id: 'log-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+    timestamp: nowStamp() + ' UTC',
+    actor: actor || 'Website Visitor',
+    role: role || 'public',
+    action,
+    details
+  });
+  if (state.activityLogs.length > 100) state.activityLogs.length = 100;
+}
+
+async function readUpstash() {
+  if (!UPSTASH_URL || !UPSTASH_TOKEN || typeof fetch !== 'function') return null;
+  try {
+    const res = await fetch(`${UPSTASH_URL}/get/${encodeURIComponent(UPSTASH_KEY)}`, {
+      headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` }
+    });
+    if (!res.ok) return null;
+    const body = await res.json();
+    if (!body || !body.result) return null;
+    const parsed = typeof body.result === 'string' ? JSON.parse(body.result) : body.result;
+    return parsed && parsed.brand && parsed.home ? parsed : null;
+  } catch (err) {
+    console.warn('Upstash read warning:', err.message);
+    return null;
+  }
+}
+
+async function writeUpstash(state) {
+  if (!UPSTASH_URL || !UPSTASH_TOKEN || typeof fetch !== 'function') return false;
+  try {
+    const res = await fetch(`${UPSTASH_URL}/set/${encodeURIComponent(UPSTASH_KEY)}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${UPSTASH_TOKEN}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(JSON.stringify(state))
+    });
+    return res.ok;
+  } catch (err) {
+    console.warn('Upstash write warning:', err.message);
+    return false;
+  }
+}
+
+async function getState() {
+  if (memoryState) return memoryState;
+
+  const remote = await readUpstash();
+  if (remote) {
+    memoryState = remote;
+    return memoryState;
+  }
+
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      const raw = fs.readFileSync(DATA_FILE, 'utf8');
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.brand && parsed.home) {
+        memoryState = parsed;
+        return memoryState;
+      }
+    }
+  } catch (err) {
+    console.warn('Disk read warning:', err.message);
+  }
+
+  memoryState = clone(DEFAULT_DATA);
+  await saveState(memoryState);
+  return memoryState;
+}
+
+function saveState(nextState) {
+  memoryState = nextState;
+  writeQueue = writeQueue.then(async () => {
+    try {
+      ensureDir(DATA_DIR);
+      const tmpFile = DATA_FILE + '.tmp';
+      fs.writeFileSync(tmpFile, JSON.stringify(nextState, null, 2), 'utf8');
+      fs.renameSync(tmpFile, DATA_FILE);
+    } catch (err) {
+      console.warn('Disk write warning:', err.message);
+    }
+    await writeUpstash(nextState);
+  });
+  return writeQueue;
+}
+
+async function notifyNewSubmission(kind, entry, state) {
+  if (typeof fetch !== 'function') return;
+  const toEmail = NOTIFY_EMAIL || (state && state.brand && state.brand.email) || '';
+  const subjectMap = {
+    proposals: `New Proposal Request — ${entry.name || 'Client'} (${entry.company || ''})`,
+    enquiries: `New Website Enquiry — ${entry.subject || entry.name || 'Contact'}`,
+    applications: `New ${entry.type || 'Careers'} Submission — ${entry.name || ''}`,
+    registration: `New Portal Access Request — ${entry.name || ''} (${entry.role || ''})`
+  };
+  const summaryLines = Object.keys(entry)
+    .filter((k) => k !== 'password' && k !== 'id')
+    .map((k) => `${k}: ${entry[k]}`)
+    .join('\n');
+
+  if (ENQUIRY_WEBHOOK_URL) {
+    fetch(ENQUIRY_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind, subject: subjectMap[kind] || 'Windalls Notification', entry })
+    }).catch(() => {});
+  }
+
+  if (RESEND_API_KEY && toEmail) {
+    fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: RESEND_FROM,
+        to: [toEmail],
+        subject: subjectMap[kind] || 'New Windalls Website Notification',
+        text: `${subjectMap[kind] || 'Notification'}\n\n${summaryLines}`
+      })
+    }).catch(() => {});
+  }
+}
+
+function sendJson(res, statusCode, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store, no-cache, must-revalidate',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  res.end(body);
+}
+
+function readRequestBody(req, maxBytes = 12 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error('Payload too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        const text = Buffer.concat(chunks).toString('utf8');
+        resolve(text ? JSON.parse(text) : {});
+      } catch (err) {
+        reject(new Error('Invalid JSON payload'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function serveStaticFile(reqPath, res) {
+  const cleanUrl = (reqPath || '/').split('?')[0];
+  let relPath = decodeURIComponent(cleanUrl);
+  if (relPath === '/' || relPath === '') relPath = '/index.html';
+
+  const normalized = path.normalize(relPath).replace(/^(\.\.[/\\])+/, '');
+  let absPath = path.join(ROOT_DIR, normalized);
+
+  if (!absPath.startsWith(ROOT_DIR) || absPath.includes(`${path.sep}data${path.sep}`) || absPath.endsWith('server.js') || absPath.endsWith('package.json')) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Forbidden');
+    return;
+  }
+
+  if (!fs.existsSync(absPath) || fs.statSync(absPath).isDirectory()) {
+    absPath = path.join(ROOT_DIR, 'index.html');
+  }
+
+  const ext = path.extname(absPath).toLowerCase();
+  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+  const isAsset = absPath.includes(`${path.sep}assets${path.sep}`);
+  const cacheControl = isAsset ? 'public, max-age=604800' : 'no-cache';
+
+  fs.readFile(absPath, (err, content) => {
+    if (err) {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Internal Server Error');
+      return;
+    }
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'Cache-Control': cacheControl,
+      'X-Content-Type-Options': 'nosniff'
+    });
+    res.end(content);
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  const urlPath = (req.url || '/').split('?')[0];
+
+  try {
+    if (urlPath === '/api/health' && req.method === 'GET') {
+      const state = await getState();
+      return sendJson(res, 200, {
+        ok: true,
+        persistence: UPSTASH_URL && UPSTASH_TOKEN ? 'upstash+disk' : 'disk',
+        version: state.version || DEFAULT_DATA.version
+      });
+    }
+
+    if ((urlPath === '/api/data' || urlPath === '/api/data.php') && req.method === 'GET') {
+      const state = await getState();
+      return sendJson(res, 200, state);
+    }
+
+    if ((urlPath === '/api/data' || urlPath === '/api/data.php') && req.method === 'POST') {
+      const payload = await readRequestBody(req);
+      if (!payload || !payload.brand || !payload.home) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid Windalls data payload' });
+      }
+      await saveState(payload);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (urlPath === '/api/submit' && req.method === 'POST') {
+      const payload = await readRequestBody(req, 1024 * 1024);
+      const kind = payload && payload.kind;
+      const entry = payload && payload.entry;
+      if (!['proposals', 'enquiries', 'applications'].includes(kind) || !entry || typeof entry !== 'object') {
+        return sendJson(res, 400, { ok: false, error: 'Invalid submission payload' });
+      }
+      const state = await getState();
+      if (!Array.isArray(state[kind])) state[kind] = [];
+      const prefix = kind === 'proposals' ? 'prop-' : kind === 'enquiries' ? 'enq-' : 'app-';
+      const savedEntry = Object.assign({
+        id: prefix + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        status: 'new'
+      }, entry);
+
+      // Avoid duplicate insertion if optimistic save already pushed exact id
+      if (!state[kind].some((item) => item.id === savedEntry.id)) {
+        state[kind].unshift(savedEntry);
+        const label = kind === 'proposals' ? 'New Proposal Request' : kind === 'enquiries' ? 'New Contact Enquiry' : 'New Career / Partner Form';
+        appendLog(state, label, `${savedEntry.name || 'Visitor'} (${savedEntry.email || ''}) submitted via website.`, savedEntry.name || 'Visitor', 'visitor');
+        await saveState(state);
+        notifyNewSubmission(kind, savedEntry, state);
+      }
+      return sendJson(res, 200, { ok: true, entry: savedEntry });
+    }
+
+    if (urlPath === '/api/register' && req.method === 'POST') {
+      const payload = await readRequestBody(req, 256 * 1024);
+      const name = String((payload && payload.name) || '').trim();
+      const email = String((payload && payload.email) || '').trim().toLowerCase();
+      const password = String((payload && payload.password) || '');
+      const organisation = String((payload && payload.organisation) || '').trim();
+      const role = payload && payload.role === 'employee' ? 'employee' : 'client';
+
+      if (!name || !email || password.length < 6) {
+        return sendJson(res, 400, { ok: false, error: 'Name, valid email and 6+ char password are required.' });
+      }
+
+      const state = await getState();
+      if (!Array.isArray(state.users)) state.users = [];
+      if (state.users.some((u) => u.email.trim().toLowerCase() === email)) {
+        return sendJson(res, 409, { ok: false, error: 'An account with this email already exists.' });
+      }
+
+      const prefix = role === 'employee' ? 'EMP' : 'CLI';
+      const userCode = String((payload && payload.userCode) || `${prefix}-${Math.floor(200 + Math.random() * 799)}`);
+      const newUser = {
+        id: (payload && payload.id) || ('usr-' + Date.now()),
+        userCode,
+        name,
+        email,
+        password,
+        role,
+        status: 'pending',
+        organisation
+      };
+      state.users.push(newUser);
+      appendLog(state, 'Portal Access Request', `${name} requested a ${role} account (${userCode}).`, name, 'visitor');
+      await saveState(state);
+      notifyNewSubmission('registration', newUser, state);
+      return sendJson(res, 200, { ok: true, user: { id: newUser.id, userCode: newUser.userCode, status: newUser.status } });
+    }
+
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      return serveStaticFile(urlPath, res);
+    }
+
+    return sendJson(res, 405, { ok: false, error: 'Method not allowed' });
+  } catch (err) {
+    console.error('Server error:', err);
+    return sendJson(res, 500, { ok: false, error: err.message || 'Server error' });
+  }
+});
+
+getState().then(() => {
+  server.listen(PORT, () => {
+    console.log(`Windalls server listening on port ${PORT}`);
+  });
+});

@@ -1,0 +1,12 @@
+{
+  "name": "windalls-website",
+  "version": "2.0.0",
+  "description": "Windalls Commercial Cleaning & Facilities Management — Full-Stack Web App, 4-Role Portals & CMS Server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
