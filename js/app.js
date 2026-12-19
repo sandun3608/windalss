@@ -372,8 +372,12 @@
             return;
           }
           if (session.role !== 'admin') {
-            this.toast('Administrator privileges required for CMS Admin Panel.', 'error');
-            location.hash = '#/admin-login';
+            this.toast('Owner / Administrator privileges required for full Admin CMS.', 'error');
+            location.hash = session.role === 'staff'
+              ? '#/portal/staff'
+              : session.role === 'client'
+                ? '#/portal/client'
+                : '#/portal/employee';
             return;
           }
         } else if (!session) {
@@ -382,15 +386,32 @@
           return;
         }
         if (path === '/admin') {
-          document.title = 'Admin CMS Panel | Windalls';
+          document.title = 'Owner Admin Studio | Windalls';
           appEl.innerHTML = global.WindallsPortals.renderAdmin(data, session);
           global.WindallsPortals.bindAdmin(() => this.route());
+        } else if (path === '/portal/staff') {
+          if (session.role !== 'staff' && session.role !== 'admin') {
+            this.toast('Staff access required for Operations Portal.', 'error');
+            location.hash = session.role === 'client' ? '#/portal/client' : '#/portal/employee';
+            return;
+          }
+          document.title = 'Staff Operations Portal | Windalls';
+          appEl.innerHTML = global.WindallsPortals.renderStaffPortal(data, session);
+          global.WindallsPortals.bindStaffPortal(() => this.route());
         } else if (path === '/portal/client') {
-          document.title = 'Client Portal | Windalls';
+          if (session.role !== 'client' && session.role !== 'admin') {
+            location.hash = session.role === 'staff' ? '#/portal/staff' : '#/portal/employee';
+            return;
+          }
+          document.title = 'Client Project Portal | Windalls';
           appEl.innerHTML = global.WindallsPortals.renderClientPortal(data, session);
           global.WindallsPortals.bindSimplePortal(() => this.route());
         } else {
-          document.title = 'Employee Portal | Windalls';
+          if (session.role !== 'employee' && session.role !== 'admin') {
+            location.hash = session.role === 'staff' ? '#/portal/staff' : '#/portal/client';
+            return;
+          }
+          document.title = 'Employee Workspace | Windalls';
           appEl.innerHTML = global.WindallsPortals.renderEmployeePortal(data, session);
           global.WindallsPortals.bindSimplePortal(() => this.route());
         }

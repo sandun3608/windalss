@@ -554,6 +554,115 @@
   vertical-align: top;
 }
 
+/* Tracking Activity & Staff Notifications */
+.cms-activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cms-activity-row {
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: #F8FAFD;
+  border: 1px solid rgba(3, 16, 36, 0.065);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cms-notif-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cms-activity-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cms-role-select {
+  padding: 7px 10px;
+  font-size: 0.8rem;
+  min-width: 118px;
+  border-radius: 9px;
+}
+
+.cms-danger-panel {
+  border: 1.5px solid rgba(185, 28, 28, 0.18);
+  background: linear-gradient(180deg, #FFFDFD 0%, #FFF7F7 100%);
+}
+
+/* Client Project Portal Cards */
+.client-progress-box {
+  background: #F4F8FF;
+  border: 1px solid rgba(8, 118, 248, 0.14);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.client-progress-track {
+  width: 100%;
+  height: 9px;
+  border-radius: 99px;
+  background: rgba(8, 118, 248, 0.14);
+  overflow: hidden;
+}
+
+.client-progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--w-blue) 0%, #3E8BF2 100%);
+  transition: width 0.4s var(--ease-expo);
+}
+
+.client-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.client-meta-tile {
+  background: #F8FAFD;
+  border: 1px solid rgba(3, 16, 36, 0.07);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.client-meta-tile strong {
+  font-size: 0.9rem;
+  color: var(--w-navy);
+  line-height: 1.35;
+}
+
+.client-workers-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.client-worker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 99px;
+  background: var(--w-white);
+  border: 1px solid rgba(8, 118, 248, 0.2);
+  color: var(--w-navy);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
 /* Responsive Admin & Portals */
 @media (max-width: 1120px) {
   .portal-shell {
@@ -791,6 +900,17 @@
     text-align: center;
     white-space: normal;
     box-sizing: border-box;
+  }
+  .client-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .cms-role-select {
+    width: 100%;
+    min-width: 0;
+  }
+  .cms-user-filters {
+    margin-bottom: 14px !important;
   }
 }
 

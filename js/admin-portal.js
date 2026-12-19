@@ -14,6 +14,8 @@
   const icon = (name, size) => global.WindallsIcons.get(name, size);
 
   let activeAdminTab = 'dashboard';
+  let activeStaffTab = 'staff-overview';
+  let activeUserRoleFilter = 'all';
 
   const BUILTIN_IMAGES = [
     { label: 'Hero Exterior Property (New Hero)', val: 'assets/images/hero-house-bg.jpg' },
@@ -143,7 +145,7 @@
   }
 
   /* ========================================================================
-     ADMIN PANEL SHELL RENDERER
+     ADMIN PANEL SHELL RENDERER (OWNER FULL ACCESS)
      ======================================================================== */
   function renderAdmin(data, session) {
     const b = data.brand || {};
@@ -151,19 +153,25 @@
     const enquiriesCount = (data.enquiries || []).length;
     const appsCount = (data.applications || []).length;
     const pendingUsers = (data.users || []).filter((u) => u.status === 'pending').length;
+    const projectsCount = ((data.portalData && data.portalData.projects) || []).length;
+    const logsCount = (data.activityLogs || []).length;
 
     const navGroups = [
       {
-        heading: 'Studio Overview',
+        heading: 'Owner Operations',
         items: [
-          { id: 'dashboard', label: 'Dashboard & Sync', ic: 'grid' },
-          { id: 'logos-media', label: 'Logos & All Images', ic: 'sparkles' },
-          { id: 'brand', label: 'Brand & Contact Info', ic: 'settings' }
+          { id: 'dashboard', label: 'Dashboard & Overview', ic: 'grid' },
+          { id: 'projects', label: 'Projects & Shifts', ic: 'building', count: projectsCount },
+          { id: 'inbox', label: 'Mail, Proposals & Leads', ic: 'inbox', count: proposalsCount + enquiriesCount + appsCount },
+          { id: 'users', label: 'People & Approvals', ic: 'user', count: pendingUsers || null },
+          { id: 'tracking', label: 'Activity Tracking Log', ic: 'clock', count: logsCount || null }
         ]
       },
       {
-        heading: 'Page & Section Editors',
+        heading: 'Website CMS Studio',
         items: [
+          { id: 'logos-media', label: 'Logos & All Images', ic: 'sparkles' },
+          { id: 'brand', label: 'Brand & Contact Info', ic: 'settings' },
           { id: 'home', label: '01 · Home Page', ic: 'home' },
           { id: 'about', label: '02 · About Windalls', ic: 'building' },
           { id: 'services', label: '03 · Our Services', ic: 'layers' },
@@ -174,16 +182,19 @@
         ]
       },
       {
-        heading: 'Leads & Accounts',
+        heading: 'Owner Controls',
         items: [
-          { id: 'inbox', label: 'Proposals & Enquiries', ic: 'inbox', count: proposalsCount + enquiriesCount + appsCount },
-          { id: 'users', label: 'Portal Accounts', ic: 'lock', count: pendingUsers || null }
+          { id: 'danger', label: 'Danger Zone & Backup', ic: 'lock' }
         ]
       }
     ];
 
     const tabTitles = {
-      'dashboard': 'Studio Overview',
+      'dashboard': 'Owner Studio Overview',
+      'projects': 'Client Projects, Teams & Shift Schedules',
+      'inbox': 'Mail, Proposals, Enquiries & Applications',
+      'users': 'People Management (Staff, Employees & Clients)',
+      'tracking': 'Owner Activity & Security Tracking Log',
       'logos-media': 'Logos & All Website Images',
       'brand': 'Brand Identity & Contact Details',
       'home': '01 · Home Page Sections & Visuals',
@@ -193,8 +204,7 @@
       'approach-quality': '05–06 · Approach & Quality Standards',
       'insights': '07 · Insights & Newsroom CMS',
       'careers': '08 · Careers & Sites Worked At Logos',
-      'inbox': 'Proposals, Enquiries & Applications',
-      'users': 'Portal Accounts & Approvals'
+      'danger': 'Danger Zone · Backups & System Reset'
     };
 
     return `
@@ -207,7 +217,7 @@
               <img src="${esc(b.logoWordmarkWhite || 'assets/logos/windalls-wordmark-white.svg')}" alt="Windalls" style="height:18px;width:auto;object-fit:contain;" />
             </a>
             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-              <span class="portal-role-tag">CMS Admin</span>
+              <span class="portal-role-tag">Owner</span>
               <button type="button" class="portal-sidebar-close" id="portal-sidebar-close" aria-label="Close Menu">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
               </button>
@@ -241,8 +251,8 @@
             <div class="portal-topbar-left">
               <button type="button" class="portal-mobile-toggle" id="portal-mobile-toggle" aria-label="Toggle Menu">${icon('menu', 20)}</button>
               <div class="portal-topbar-title-wrap">
-                <div class="portal-topbar-title">${esc(tabTitles[activeAdminTab] || 'Windalls CMS')}</div>
-                <div class="portal-topbar-sub">${global.WindallsStore.serverSyncAvailable ? 'Live GoDaddy Server Sync Active' : 'Instant Live Preview · Upload Logos & Images Anytime'}</div>
+                <div class="portal-topbar-title">${esc(tabTitles[activeAdminTab] || 'Windalls Owner Studio')}</div>
+                <div class="portal-topbar-sub">${global.WindallsStore.serverSyncAvailable ? 'Owner Full Access · GoDaddy Server Sync Active' : 'Owner Full Control · Tracking, People, Projects & CMS'}</div>
               </div>
             </div>
             <div class="portal-topbar-actions">
@@ -265,35 +275,39 @@
     const pi = data.pageImages || {};
 
     if (tab === 'dashboard') {
+      const pendingUsers = (data.users || []).filter((u) => u.status === 'pending').length;
+      const totalLeads = (data.proposals || []).length + (data.enquiries || []).length + (data.applications || []).length;
+      const activeProjects = ((data.portalData && data.portalData.projects) || []).length;
+      const recentLogs = (data.activityLogs || []).slice(0, 5);
       return `
         <div class="admin-hero-banner">
           <div>
-            <span class="label-caps" style="color:#8FC4FF;margin-bottom:6px;">Windalls Website Studio</span>
-            <h1>Manage Every Logo, Image &amp; Section Visually.</h1>
-            <p>Update your navbar &amp; footer logos, upload photos for any page or industry card, publish Insights articles, and review live client proposals from one responsive workspace.</p>
+            <span class="label-caps" style="color:#8FC4FF;margin-bottom:6px;">Windalls Owner Control Centre</span>
+            <h1>Full Visibility Across Operations, People &amp; Website.</h1>
+            <p>Manage client projects, staff &amp; employee approvals, live activity tracking, incoming mail enquiries, website CMS updates, and system Danger Zone controls.</p>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button type="button" class="btn-sm is-white" data-admin-tab="logos-media">${icon('sparkles', 15)} <span>Manage Logos &amp; Images</span></button>
-            <button type="button" class="btn-sm is-blue" style="border:1px solid rgba(255,255,255,0.28);" data-admin-tab="home">${icon('edit', 15)} <span>Edit Home Page</span></button>
+            <button type="button" class="btn-sm is-white" data-admin-tab="projects">${icon('building', 15)} <span>Projects &amp; Teams</span></button>
+            <button type="button" class="btn-sm is-blue" style="border:1px solid rgba(255,255,255,0.28);" data-admin-tab="users">${icon('user', 15)} <span>People &amp; Approvals</span></button>
           </div>
         </div>
 
         <div class="admin-stats-grid">
           <div class="admin-stat-card">
-            <span class="label-caps">Proposal Requests</span>
-            <div class="admin-stat-val">${(data.proposals || []).length}</div>
+            <span class="label-caps">Client Projects</span>
+            <div class="admin-stat-val">${activeProjects}</div>
           </div>
           <div class="admin-stat-card">
-            <span class="label-caps">Contact Enquiries</span>
-            <div class="admin-stat-val">${(data.enquiries || []).length}</div>
+            <span class="label-caps">Mail &amp; Enquiries</span>
+            <div class="admin-stat-val">${totalLeads}</div>
           </div>
           <div class="admin-stat-card">
-            <span class="label-caps">Published Insights</span>
-            <div class="admin-stat-val">${(data.insights || []).filter((a) => a.published !== false).length}</div>
+            <span class="label-caps">Pending Approvals</span>
+            <div class="admin-stat-val">${pendingUsers}</div>
           </div>
           <div class="admin-stat-card">
-            <span class="label-caps">Sites Worked At</span>
-            <div class="admin-stat-val">${(data.sitesWorkedAt || []).length}</div>
+            <span class="label-caps">Tracked Events</span>
+            <div class="admin-stat-val">${(data.activityLogs || []).length}</div>
           </div>
         </div>
 
@@ -301,17 +315,17 @@
           <div class="cms-panel-header">
             <div>
               <span class="cms-section-badge">Quick Access</span>
-              <h2 class="h5-body">Jump to Any Section Editor</h2>
+              <h2 class="h5-body">Jump to Any Workspace</h2>
             </div>
           </div>
           <div class="bento-3" style="gap:14px;">
             ${[
-              ['logos-media', 'Logos & All Page Images', 'Swap Navbar/Footer logos, Hero backgrounds, and every page banner in one place'],
-              ['home', '01 · Home Page', 'Edit Hero, 5 Orbital Scroll Cards, Why Windalls, Metrics, Service Tabs & CTA'],
-              ['about', '02 · About Windalls', 'Edit Story, Mission, Vision, 6 Values & About section photos'],
-              ['services', '03 · Our Services', 'Manage all 3 service categories, category cover photos & 24 services'],
-              ['industries', '04 · Industries (14)', 'Edit all 14 industry cards, service areas & cover images'],
-              ['careers', '08 · Sites & Careers', 'Upload/edit Sites We Have Worked At logos & open career roles']
+              ['projects', 'Projects & Teams', 'Assign Project Heads, workers, start dates, deadlines & live client progress'],
+              ['users', 'People & Approvals', 'Approve, reject or create Staff, Employee & Client accounts with login IDs'],
+              ['tracking', 'Activity Tracking Log', 'Audit logins, approvals, CMS changes, enquiry updates & shift clock-ins'],
+              ['inbox', 'Mail & Leads Inbox', 'Review all client proposals, contact enquiries & job/subcontractor forms'],
+              ['logos-media', 'Logos & All Images', 'Swap Navbar/Footer logos, Hero backgrounds, and every page banner'],
+              ['danger', 'Danger Zone & Backup', 'Export/Import JSON backups, clear tracking logs, or reset website defaults']
             ].map(([id, title, desc]) => `
               <button type="button" class="bento-card" style="text-align:left;padding:20px;" data-admin-tab="${id}">
                 <div style="font-weight:700;color:var(--w-navy);">${title}</div>
@@ -321,20 +335,25 @@
           </div>
         </div>
 
-        <div class="cms-panel cms-backup-panel">
+        <div class="cms-panel">
           <div class="cms-panel-header">
             <div>
-              <h2 class="h5-body">Backup, Publish &amp; Restore</h2>
-              <p class="body-r" style="font-size:0.84rem;">Export all edits &amp; uploaded images to JSON, import a previous backup, or reset back to original Windalls defaults.</p>
+              <span class="cms-section-badge">Live Tracking</span>
+              <h2 class="h5-body">Recent Activity Across Portals</h2>
             </div>
+            <button type="button" class="btn-sm is-ghost" data-admin-tab="tracking">View Full Tracking Log</button>
           </div>
-          <div class="cms-backup-actions">
-            <button type="button" class="btn-sm is-blue" id="cms-export-btn-2">${icon('download', 15)} Download site-data.json</button>
-            <label class="btn-sm is-ghost" style="cursor:pointer;">
-              ${icon('upload', 15)} Import site-data.json
-              <input type="file" accept="application/json" id="cms-import-input" style="display:none;" />
-            </label>
-            <button type="button" class="btn-sm is-danger" id="cms-reset-btn">Reset All Content to Defaults</button>
+          <div class="cms-activity-list">
+            ${recentLogs.map((log) => `
+              <div class="cms-activity-row">
+                <div class="cms-activity-meta">
+                  <span class="status-badge is-${log.role === 'admin' ? 'active' : log.role === 'staff' ? 'new' : 'review'}">${esc(log.role)}</span>
+                  <strong>${esc(log.action)}</strong>
+                  <span style="font-size:0.78rem;color:var(--w-g500);">${esc(log.timestamp)}</span>
+                </div>
+                <div style="font-size:0.84rem;color:var(--w-g600);">${esc(log.actor)} — ${esc(log.details)}</div>
+              </div>
+            `).join('') || '<p class="body-r" style="color:var(--w-g500);">No tracked events yet.</p>'}
           </div>
         </div>
       `;
@@ -792,6 +811,308 @@
       `;
     }
 
+    if (tab === 'projects' || tab === 'inbox') {
+      return renderCommonOperationsTab(tab, data, { isOwner: true });
+    }
+
+    if (tab === 'users') {
+      const activeAdmin = (data.users || []).find((u) => session && u.id === session.id && u.role === 'admin')
+        || (data.users || []).find((u) => u.role === 'admin');
+      const allUsers = data.users || [];
+      const filteredUsers = allUsers.map((u, idx) => ({ u, idx })).filter(({ u }) => {
+        if (activeUserRoleFilter === 'all') return true;
+        if (activeUserRoleFilter === 'pending') return u.status === 'pending';
+        if (activeUserRoleFilter === 'rejected') return u.status === 'rejected' || u.status === 'suspended';
+        return u.role === activeUserRoleFilter;
+      });
+
+      return `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <span class="cms-section-badge">Owner Control</span>
+              <h2 class="h5-body">Create Staff, Employee or Client Account</h2>
+              <p class="body-r" style="font-size:0.84rem;">Provision new accounts directly with a login email &amp; ID (e.g. STF-102, EMP-202, CLI-302).</p>
+            </div>
+          </div>
+          <form id="owner-create-user-form">
+            <div class="cms-form-grid">
+              <div class="form-group">
+                <label class="form-label">Full Name *</label>
+                <input type="text" name="name" class="form-input" required placeholder="e.g. Kavindu Perera" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Role Type *</label>
+                <select name="role" class="form-select">
+                  <option value="staff">Staff (Website &amp; Mail Operations)</option>
+                  <option value="employee">Employee (Field / Cleaning Worker)</option>
+                  <option value="client">Client (Commercial Property Portal)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Login Email *</label>
+                <input type="email" name="email" class="form-input" required placeholder="user@windalls.com.au" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Staff / Member ID (Optional)</label>
+                <input type="text" name="userCode" class="form-input" placeholder="Auto-generated if blank (e.g. STF-102)" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Organisation / Team *</label>
+                <input type="text" name="organisation" class="form-input" required placeholder="e.g. Melbourne Operations / Site Name" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Initial Password *</label>
+                <input type="password" name="password" class="form-input" required minlength="6" placeholder="Minimum 6 characters" autocomplete="new-password" />
+              </div>
+            </div>
+            <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+              <button type="submit" class="btn-sm is-blue">${icon('plus', 15)} Create Active Account</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <h2 class="h5-body">All Portal People (${allUsers.length})</h2>
+              <p class="body-r" style="font-size:0.84rem;">Approve, reject, suspend, change roles, or delete Staff, Employee &amp; Client accounts.</p>
+            </div>
+          </div>
+          <div class="filter-bar cms-user-filters" style="margin-bottom:18px;">
+            ${[
+              ['all', 'All People'],
+              ['pending', 'Pending'],
+              ['staff', 'Staff'],
+              ['employee', 'Employees'],
+              ['client', 'Clients'],
+              ['rejected', 'Declined / Inactive']
+            ].map(([key, label]) => `
+              <button type="button" class="filter-pill ${activeUserRoleFilter === key ? 'is-active' : ''}" data-user-filter="${key}">${label}</button>
+            `).join('')}
+          </div>
+          <div class="cms-table-wrap">
+            <table class="cms-table">
+              <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Organisation</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${filteredUsers.map(({ u, idx }) => `
+                  <tr>
+                    <td data-label="ID"><span class="card-num-badge">${esc(u.userCode || u.id)}</span></td>
+                    <td data-label="Name"><strong>${esc(u.name)}</strong></td>
+                    <td data-label="Email" style="word-break:break-word;">${esc(u.email)}</td>
+                    <td data-label="Organisation">${esc(u.organisation || '—')}</td>
+                    <td data-label="Role">
+                      ${u.role === 'admin'
+                        ? '<span class="status-badge is-active">Owner / Admin</span>'
+                        : `<select class="form-select cms-role-select" data-change-role="${idx}" aria-label="Change role for ${esc(u.name)}">
+                            <option value="staff" ${u.role === 'staff' ? 'selected' : ''}>Staff</option>
+                            <option value="employee" ${u.role === 'employee' ? 'selected' : ''}>Employee</option>
+                            <option value="client" ${u.role === 'client' ? 'selected' : ''}>Client</option>
+                          </select>`}
+                    </td>
+                    <td data-label="Status"><span class="status-badge is-${esc(u.status === 'rejected' || u.status === 'suspended' ? 'draft' : u.status)}">${esc(u.status)}</span></td>
+                    <td data-label="Actions">
+                      <div class="cms-table-actions">
+                        ${u.role === 'admin' ? '<span style="font-size:0.78rem;color:var(--w-g500);">Primary Owner</span>' : `
+                          ${u.status !== 'active' ? `<button type="button" class="btn-sm is-success" data-set-user-status="${idx}:active">Approve</button>` : `<button type="button" class="btn-sm is-ghost" data-set-user-status="${idx}:suspended">Suspend</button>`}
+                          ${u.status === 'pending' ? `<button type="button" class="btn-sm is-danger" data-set-user-status="${idx}:rejected">Reject</button>` : ''}
+                          <button type="button" class="btn-sm is-danger" data-del-user="${idx}" aria-label="Delete">${icon('trash', 14)}</button>
+                        `}
+                      </div>
+                    </td>
+                  </tr>
+                `).join('') || '<tr><td colspan="7" class="cms-td-empty" style="color:var(--w-g500);">No accounts match this filter.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        ${activeAdmin ? `
+          <div class="cms-panel">
+            <div class="cms-panel-header">
+              <div>
+                <h2 class="h5-body">Owner / Administrator Login Details</h2>
+                <p class="body-r" style="font-size:0.84rem;">Update your dedicated Owner sign-in email and password (used at #/admin-login).</p>
+              </div>
+              <span class="status-badge is-active">ID: ${esc(activeAdmin.userCode || 'ADM-001')}</span>
+            </div>
+            <form id="admin-creds-form" data-admin-user-id="${esc(activeAdmin.id)}">
+              <div class="cms-form-grid">
+                <div class="form-group">
+                  <label class="form-label">Administrator Name</label>
+                  <input type="text" name="name" class="form-input" required value="${esc(activeAdmin.name)}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Admin Login Email</label>
+                  <input type="email" name="email" class="form-input" required value="${esc(activeAdmin.email)}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">New Password (leave blank to keep current)</label>
+                  <input type="password" name="password" class="form-input" minlength="6" placeholder="Minimum 6 characters" autocomplete="new-password" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Confirm New Password</label>
+                  <input type="password" name="confirmPassword" class="form-input" minlength="6" placeholder="Re-enter new password" autocomplete="new-password" />
+                </div>
+              </div>
+              <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+                <button type="submit" class="btn-sm is-blue">Save Owner Login Details</button>
+              </div>
+            </form>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    if (tab === 'tracking') {
+      const logs = data.activityLogs || [];
+      return `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <span class="cms-section-badge">Owner Audit Trail</span>
+              <h2 class="h5-body">Live Portal &amp; System Activity Tracking (${logs.length})</h2>
+              <p class="body-r" style="font-size:0.84rem;">Track sign-ins, approvals, rejections, mail handling, project edits, worker clock-ins, and CMS saves.</p>
+            </div>
+          </div>
+          <div class="cms-table-wrap">
+            <table class="cms-table">
+              <thead><tr><th>Time</th><th>User / Actor</th><th>Role</th><th>Action</th><th>Details</th></tr></thead>
+              <tbody>
+                ${logs.map((log) => `
+                  <tr>
+                    <td data-label="Time" style="white-space:nowrap;">${esc(log.timestamp)}</td>
+                    <td data-label="User / Actor"><strong>${esc(log.actor)}</strong></td>
+                    <td data-label="Role"><span class="status-badge is-${log.role === 'admin' ? 'active' : log.role === 'staff' ? 'new' : 'review'}">${esc(log.role)}</span></td>
+                    <td data-label="Action"><strong>${esc(log.action)}</strong></td>
+                    <td data-label="Details" class="cms-td-notes">${esc(log.details)}</td>
+                  </tr>
+                `).join('') || '<tr><td colspan="5" class="cms-td-empty" style="color:var(--w-g500);">No activity recorded yet.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    if (tab === 'danger') {
+      return `
+        <div class="cms-panel cms-backup-panel cms-danger-panel">
+          <div class="cms-panel-header">
+            <div>
+              <span class="cms-section-badge" style="background:#FEE2E2;color:#B91C1C;">Restricted · Owner Only</span>
+              <h2 class="h5-body">Danger Zone · Backup, Publish &amp; Restore</h2>
+              <p class="body-r" style="font-size:0.84rem;">Only the Owner can export full JSON backups, restore data, clear tracking history, or reset website defaults. Hidden from Staff, Employees &amp; Clients.</p>
+            </div>
+          </div>
+          <div class="cms-backup-actions">
+            <button type="button" class="btn-sm is-blue" id="cms-export-btn-2">${icon('download', 15)} Download site-data.json</button>
+            <label class="btn-sm is-ghost" style="cursor:pointer;">
+              ${icon('upload', 15)} Import site-data.json
+              <input type="file" accept="application/json" id="cms-import-input" style="display:none;" />
+            </label>
+            <button type="button" class="btn-sm is-ghost" id="cms-clear-logs-btn">${icon('clock', 15)} Clear Tracking Logs</button>
+            <button type="button" class="btn-sm is-danger" id="cms-reset-btn">Reset All Content to Defaults</button>
+          </div>
+        </div>
+      `;
+    }
+
+    return '';
+  }
+
+  function renderCommonOperationsTab(tab, data, opts) {
+    const isOwner = !!(opts && opts.isOwner);
+    const pd = data.portalData || {};
+    const projects = pd.projects || [];
+    const shifts = pd.employeeShifts || [];
+    const checklists = pd.employeeChecklists || [];
+
+    if (tab === 'projects') {
+      return `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <span class="cms-section-badge">Client &amp; Team Assignments</span>
+              <h2 class="h5-body">Active Client Projects (${projects.length})</h2>
+              <p class="body-r" style="font-size:0.84rem;">Clients see their Project Head, Assigned Workers, Start Date, Deadline, and live progress here.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-sm is-ghost" id="cms-add-project">${icon('plus', 15)} Add Project</button>
+              <button type="button" class="btn-sm is-blue" data-save-cms>Save Projects</button>
+            </div>
+          </div>
+          ${projects.map((pr, i) => `
+            <div class="cms-item-card">
+              <div class="cms-item-header">
+                <span class="card-num-badge">${esc(pr.id || 'PRJ-' + (i + 1))} · ${esc(pr.status || 'Active')}</span>
+                ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-project="${i}">${icon('trash', 14)} Remove</button>` : ''}
+              </div>
+              <div class="form-grid">
+                <div class="form-group is-full"><label class="form-label">Project Title / Site</label><input class="form-input" data-cms-path="portalData.projects.${i}.name" value="${esc(pr.name)}" /></div>
+                <div class="form-group"><label class="form-label">Client / Company Name</label><input class="form-input" data-cms-path="portalData.projects.${i}.clientName" value="${esc(pr.clientName)}" /></div>
+                <div class="form-group"><label class="form-label">Client Login Email (links to Client Portal)</label><input class="form-input" data-cms-path="portalData.projects.${i}.clientEmail" value="${esc(pr.clientEmail)}" /></div>
+                <div class="form-group"><label class="form-label">Project Head / Supervisor</label><input class="form-input" data-cms-path="portalData.projects.${i}.projectHead" value="${esc(pr.projectHead)}" /></div>
+                <div class="form-group"><label class="form-label">Project Head Contact (Phone)</label><input class="form-input" data-cms-path="portalData.projects.${i}.projectHeadPhone" value="${esc(pr.projectHeadPhone || '')}" /></div>
+                <div class="form-group"><label class="form-label">Start Date</label><input type="date" class="form-input" data-cms-path="portalData.projects.${i}.startDate" value="${esc(pr.startDate || '')}" /></div>
+                <div class="form-group"><label class="form-label">Deadline / Renewal Date</label><input type="date" class="form-input" data-cms-path="portalData.projects.${i}.deadline" value="${esc(pr.deadline || '')}" /></div>
+                <div class="form-group"><label class="form-label">Project Status</label>
+                  <select class="form-select" data-cms-path="portalData.projects.${i}.status">
+                    ${['Planning', 'Active', 'In Progress', 'On Track', 'Completed'].map((st) => `<option value="${st}" ${pr.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="form-group"><label class="form-label">Completion Progress (%)</label><input type="number" min="0" max="100" class="form-input" data-cms-path="portalData.projects.${i}.progress" value="${esc(String(pr.progress ?? 50))}" /></div>
+                <div class="form-group"><label class="form-label">Cleaning Schedule</label><input class="form-input" data-cms-path="portalData.projects.${i}.schedule" value="${esc(pr.schedule || '')}" /></div>
+                <div class="form-group"><label class="form-label">Latest Inspection Score</label><input class="form-input" data-cms-path="portalData.projects.${i}.inspectionScore" value="${esc(pr.inspectionScore || '')}" /></div>
+                <div class="form-group is-full"><label class="form-label">Assigned Workers (Comma-separated names &amp; roles)</label><input class="form-input" data-cms-path="portalData.projects.${i}.workersText" value="${esc(pr.workersText || '')}" /></div>
+                <div class="form-group is-full"><label class="form-label">Assigned Employee Emails (Comma-separated, links to Employee Portal)</label><input class="form-input" data-cms-path="portalData.projects.${i}.workerEmails" value="${esc(pr.workerEmails || '')}" /></div>
+                <div class="form-group is-full"><label class="form-label">Project Scope &amp; Deliverables</label><textarea class="form-textarea" style="min-height:66px;" data-cms-path="portalData.projects.${i}.scope">${esc(pr.scope || '')}</textarea></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <span class="cms-section-badge">Employee Workspace Sync</span>
+              <h2 class="h5-body">Employee Shift Instructions &amp; Checklist (${shifts.length} shifts)</h2>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-sm is-ghost" id="cms-add-shift">${icon('plus', 15)} Add Shift</button>
+              <button type="button" class="btn-sm is-blue" data-save-cms>Save Shifts</button>
+            </div>
+          </div>
+          ${shifts.map((sh, i) => `
+            <div class="cms-item-card">
+              <div class="cms-item-header">
+                <span class="card-num-badge">${esc(sh.site)}</span>
+                ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-shift="${i}">${icon('trash', 14)}</button>` : ''}
+              </div>
+              <div class="form-grid">
+                <div class="form-group"><label class="form-label">Site / Project Name</label><input class="form-input" data-cms-path="portalData.employeeShifts.${i}.site" value="${esc(sh.site)}" /></div>
+                <div class="form-group"><label class="form-label">Date / Day</label><input class="form-input" data-cms-path="portalData.employeeShifts.${i}.date" value="${esc(sh.date)}" /></div>
+                <div class="form-group"><label class="form-label">Shift Hours</label><input class="form-input" data-cms-path="portalData.employeeShifts.${i}.time" value="${esc(sh.time)}" /></div>
+                <div class="form-group"><label class="form-label">Instructions</label><input class="form-input" data-cms-path="portalData.employeeShifts.${i}.instructions" value="${esc(sh.instructions)}" /></div>
+              </div>
+            </div>
+          `).join('')}
+
+          <div class="cms-panel-header" style="margin-top:20px;">
+            <div><h3 class="h6-body">Site Cleaning Checklist Tasks (${checklists.length})</h3></div>
+            <button type="button" class="btn-sm is-ghost" id="cms-add-chk">${icon('plus', 15)} Add Task</button>
+          </div>
+          ${checklists.map((chk, i) => `
+            <div class="cms-item-card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <input class="form-input" style="flex:1;min-width:200px;" data-cms-path="portalData.employeeChecklists.${i}.task" value="${esc(chk.task)}" />
+              ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-chk="${i}" aria-label="Remove Task">${icon('trash', 14)}</button>` : ''}
+            </div>
+          `).join('')}
+        </div>
+        ${floatingSaveBar('Projects, Teams & Shifts')}
+      `;
+    }
+
     if (tab === 'inbox') {
       return `
         <div class="cms-panel">
@@ -810,7 +1131,7 @@
                     <td data-label="Action">
                       <div class="cms-table-actions">
                         <button type="button" class="btn-sm is-success" data-cycle-status="proposals:${i}">Next Status</button>
-                        <button type="button" class="btn-sm is-danger" data-del-inbox="proposals:${i}" aria-label="Delete">${icon('trash', 14)}</button>
+                        ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-inbox="proposals:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
                       </div>
                     </td>
                   </tr>
@@ -821,7 +1142,7 @@
         </div>
 
         <div class="cms-panel">
-          <div class="cms-panel-header"><h2 class="h5-body">Contact Enquiries (${(data.enquiries || []).length})</h2></div>
+          <div class="cms-panel-header"><h2 class="h5-body">Contact &amp; Mail Enquiries (${(data.enquiries || []).length})</h2></div>
           <div class="cms-table-wrap">
             <table class="cms-table">
               <thead><tr><th>Date</th><th>Sender</th><th>Category &amp; Subject</th><th>Message</th><th>Status</th><th>Action</th></tr></thead>
@@ -836,7 +1157,7 @@
                     <td data-label="Action">
                       <div class="cms-table-actions">
                         <button type="button" class="btn-sm is-success" data-cycle-status="enquiries:${i}">Next Status</button>
-                        <button type="button" class="btn-sm is-danger" data-del-inbox="enquiries:${i}" aria-label="Delete">${icon('trash', 14)}</button>
+                        ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-inbox="enquiries:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
                       </div>
                     </td>
                   </tr>
@@ -862,7 +1183,7 @@
                     <td data-label="Action">
                       <div class="cms-table-actions">
                         <button type="button" class="btn-sm is-success" data-cycle-status="applications:${i}">Next Status</button>
-                        <button type="button" class="btn-sm is-danger" data-del-inbox="applications:${i}" aria-label="Delete">${icon('trash', 14)}</button>
+                        ${isOwner ? `<button type="button" class="btn-sm is-danger" data-del-inbox="applications:${i}" aria-label="Delete">${icon('trash', 14)}</button>` : ''}
                       </div>
                     </td>
                   </tr>
@@ -873,79 +1194,6 @@
         </div>
       `;
     }
-
-    if (tab === 'users') {
-      const activeAdmin = (data.users || []).find((u) => session && u.id === session.id && u.role === 'admin')
-        || (data.users || []).find((u) => u.role === 'admin');
-      return `
-        ${activeAdmin ? `
-          <div class="cms-panel">
-            <div class="cms-panel-header">
-              <div>
-                <h2 class="h5-body">Administrator Login Details</h2>
-                <p class="body-r" style="font-size:0.84rem;">Manage the dedicated Admin CMS sign-in email and password (used at Admin Sign In).</p>
-              </div>
-              <span class="status-badge is-active">Dedicated Admin Account</span>
-            </div>
-            <form id="admin-creds-form" data-admin-user-id="${esc(activeAdmin.id)}">
-              <div class="cms-form-grid">
-                <div class="form-group">
-                  <label class="form-label">Administrator Name</label>
-                  <input type="text" name="name" class="form-input" required value="${esc(activeAdmin.name)}" />
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Admin Login Email</label>
-                  <input type="email" name="email" class="form-input" required value="${esc(activeAdmin.email)}" />
-                </div>
-                <div class="form-group">
-                  <label class="form-label">New Password (leave blank to keep current)</label>
-                  <input type="password" name="password" class="form-input" minlength="6" placeholder="Minimum 6 characters" autocomplete="new-password" />
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Confirm New Password</label>
-                  <input type="password" name="confirmPassword" class="form-input" minlength="6" placeholder="Re-enter new password" autocomplete="new-password" />
-                </div>
-              </div>
-              <div style="margin-top:16px;display:flex;justify-content:flex-end;">
-                <button type="submit" class="btn-sm is-blue">Save Admin Login Details</button>
-              </div>
-            </form>
-          </div>
-        ` : ''}
-
-        <div class="cms-panel">
-          <div class="cms-panel-header">
-            <div>
-              <h2 class="h5-body">Portal Users &amp; Approval Provisioning</h2>
-              <p class="body-r" style="font-size:0.84rem;">Approve pending Client/Employee access requests or manage existing portal accounts.</p>
-            </div>
-          </div>
-          <div class="cms-table-wrap">
-            <table class="cms-table">
-              <thead><tr><th>Name</th><th>Email</th><th>Organisation</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
-              <tbody>
-                ${(data.users || []).map((u, i) => `
-                  <tr>
-                    <td data-label="Name"><strong>${esc(u.name)}</strong></td>
-                    <td data-label="Email" style="word-break:break-word;">${esc(u.email)}</td>
-                    <td data-label="Organisation">${esc(u.organisation || '—')}</td>
-                    <td data-label="Role"><span class="card-num-badge">${esc(u.role)}</span></td>
-                    <td data-label="Status"><span class="status-badge is-${esc(u.status)}">${esc(u.status)}</span></td>
-                    <td data-label="Actions">
-                      <div class="cms-table-actions">
-                        ${u.status !== 'active' ? `<button type="button" class="btn-sm is-success" data-approve-user="${i}">Approve</button>` : ''}
-                        ${u.role !== 'admin' ? `<button type="button" class="btn-sm is-danger" data-del-user="${i}" aria-label="Delete">${icon('trash', 14)}</button>` : '<span style="font-size:0.78rem;color:var(--w-g500);">Primary Admin</span>'}
-                      </div>
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
     return '';
   }
 
@@ -975,7 +1223,7 @@
     reader.readAsDataURL(file);
   }
 
-  function bindAdmin(rerenderFn) {
+  function bindPortalDrawer(logoutRoute) {
     const sidebar = document.getElementById('portal-sidebar');
     const backdrop = document.getElementById('portal-backdrop');
     const mobToggle = document.getElementById('portal-mobile-toggle');
@@ -995,61 +1243,20 @@
     if (sidebarClose) sidebarClose.addEventListener('click', closeDrawer);
     if (backdrop) backdrop.addEventListener('click', closeDrawer);
 
-    document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeAdminTab = btn.getAttribute('data-admin-tab');
-        closeDrawer();
-        rerenderFn();
-      });
-    });
-
     const logoutBtn = document.getElementById('portal-logout-btn');
     if (logoutBtn) {
       logoutBtn.addEventListener('click', () => {
+        global.WindallsStore.logActivity('Portal Sign Out', 'Signed out of Windalls workspace.');
         global.WindallsStore.logout();
         global.WindallsApp.toast('Signed out successfully.', 'info');
-        location.hash = '#/admin-login';
+        location.hash = logoutRoute || '#/login';
       });
     }
+    return closeDrawer;
+  }
 
-    const doExport = () => {
-      global.WindallsStore.exportJSON();
-      global.WindallsApp.toast('Exported windalls-site-data.json', 'success');
-    };
-    const exp1 = document.getElementById('cms-export-btn');
-    const exp2 = document.getElementById('cms-export-btn-2');
-    if (exp1) exp1.addEventListener('click', doExport);
-    if (exp2) exp2.addEventListener('click', doExport);
-
-    const impInput = document.getElementById('cms-import-input');
-    if (impInput) {
-      impInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            global.WindallsStore.importJSON(reader.result);
-            global.WindallsApp.toast('CMS data imported successfully!', 'success');
-            rerenderFn();
-          } catch (err) {
-            global.WindallsApp.toast('Import failed: ' + err.message, 'error');
-          }
-        };
-        reader.readAsText(file);
-      });
-    }
-
-    const resetBtn = document.getElementById('cms-reset-btn');
-    if (resetBtn) {
-      resetBtn.addEventListener('click', () => {
-        if (confirm('Reset all Windalls website content, logos and images back to defaults?')) {
-          global.WindallsStore.resetToDefaults();
-          global.WindallsApp.toast('Website content reset to defaults.', 'info');
-          rerenderFn();
-        }
-      });
-    }
+  function bindPortalCmsActions(rerenderFn, opts) {
+    const isOwner = !!(opts && opts.isOwner);
 
     // Live URL typing updates thumbnail preview immediately
     document.querySelectorAll('[data-cms-path]').forEach((input) => {
@@ -1072,6 +1279,7 @@
         if (textInput) textInput.value = sel.value;
         if (preview) preview.src = sel.value;
         global.WindallsStore.update((d) => setByPath(d, path, sel.value));
+        global.WindallsStore.logActivity('Media Updated', `Updated image preset for ${path}.`);
         global.WindallsApp.toast('Updated & published live!', 'success');
       });
     });
@@ -1089,6 +1297,7 @@
           if (textInput) textInput.value = optimizedUrl;
           if (preview) preview.src = optimizedUrl;
           global.WindallsStore.update((d) => setByPath(d, path, optimizedUrl));
+          global.WindallsStore.logActivity('Image Uploaded', `Uploaded new media for ${path}.`);
           global.WindallsApp.toast('Uploaded & published live!', 'success');
         });
       });
@@ -1109,9 +1318,97 @@
             }
           });
         });
+        global.WindallsStore.logActivity('Workspace Saved', 'Saved & published live website or project updates.');
         global.WindallsApp.toast('All changes saved and published live!', 'success');
       });
     });
+
+    // Projects, Shifts & Checklist CRUD
+    const addProject = document.getElementById('cms-add-project');
+    if (addProject) {
+      addProject.addEventListener('click', () => {
+        global.WindallsStore.update((d) => {
+          if (!d.portalData) d.portalData = {};
+          if (!Array.isArray(d.portalData.projects)) d.portalData.projects = [];
+          const num = String(d.portalData.projects.length + 1).padStart(2, '0');
+          d.portalData.projects.unshift({
+            id: `PRJ-2026-${num}`,
+            name: 'New Commercial Cleaning Contract',
+            clientEmail: 'client@windalls.com.au',
+            clientName: 'Commercial Client',
+            projectHead: 'Daniel Brooks — Operations Supervisor',
+            projectHeadEmail: 'staff@windalls.com.au',
+            projectHeadPhone: '0412 880 310',
+            workersText: 'Liam Cooper (Lead Specialist)',
+            workerEmails: 'employee@windalls.com.au',
+            startDate: new Date().toISOString().slice(0, 10),
+            deadline: '2027-06-30',
+            schedule: 'Mon–Fri · 6:00 PM – 9:00 PM',
+            status: 'Active',
+            progress: 25,
+            inspectionScore: 'Scheduled',
+            nextPeriodic: 'To be scheduled',
+            scope: 'Describe cleaning specification, areas covered, and quality KPIs.'
+          });
+        });
+        global.WindallsStore.logActivity('Project Added', 'Created a new client project assignment.');
+        rerenderFn();
+      });
+    }
+    const addShift = document.getElementById('cms-add-shift');
+    if (addShift) {
+      addShift.addEventListener('click', () => {
+        global.WindallsStore.update((d) => {
+          if (!d.portalData) d.portalData = {};
+          if (!Array.isArray(d.portalData.employeeShifts)) d.portalData.employeeShifts = [];
+          d.portalData.employeeShifts.unshift({
+            id: 'sh-' + Date.now(),
+            site: 'New Assigned Site',
+            date: 'Upcoming',
+            time: '6:00 PM – 9:00 PM',
+            status: 'assigned',
+            instructions: 'Standard commercial cleaning protocol and checklist.'
+          });
+        });
+        rerenderFn();
+      });
+    }
+    const addChk = document.getElementById('cms-add-chk');
+    if (addChk) {
+      addChk.addEventListener('click', () => {
+        global.WindallsStore.update((d) => {
+          if (!d.portalData) d.portalData = {};
+          if (!Array.isArray(d.portalData.employeeChecklists)) d.portalData.employeeChecklists = [];
+          d.portalData.employeeChecklists.push({ id: 'chk-' + Date.now(), task: 'New site cleaning task', done: false });
+        });
+        rerenderFn();
+      });
+    }
+
+    if (isOwner) {
+      document.querySelectorAll('[data-del-project]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-del-project'));
+          global.WindallsStore.update((d) => { d.portalData.projects.splice(i, 1); });
+          global.WindallsStore.logActivity('Project Removed', 'Removed a project entry.');
+          rerenderFn();
+        });
+      });
+      document.querySelectorAll('[data-del-shift]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-del-shift'));
+          global.WindallsStore.update((d) => { d.portalData.employeeShifts.splice(i, 1); });
+          rerenderFn();
+        });
+      });
+      document.querySelectorAll('[data-del-chk]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-del-chk'));
+          global.WindallsStore.update((d) => { d.portalData.employeeChecklists.splice(i, 1); });
+          rerenderFn();
+        });
+      });
+    }
 
     // Add / Delete Services
     document.querySelectorAll('[data-add-service]').forEach((btn) => {
@@ -1210,22 +1507,146 @@
       btn.addEventListener('click', () => {
         const [col, idx] = btn.getAttribute('data-cycle-status').split(':');
         const order = ['new', 'review', 'completed'];
+        let nextSt = '';
         global.WindallsStore.update((d) => {
           const item = d[col][Number(idx)];
-          if (item) item.status = order[(order.indexOf(item.status) + 1) % order.length];
+          if (item) {
+            item.status = order[(order.indexOf(item.status) + 1) % order.length];
+            nextSt = item.status;
+          }
         });
+        global.WindallsStore.logActivity('Enquiry Status Changed', `Updated ${col} item #${Number(idx) + 1} to "${nextSt}".`);
         rerenderFn();
       });
     });
-    document.querySelectorAll('[data-del-inbox]').forEach((btn) => {
+    if (isOwner) {
+      document.querySelectorAll('[data-del-inbox]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [col, idx] = btn.getAttribute('data-del-inbox').split(':');
+          global.WindallsStore.update((d) => { d[col].splice(Number(idx), 1); });
+          global.WindallsStore.logActivity('Inbox Item Deleted', `Removed entry from ${col}.`);
+          rerenderFn();
+        });
+      });
+    }
+  }
+
+  function bindAdmin(rerenderFn) {
+    const closeDrawer = bindPortalDrawer('#/admin-login');
+
+    document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const [col, idx] = btn.getAttribute('data-del-inbox').split(':');
-        global.WindallsStore.update((d) => { d[col].splice(Number(idx), 1); });
+        activeAdminTab = btn.getAttribute('data-admin-tab');
+        closeDrawer();
         rerenderFn();
       });
     });
 
-    // Admin Credentials Update
+    const doExport = () => {
+      global.WindallsStore.exportJSON();
+      global.WindallsStore.logActivity('Backup Exported', 'Downloaded windalls-site-data.json backup.');
+      global.WindallsApp.toast('Exported windalls-site-data.json', 'success');
+    };
+    const exp1 = document.getElementById('cms-export-btn');
+    const exp2 = document.getElementById('cms-export-btn-2');
+    if (exp1) exp1.addEventListener('click', doExport);
+    if (exp2) exp2.addEventListener('click', doExport);
+
+    const impInput = document.getElementById('cms-import-input');
+    if (impInput) {
+      impInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            global.WindallsStore.importJSON(reader.result);
+            global.WindallsStore.logActivity('Backup Imported', 'Restored site data from JSON backup.');
+            global.WindallsApp.toast('CMS data imported successfully!', 'success');
+            rerenderFn();
+          } catch (err) {
+            global.WindallsApp.toast('Import failed: ' + err.message, 'error');
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    const clearLogsBtn = document.getElementById('cms-clear-logs-btn');
+    if (clearLogsBtn) {
+      clearLogsBtn.addEventListener('click', () => {
+        if (confirm('Clear all recorded activity tracking logs?')) {
+          global.WindallsStore.update((d) => { d.activityLogs = []; });
+          global.WindallsStore.logActivity('Logs Cleared', 'Owner cleared older tracking entries.');
+          rerenderFn();
+        }
+      });
+    }
+
+    const resetBtn = document.getElementById('cms-reset-btn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        if (confirm('Reset all Windalls website content, logos and images back to defaults?')) {
+          global.WindallsStore.resetToDefaults();
+          global.WindallsApp.toast('Website content reset to defaults.', 'info');
+          rerenderFn();
+        }
+      });
+    }
+
+    bindPortalCmsActions(rerenderFn, { isOwner: true });
+
+    // Owner: Create New Account Form
+    const createUserForm = document.getElementById('owner-create-user-form');
+    if (createUserForm) {
+      createUserForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(createUserForm);
+        const res = global.WindallsStore.createAccount({
+          name: String(fd.get('name') || ''),
+          role: String(fd.get('role') || 'client'),
+          email: String(fd.get('email') || ''),
+          userCode: String(fd.get('userCode') || ''),
+          organisation: String(fd.get('organisation') || ''),
+          password: String(fd.get('password') || ''),
+          status: 'active'
+        });
+        if (!res.ok) {
+          global.WindallsApp.toast(res.error, 'error');
+          return;
+        }
+        global.WindallsApp.toast(`Account created! ID: ${res.user.userCode}`, 'success');
+        rerenderFn();
+      });
+    }
+
+    // Owner: User Role Filter
+    document.querySelectorAll('[data-user-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeUserRoleFilter = btn.getAttribute('data-user-filter') || 'all';
+        rerenderFn();
+      });
+    });
+
+    // Owner: Role Selector
+    document.querySelectorAll('[data-change-role]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const idx = Number(sel.getAttribute('data-change-role'));
+        const newRole = sel.value;
+        let userName = '';
+        global.WindallsStore.update((d) => {
+          if (d.users[idx] && d.users[idx].role !== 'admin') {
+            d.users[idx].role = newRole;
+            userName = d.users[idx].name;
+          }
+        });
+        global.WindallsStore.logActivity('Role Updated', `Changed ${userName} role to ${newRole}.`);
+        global.WindallsApp.toast(`${userName} is now ${newRole}.`, 'success');
+        rerenderFn();
+      });
+    });
+
+    // Owner Credentials Update
     const adminCredsForm = document.getElementById('admin-creds-form');
     if (adminCredsForm) {
       adminCredsForm.addEventListener('submit', (e) => {
@@ -1247,35 +1668,321 @@
           global.WindallsApp.toast(res.error, 'error');
           return;
         }
-        global.WindallsApp.toast('Administrator login details updated!', 'success');
+        global.WindallsApp.toast('Owner login details updated!', 'success');
         rerenderFn();
       });
     }
 
-    // User Approvals
-    document.querySelectorAll('[data-approve-user]').forEach((btn) => {
+    // Owner: Approve / Reject / Suspend / Delete Users
+    document.querySelectorAll('[data-set-user-status]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const i = Number(btn.getAttribute('data-approve-user'));
-        global.WindallsStore.update((d) => { d.users[i].status = 'active'; });
-        global.WindallsApp.toast('User account approved!', 'success');
+        const [idxStr, nextStatus] = btn.getAttribute('data-set-user-status').split(':');
+        const i = Number(idxStr);
+        let targetName = '';
+        global.WindallsStore.update((d) => {
+          if (d.users[i] && d.users[i].role !== 'admin') {
+            d.users[i].status = nextStatus;
+            targetName = d.users[i].name;
+          }
+        });
+        global.WindallsStore.logActivity('Account Status Updated', `${targetName} marked as ${nextStatus}.`);
+        global.WindallsApp.toast(`${targetName}: ${nextStatus}`, nextStatus === 'active' ? 'success' : 'info');
         rerenderFn();
       });
     });
     document.querySelectorAll('[data-del-user]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const i = Number(btn.getAttribute('data-del-user'));
-        global.WindallsStore.update((d) => { d.users.splice(i, 1); });
+        let removedName = '';
+        global.WindallsStore.update((d) => {
+          if (d.users[i] && d.users[i].role !== 'admin') {
+            removedName = d.users[i].name;
+            d.users.splice(i, 1);
+          }
+        });
+        if (removedName) {
+          global.WindallsStore.logActivity('Account Deleted', `Deleted portal user ${removedName}.`);
+          global.WindallsApp.toast(`Deleted account for ${removedName}.`, 'info');
+        }
         rerenderFn();
       });
     });
   }
 
   /* ========================================================================
-     CLIENT PORTAL & EMPLOYEE PORTAL
+     STAFF OPERATIONS PORTAL (Website Maintenance, Mail Inbox & Notifications)
+     Strictly hides Danger Zone, Audit Tracking & Owner/Staff/Client People Admin
+     ======================================================================== */
+  function renderStaffPortal(data, session) {
+    const b = data.brand || {};
+    const newProposals = (data.proposals || []).filter((p) => p.status === 'new').length;
+    const newEnquiries = (data.enquiries || []).filter((e) => e.status === 'new').length;
+    const newApps = (data.applications || []).filter((a) => a.status === 'new' || a.status === 'review').length;
+    const totalMailUnread = newProposals + newEnquiries + newApps;
+    const pendingEmployees = (data.users || []).filter((u) => u.role === 'employee' && u.status === 'pending').length;
+    const projectsCount = ((data.portalData && data.portalData.projects) || []).length;
+
+    const navGroups = [
+      {
+        heading: 'Staff Operations',
+        items: [
+          { id: 'staff-overview', label: 'Notifications & Alerts', ic: 'grid', count: totalMailUnread + pendingEmployees || null },
+          { id: 'inbox', label: 'Mail & Enquiries', ic: 'inbox', count: totalMailUnread || null },
+          { id: 'projects', label: 'Projects & Shifts', ic: 'building', count: projectsCount },
+          { id: 'emp-approvals', label: 'Employee Approvals', ic: 'user', count: pendingEmployees || null }
+        ]
+      },
+      {
+        heading: 'Website Maintenance',
+        items: [
+          { id: 'logos-media', label: 'Logos & All Images', ic: 'sparkles' },
+          { id: 'brand', label: 'Brand & Contact Info', ic: 'settings' },
+          { id: 'home', label: '01 · Home Page', ic: 'home' },
+          { id: 'about', label: '02 · About Windalls', ic: 'building' },
+          { id: 'services', label: '03 · Our Services', ic: 'layers' },
+          { id: 'industries', label: '04 · Industries (14)', ic: 'globe' },
+          { id: 'approach-quality', label: '05–06 · Approach & Quality', ic: 'shieldCheck' },
+          { id: 'insights', label: '07 · Insights Blog', ic: 'fileText', count: (data.insights || []).length },
+          { id: 'careers', label: '08 · Careers & Sites', ic: 'user' }
+        ]
+      }
+    ];
+
+    const tabTitles = {
+      'staff-overview': 'Staff Notifications & Operations',
+      'inbox': 'Mail, Proposals & Enquiries Handling',
+      'projects': 'Active Projects, Shifts & Tasks',
+      'emp-approvals': 'Employee Access Requests',
+      'logos-media': 'Website Media & Image Maintenance',
+      'brand': 'Brand & Contact Details',
+      'home': '01 · Home Page Maintenance',
+      'about': '02 · About Windalls Maintenance',
+      'services': '03 · Services Maintenance',
+      'industries': '04 · Industries Maintenance',
+      'approach-quality': '05–06 · Approach & Quality Maintenance',
+      'insights': '07 · Insights Blog Maintenance',
+      'careers': '08 · Careers & Sites Maintenance'
+    };
+
+    return `
+      <div class="portal-shell">
+        <div class="portal-backdrop" id="portal-backdrop"></div>
+        <aside class="portal-sidebar" id="portal-sidebar">
+          <div class="portal-sidebar-header">
+            <a href="#/" style="display:flex;align-items:center;gap:9px;min-width:0;">
+              <img src="${esc(b.logoMark || 'assets/logos/windalls-mark-blue-white.svg')}" alt="" style="width:26px;height:26px;object-fit:contain;flex-shrink:0;" />
+              <img src="${esc(b.logoWordmarkWhite || 'assets/logos/windalls-wordmark-white.svg')}" alt="Windalls" style="height:18px;width:auto;object-fit:contain;" />
+            </a>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <span class="portal-role-tag">Staff</span>
+              <button type="button" class="portal-sidebar-close" id="portal-sidebar-close" aria-label="Close Menu">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <nav class="portal-nav">
+            ${navGroups.map((g) => `
+              <div class="portal-nav-section">${g.heading}</div>
+              ${g.items.map((item) => `
+                <button type="button" class="portal-nav-btn ${activeStaffTab === item.id ? 'is-active' : ''}" data-staff-tab="${item.id}">
+                  <span class="portal-nav-btn-left">${icon(item.ic, 16)}<span>${item.label}</span></span>
+                  ${item.count ? `<span class="portal-nav-count">${item.count}</span>` : ''}
+                </button>
+              `).join('')}
+            `).join('')}
+          </nav>
+
+          <div class="portal-sidebar-footer">
+            <a href="#/" class="portal-nav-btn">
+              <span class="portal-nav-btn-left">${icon('eye', 16)}<span>View Live Website</span></span>
+            </a>
+            <button type="button" class="portal-nav-btn" id="portal-logout-btn">
+              <span class="portal-nav-btn-left">${icon('logout', 16)}<span>Sign Out (${esc(session.name.split(' ')[0])})</span></span>
+            </button>
+          </div>
+        </aside>
+
+        <div class="portal-main">
+          <header class="portal-topbar">
+            <div class="portal-topbar-left">
+              <button type="button" class="portal-mobile-toggle" id="portal-mobile-toggle" aria-label="Toggle Menu">${icon('menu', 20)}</button>
+              <div class="portal-topbar-title-wrap">
+                <div class="portal-topbar-title">${esc(tabTitles[activeStaffTab] || 'Staff Workspace')}</div>
+                <div class="portal-topbar-sub">Staff ID: ${esc(session.userCode || 'STF')} · ${esc(session.name)}</div>
+              </div>
+            </div>
+            <div class="portal-topbar-actions">
+              <a href="#/" class="btn-sm is-blue">${icon('eye', 15)} <span>Live Site</span></a>
+            </div>
+          </header>
+
+          <main class="portal-content">
+            ${renderStaffTabBody(activeStaffTab, data, session)}
+          </main>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderStaffTabBody(tab, data, session) {
+    const allowedCms = ['logos-media', 'brand', 'home', 'about', 'services', 'industries', 'approach-quality', 'insights', 'careers'];
+    if (allowedCms.includes(tab)) {
+      return renderAdminTabBody(tab, data, session);
+    }
+    if (tab === 'inbox' || tab === 'projects') {
+      return renderCommonOperationsTab(tab, data, { isOwner: false });
+    }
+    if (tab === 'emp-approvals') {
+      const empUsers = (data.users || []).map((u, idx) => ({ u, idx })).filter(({ u }) => u.role === 'employee');
+      return `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <span class="cms-section-badge">Employee Onboarding</span>
+              <h2 class="h5-body">Employee Access Approvals (${empUsers.length})</h2>
+              <p class="body-r" style="font-size:0.84rem;">Approve or decline field employee portal requests so approved staff can view their assigned work.</p>
+            </div>
+          </div>
+          <div class="cms-table-wrap">
+            <table class="cms-table">
+              <thead><tr><th>Employee ID</th><th>Name</th><th>Email</th><th>Team</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                ${empUsers.map(({ u, idx }) => `
+                  <tr>
+                    <td data-label="Employee ID"><span class="card-num-badge">${esc(u.userCode || u.id)}</span></td>
+                    <td data-label="Name"><strong>${esc(u.name)}</strong></td>
+                    <td data-label="Email" style="word-break:break-word;">${esc(u.email)}</td>
+                    <td data-label="Team">${esc(u.organisation || 'Field Team')}</td>
+                    <td data-label="Status"><span class="status-badge is-${esc(u.status === 'rejected' || u.status === 'suspended' ? 'draft' : u.status)}">${esc(u.status)}</span></td>
+                    <td data-label="Action">
+                      <div class="cms-table-actions">
+                        ${u.status !== 'active' ? `<button type="button" class="btn-sm is-success" data-staff-emp-status="${idx}:active">Approve Employee</button>` : '<span style="font-size:0.78rem;color:#15803D;font-weight:600;">Active Access</span>'}
+                        ${u.status === 'pending' ? `<button type="button" class="btn-sm is-danger" data-staff-emp-status="${idx}:rejected">Decline</button>` : ''}
+                      </div>
+                    </td>
+                  </tr>
+                `).join('') || '<tr><td colspan="6" class="cms-td-empty" style="color:var(--w-g500);">No employee accounts found.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // Default: staff-overview
+    const proposals = data.proposals || [];
+    const enquiries = data.enquiries || [];
+    const apps = data.applications || [];
+    const pendingEmp = (data.users || []).filter((u) => u.role === 'employee' && u.status === 'pending');
+    const projects = (data.portalData && data.portalData.projects) || [];
+    const notifications = [
+      ...proposals.filter((p) => p.status === 'new').map((p) => ({ tag: 'Proposal Mail', title: `${p.name} (${p.company})`, sub: `${p.serviceType} · ${p.date}`, target: 'inbox' })),
+      ...enquiries.filter((e) => e.status === 'new').map((e) => ({ tag: 'Contact Mail', title: `${e.subject} — ${e.name}`, sub: `${e.category} · ${e.date}`, target: 'inbox' })),
+      ...apps.filter((a) => a.status === 'new' || a.status === 'review').map((a) => ({ tag: a.type, title: a.name, sub: `${a.location} · ${a.date}`, target: 'inbox' })),
+      ...pendingEmp.map((u) => ({ tag: 'Employee Request', title: `${u.name} (${u.email})`, sub: `Waiting approval · ${u.organisation || 'Field Team'}`, target: 'emp-approvals' }))
+    ];
+
+    return `
+      <div class="admin-hero-banner">
+        <div>
+          <span class="label-caps" style="color:#8FC4FF;margin-bottom:6px;">Windalls Staff Operations · ${esc(session.userCode || 'STF')}</span>
+          <h1>Welcome, ${esc(session.name)}.</h1>
+          <p>Handle incoming mail &amp; client enquiries, approve pending employee portal requests, coordinate project schedules, and keep website pages maintained.</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="btn-sm is-white" data-staff-tab="inbox">${icon('inbox', 15)} <span>Open Mail &amp; Enquiries</span></button>
+          <button type="button" class="btn-sm is-blue" style="border:1px solid rgba(255,255,255,0.28);" data-staff-tab="projects">${icon('building', 15)} <span>Projects &amp; Shifts</span></button>
+        </div>
+      </div>
+
+      <div class="admin-stats-grid">
+        <div class="admin-stat-card">
+          <span class="label-caps">Unread Mail / Leads</span>
+          <div class="admin-stat-val">${proposals.filter((p) => p.status === 'new').length + enquiries.filter((e) => e.status === 'new').length}</div>
+        </div>
+        <div class="admin-stat-card">
+          <span class="label-caps">Pending Employees</span>
+          <div class="admin-stat-val">${pendingEmp.length}</div>
+        </div>
+        <div class="admin-stat-card">
+          <span class="label-caps">Active Projects</span>
+          <div class="admin-stat-val">${projects.length}</div>
+        </div>
+        <div class="admin-stat-card">
+          <span class="label-caps">Published Articles</span>
+          <div class="admin-stat-val">${(data.insights || []).filter((a) => a.published !== false).length}</div>
+        </div>
+      </div>
+
+      <div class="cms-panel">
+        <div class="cms-panel-header">
+          <div>
+            <span class="cms-section-badge">Live Alerts</span>
+            <h2 class="h5-body">Notifications &amp; Action Queue (${notifications.length})</h2>
+          </div>
+        </div>
+        <div class="cms-activity-list">
+          ${notifications.map((n) => `
+            <div class="cms-activity-row cms-notif-row">
+              <div>
+                <div class="cms-activity-meta">
+                  <span class="status-badge is-new">${esc(n.tag)}</span>
+                  <strong>${esc(n.title)}</strong>
+                </div>
+                <div style="font-size:0.82rem;color:var(--w-g500);margin-top:3px;">${esc(n.sub)}</div>
+              </div>
+              <button type="button" class="btn-sm is-ghost" data-staff-tab="${n.target}">Handle</button>
+            </div>
+          `).join('') || '<p class="body-r" style="color:var(--w-g500);">All caught up — no pending alerts or unread enquiries.</p>'}
+        </div>
+      </div>
+    `;
+  }
+
+  function bindStaffPortal(rerenderFn) {
+    const closeDrawer = bindPortalDrawer('#/login');
+
+    document.querySelectorAll('[data-staff-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeStaffTab = btn.getAttribute('data-staff-tab');
+        closeDrawer();
+        rerenderFn();
+      });
+    });
+
+    bindPortalCmsActions(rerenderFn, { isOwner: false });
+
+    document.querySelectorAll('[data-staff-emp-status]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [idxStr, nextStatus] = btn.getAttribute('data-staff-emp-status').split(':');
+        const i = Number(idxStr);
+        let empName = '';
+        global.WindallsStore.update((d) => {
+          if (d.users[i] && d.users[i].role === 'employee') {
+            d.users[i].status = nextStatus;
+            empName = d.users[i].name;
+          }
+        });
+        global.WindallsStore.logActivity('Employee Approval', `Staff marked employee ${empName} as ${nextStatus}.`);
+        global.WindallsApp.toast(`${empName}: ${nextStatus === 'active' ? 'Approved' : 'Declined'}`, nextStatus === 'active' ? 'success' : 'info');
+        rerenderFn();
+      });
+    });
+  }
+
+  /* ========================================================================
+     CLIENT PROJECT PORTAL & EMPLOYEE WORKSPACE
      ======================================================================== */
   function renderClientPortal(data, session) {
-    const pd = data.portalData;
+    const pd = data.portalData || {};
     const b = data.brand || {};
+    const allProjects = pd.projects || [];
+    const matchedProjects = allProjects.filter((pr) =>
+      pr.clientEmail && session.email && pr.clientEmail.trim().toLowerCase() === session.email.trim().toLowerCase()
+    );
+    const projects = matchedProjects.length ? matchedProjects : allProjects;
+
     return `
       <div class="portal-shell">
         <div class="portal-backdrop" id="portal-backdrop"></div>
@@ -1293,9 +2000,9 @@
             </div>
           </div>
           <nav class="portal-nav">
-            <div class="portal-nav-section">Client Dashboard</div>
-            <a href="#/portal/client" class="portal-nav-btn is-active"><span class="portal-nav-btn-left">${icon('building', 17)}<span>My Sites &amp; Reports</span></span></a>
-            <a href="#/request-proposal" class="portal-nav-btn"><span class="portal-nav-btn-left">${icon('sparkles', 17)}<span>Additional Services</span></span></a>
+            <div class="portal-nav-section">Client Portal</div>
+            <a href="#/portal/client" class="portal-nav-btn is-active"><span class="portal-nav-btn-left">${icon('building', 17)}<span>My Projects &amp; Team</span></span></a>
+            <a href="#/request-proposal" class="portal-nav-btn"><span class="portal-nav-btn-left">${icon('sparkles', 17)}<span>Request Additional Service</span></span></a>
             <a href="#/contact" class="portal-nav-btn"><span class="portal-nav-btn-left">${icon('chat', 17)}<span>Contact Operations</span></span></a>
           </nav>
           <div class="portal-sidebar-footer">
@@ -1306,28 +2013,88 @@
         <div class="portal-main">
           <header class="portal-topbar">
             <div class="portal-topbar-left">
-              <button type="button" class="portal-mobile-toggle" id="portal-mobile-toggle">${icon('menu', 20)}</button>
-              <div>
-                <div style="font-weight:700;">Welcome, ${esc(session.name)}</div>
-                <div style="font-size:0.78rem;color:var(--w-g500);">${esc(session.organisation || 'Windalls Commercial Client')}</div>
+              <button type="button" class="portal-mobile-toggle" id="portal-mobile-toggle" aria-label="Toggle Menu">${icon('menu', 20)}</button>
+              <div class="portal-topbar-title-wrap">
+                <div class="portal-topbar-title">Welcome, ${esc(session.name)}</div>
+                <div class="portal-topbar-sub">${esc(session.organisation || 'Windalls Commercial Client')} · ${esc(session.userCode || 'Client')}</div>
               </div>
             </div>
-            <span class="status-badge is-active">Active Contract</span>
+            <span class="status-badge is-active">${projects.length} Active Project${projects.length === 1 ? '' : 's'}</span>
           </header>
           <main class="portal-content">
-            <div class="cms-panel">
-              <div class="cms-panel-header"><h2 class="h5-body">Managed Sites &amp; Schedules</h2></div>
-              <div class="bento-2">
-                ${(pd.clientSites || []).map((st) => `
-                  <div class="cms-item-card" style="margin:0;">
-                    <h3 class="h6-body" style="font-weight:700;margin-bottom:8px;">${esc(st.name)}</h3>
-                    <p class="body-r" style="font-size:0.88rem;"><strong>Schedule:</strong> ${esc(st.schedule)}</p>
-                    <p class="body-r" style="font-size:0.88rem;"><strong>Latest Inspection:</strong> <span style="color:#15803D;font-weight:600;">${esc(st.lastInspection)}</span></p>
-                    <p class="body-r" style="font-size:0.88rem;"><strong>Next Periodic:</strong> ${esc(st.nextPeriodic)}</p>
-                  </div>
-                `).join('')}
+            <div class="admin-hero-banner">
+              <div>
+                <span class="label-caps" style="color:#8FC4FF;margin-bottom:6px;">Client Project Transparency · ${esc(session.organisation || session.name)}</span>
+                <h1>Track Your Project Team, Dates &amp; Quality Standards.</h1>
+                <p>View live progress on your sites, who leads your operations, which specialists are working on-site, start dates, deadlines, and compliance packs.</p>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <a href="#/request-proposal" class="btn-sm is-white">${icon('plus', 15)} <span>Request Extra Service</span></a>
               </div>
             </div>
+
+            ${projects.map((pr) => {
+              const workers = String(pr.workersText || '').split(',').map((w) => w.trim()).filter(Boolean);
+              const pct = Math.max(0, Math.min(100, Number(pr.progress || 0)));
+              return `
+                <div class="cms-panel client-project-card">
+                  <div class="cms-panel-header">
+                    <div>
+                      <span class="cms-section-badge">${esc(pr.id || 'PROJECT')}</span>
+                      <h2 class="h5-body">${esc(pr.name)}</h2>
+                    </div>
+                    <span class="status-badge is-${pr.status === 'Completed' || pr.status === 'Active' ? 'active' : 'new'}">${esc(pr.status || 'Active')}</span>
+                  </div>
+
+                  <div class="client-progress-box">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+                      <span style="font-size:0.82rem;font-weight:600;color:var(--w-navy);">Programme Progress &amp; Quality</span>
+                      <strong style="font-size:0.86rem;color:var(--w-blue);">${pct}% · ${esc(pr.inspectionScore || 'On Track')}</strong>
+                    </div>
+                    <div class="client-progress-track">
+                      <div class="client-progress-fill" style="width:${pct}%;"></div>
+                    </div>
+                  </div>
+
+                  <div class="client-meta-grid">
+                    <div class="client-meta-tile">
+                      <span class="label-caps">Start Date</span>
+                      <strong>${esc(pr.startDate || 'TBA')}</strong>
+                    </div>
+                    <div class="client-meta-tile">
+                      <span class="label-caps">Deadline / Term End</span>
+                      <strong>${esc(pr.deadline || 'Ongoing')}</strong>
+                    </div>
+                    <div class="client-meta-tile">
+                      <span class="label-caps">Service Schedule</span>
+                      <strong>${esc(pr.schedule || 'Scheduled')}</strong>
+                    </div>
+                    <div class="client-meta-tile">
+                      <span class="label-caps">Next Periodic Work</span>
+                      <strong>${esc(pr.nextPeriodic || 'Scheduled')}</strong>
+                    </div>
+                  </div>
+
+                  <div class="bento-2" style="margin-top:16px;gap:14px;">
+                    <div class="cms-item-card" style="margin:0;">
+                      <span class="label-caps" style="color:var(--w-blue);">Project Head / Supervisor</span>
+                      <div style="font-weight:700;font-size:1rem;color:var(--w-navy);margin:6px 0 4px;">${esc(pr.projectHead || 'Windalls Operations Manager')}</div>
+                      ${pr.projectHeadPhone ? `<div style="font-size:0.84rem;color:var(--w-g600);">Phone: <strong>${esc(pr.projectHeadPhone)}</strong></div>` : ''}
+                      ${pr.projectHeadEmail ? `<div style="font-size:0.84rem;color:var(--w-g600);">Email: <a href="mailto:${esc(pr.projectHeadEmail)}" style="color:var(--w-blue);word-break:break-word;">${esc(pr.projectHeadEmail)}</a></div>` : ''}
+                    </div>
+                    <div class="cms-item-card" style="margin:0;">
+                      <span class="label-caps" style="color:var(--w-blue);">Assigned Team Working On Site</span>
+                      <div class="client-workers-list" style="margin-top:8px;">
+                        ${workers.map((w) => `<span class="client-worker-pill">${icon('user', 13)} ${esc(w)}</span>`).join('') || '<span style="font-size:0.84rem;color:var(--w-g500);">Assigned Windalls certified team</span>'}
+                      </div>
+                    </div>
+                  </div>
+
+                  ${pr.scope ? `<p class="body-r" style="margin-top:14px;font-size:0.88rem;color:var(--w-g600);"><strong>Scope Summary:</strong> ${esc(pr.scope)}</p>` : ''}
+                </div>
+              `;
+            }).join('')}
+
             <div class="cms-panel">
               <div class="cms-panel-header"><h2 class="h5-body">Compliance &amp; Inspection Documents</h2></div>
               ${(pd.clientDocuments || []).map((doc) => `
@@ -1344,8 +2111,16 @@
   }
 
   function renderEmployeePortal(data, session) {
-    const pd = data.portalData;
+    const pd = data.portalData || {};
     const b = data.brand || {};
+    const allProjects = pd.projects || [];
+    const assignedProjects = allProjects.filter((pr) => {
+      const em = String(pr.workerEmails || '').toLowerCase();
+      const wt = String(pr.workersText || '').toLowerCase();
+      return (session.email && em.includes(session.email.toLowerCase())) || (session.name && wt.includes(session.name.toLowerCase()));
+    });
+    const clockedIn = sessionStorage.getItem('windalls_emp_clocked_in') === '1';
+
     return `
       <div class="portal-shell">
         <div class="portal-backdrop" id="portal-backdrop"></div>
@@ -1356,15 +2131,15 @@
               <img src="${esc(b.logoWordmarkWhite || 'assets/logos/windalls-wordmark-white.svg')}" alt="Windalls" style="height:18px;width:auto;" />
             </a>
             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-              <span class="portal-role-tag">Staff</span>
+              <span class="portal-role-tag">Employee</span>
               <button type="button" class="portal-sidebar-close" id="portal-sidebar-close" aria-label="Close Menu">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
               </button>
             </div>
           </div>
           <nav class="portal-nav">
-            <div class="portal-nav-section">Employee Operations</div>
-            <a href="#/portal/employee" class="portal-nav-btn is-active"><span class="portal-nav-btn-left">${icon('clock', 17)}<span>Assigned Shifts &amp; Tasks</span></span></a>
+            <div class="portal-nav-section">Employee Workspace</div>
+            <a href="#/portal/employee" class="portal-nav-btn is-active"><span class="portal-nav-btn-left">${icon('clock', 17)}<span>My Shifts &amp; Tasks</span></span></a>
             <a href="#/quality-compliance" class="portal-nav-btn"><span class="portal-nav-btn-left">${icon('shieldCheck', 17)}<span>WHS &amp; Quality Standards</span></span></a>
           </nav>
           <div class="portal-sidebar-footer">
@@ -1375,21 +2150,52 @@
         <div class="portal-main">
           <header class="portal-topbar">
             <div class="portal-topbar-left">
-              <button type="button" class="portal-mobile-toggle" id="portal-mobile-toggle">${icon('menu', 20)}</button>
-              <div>
-                <div style="font-weight:700;">Staff Portal · ${esc(session.name)}</div>
-                <div style="font-size:0.78rem;color:var(--w-g500);">${esc(session.organisation || 'Melbourne Operations')}</div>
+              <button type="button" class="portal-mobile-toggle" id="portal-mobile-toggle" aria-label="Toggle Menu">${icon('menu', 20)}</button>
+              <div class="portal-topbar-title-wrap">
+                <div class="portal-topbar-title">My Work · ${esc(session.name)}</div>
+                <div class="portal-topbar-sub">ID: ${esc(session.userCode || 'EMP')} · ${esc(session.organisation || 'Field Operations')}</div>
               </div>
             </div>
-            <button type="button" class="btn-sm is-blue" id="emp-clock-btn">${icon('clock', 15)} <span>Clock In Shift</span></button>
+            <button type="button" class="btn-sm ${clockedIn ? 'is-success' : 'is-blue'}" id="emp-clock-btn" data-in="${clockedIn ? '1' : '0'}">${icon('clock', 15)} <span>${clockedIn ? 'Clocked In · Clock Out' : 'Clock In Shift'}</span></button>
           </header>
           <main class="portal-content">
+            <div class="admin-hero-banner">
+              <div>
+                <span class="label-caps" style="color:#8FC4FF;margin-bottom:6px;">Approved Field Specialist · ${esc(session.userCode || 'EMP')}</span>
+                <h1>Hello, ${esc(session.name)}.</h1>
+                <p>Review your assigned site projects, shift hours, supervisor contact details, and complete your daily site checklist below.</p>
+              </div>
+              <div>
+                <span class="status-badge is-active">${clockedIn ? 'On Shift Now' : 'Ready for Shift'}</span>
+              </div>
+            </div>
+
+            ${assignedProjects.length ? `
+              <div class="cms-panel">
+                <div class="cms-panel-header"><h2 class="h5-body">My Assigned Projects (${assignedProjects.length})</h2></div>
+                <div class="bento-2">
+                  ${assignedProjects.map((pr) => `
+                    <div class="cms-item-card" style="margin:0;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                        <span class="card-num-badge">${esc(pr.id)}</span>
+                        <span class="status-badge is-active">${esc(pr.status)}</span>
+                      </div>
+                      <h3 class="h6-body" style="font-weight:700;margin-bottom:8px;">${esc(pr.name)}</h3>
+                      <p class="body-r" style="font-size:0.85rem;margin-bottom:4px;"><strong>Schedule:</strong> ${esc(pr.schedule)}</p>
+                      <p class="body-r" style="font-size:0.85rem;margin-bottom:4px;"><strong>Project Head:</strong> ${esc(pr.projectHead)} ${pr.projectHeadPhone ? `(${esc(pr.projectHeadPhone)})` : ''}</p>
+                      <p class="body-r" style="font-size:0.85rem;"><strong>Dates:</strong> ${esc(pr.startDate)} → ${esc(pr.deadline)}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
             <div class="cms-panel">
-              <div class="cms-panel-header"><h2 class="h5-body">Assigned Shifts &amp; Site Instructions</h2></div>
+              <div class="cms-panel-header"><h2 class="h5-body">Shift Instructions &amp; Schedules</h2></div>
               <div class="bento-2">
                 ${(pd.employeeShifts || []).map((sh) => `
                   <div class="cms-item-card" style="margin:0;">
-                    <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
                       <strong>${esc(sh.site)}</strong>
                       <span class="status-badge is-new">${esc(sh.date)}</span>
                     </div>
@@ -1399,11 +2205,12 @@
                 `).join('')}
               </div>
             </div>
+
             <div class="cms-panel">
               <div class="cms-panel-header"><h2 class="h5-body">Digital Cleaning Checklist</h2></div>
               ${(pd.employeeChecklists || []).map((chk, idx) => `
                 <label class="cms-item-card" style="display:flex;align-items:center;gap:12px;cursor:pointer;">
-                  <input type="checkbox" ${chk.done ? 'checked' : ''} data-emp-chk="${idx}" style="width:18px;height:18px;accent-color:var(--w-blue);" />
+                  <input type="checkbox" ${chk.done ? 'checked' : ''} data-emp-chk="${idx}" style="width:18px;height:18px;accent-color:var(--w-blue);flex-shrink:0;" />
                   <span style="${chk.done ? 'text-decoration:line-through;color:var(--w-g500);' : 'font-weight:500;'}">${esc(chk.task)}</span>
                 </label>
               `).join('')}
@@ -1415,42 +2222,31 @@
   }
 
   function bindSimplePortal(rerenderFn) {
-    const sidebar = document.getElementById('portal-sidebar');
-    const backdrop = document.getElementById('portal-backdrop');
-    const mobToggle = document.getElementById('portal-mobile-toggle');
-    const sidebarClose = document.getElementById('portal-sidebar-close');
-    const closeSimple = () => {
-      if (sidebar) sidebar.classList.remove('is-open');
-      if (backdrop) backdrop.classList.remove('is-open');
-    };
-    if (mobToggle && sidebar) {
-      mobToggle.addEventListener('click', () => {
-        const open = sidebar.classList.toggle('is-open');
-        if (backdrop) backdrop.classList.toggle('is-open', open);
-      });
-    }
-    if (sidebarClose) sidebarClose.addEventListener('click', closeSimple);
-    if (backdrop) backdrop.addEventListener('click', closeSimple);
-    const logoutBtn = document.getElementById('portal-logout-btn');
-    if (logoutBtn) {
-      logoutBtn.addEventListener('click', () => {
-        global.WindallsStore.logout();
-        location.hash = '#/login';
-      });
-    }
+    bindPortalDrawer('#/login');
+
     const clockBtn = document.getElementById('emp-clock-btn');
     if (clockBtn) {
       clockBtn.addEventListener('click', () => {
-        const clockedIn = clockBtn.dataset.in === '1';
-        clockBtn.dataset.in = clockedIn ? '0' : '1';
-        clockBtn.innerHTML = `${icon('clock', 15)} <span>${clockedIn ? 'Clock In Shift' : 'Clocked In · Tap to Clock Out'}</span>`;
-        global.WindallsApp.toast(clockedIn ? 'Shift clocked out & logged.' : 'Shift clocked in successfully!', 'success');
+        const wasIn = clockBtn.dataset.in === '1';
+        const nextIn = !wasIn;
+        sessionStorage.setItem('windalls_emp_clocked_in', nextIn ? '1' : '0');
+        global.WindallsStore.logActivity(
+          nextIn ? 'Employee Clock In' : 'Employee Clock Out',
+          nextIn ? 'Employee clocked in to shift.' : 'Employee clocked out from shift.'
+        );
+        global.WindallsApp.toast(nextIn ? 'Shift clocked in successfully!' : 'Shift clocked out & logged.', 'success');
+        rerenderFn();
       });
     }
     document.querySelectorAll('[data-emp-chk]').forEach((box) => {
       box.addEventListener('change', () => {
         const idx = Number(box.getAttribute('data-emp-chk'));
-        global.WindallsStore.update((d) => { d.portalData.employeeChecklists[idx].done = box.checked; });
+        let taskTitle = '';
+        global.WindallsStore.update((d) => {
+          d.portalData.employeeChecklists[idx].done = box.checked;
+          taskTitle = d.portalData.employeeChecklists[idx].task;
+        });
+        global.WindallsStore.logActivity('Checklist Updated', `${box.checked ? 'Completed' : 'Reopened'}: ${taskTitle}`);
         rerenderFn();
       });
     });
@@ -1459,6 +2255,8 @@
   global.WindallsPortals = {
     renderAdmin,
     bindAdmin,
+    renderStaffPortal,
+    bindStaffPortal,
     renderClientPortal,
     renderEmployeePortal,
     bindSimplePortal

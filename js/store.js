@@ -147,6 +147,25 @@
             }
           } catch (e) {}
         }
+        const rolePrefix = { admin: 'ADM', staff: 'STF', employee: 'EMP', client: 'CLI' };
+        d.users.forEach((u, idx) => {
+          if (!u.userCode) {
+            const defMatch = defaults.users.find((du) => du.id === u.id || du.role === u.role && du.email === u.email);
+            u.userCode = (defMatch && defMatch.userCode) || `${rolePrefix[u.role] || 'USR'}-${100 + idx}`;
+          }
+        });
+        const defStaff = defaults.users.find((u) => u.role === 'staff');
+        if (defStaff && !d.users.some((u) => u.role === 'staff')) {
+          d.users.splice(1, 0, deepClone(defStaff));
+        }
+      }
+      if (!d.portalData && defaults.portalData) {
+        d.portalData = deepClone(defaults.portalData);
+      } else if (d.portalData && !Array.isArray(d.portalData.projects) && defaults.portalData && defaults.portalData.projects) {
+        d.portalData.projects = deepClone(defaults.portalData.projects);
+      }
+      if (!Array.isArray(d.activityLogs) && Array.isArray(defaults.activityLogs)) {
+        d.activityLogs = deepClone(defaults.activityLogs);
       }
       d.version = defaults.version;
       return true;
@@ -278,6 +297,32 @@
       });
     },
 
+    /* Activity Tracking Helper (Owner Visibility) */
+    logActivity(action, details, actorOverride) {
+      const d = this.get();
+      if (!Array.isArray(d.activityLogs)) d.activityLogs = [];
+      let actor = actorOverride;
+      if (!actor) {
+        try {
+          const raw = localStorage.getItem(SESSION_KEY);
+          actor = raw ? JSON.parse(raw) : null;
+        } catch (e) { actor = null; }
+      }
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const timestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      d.activityLogs.unshift({
+        id: 'log-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+        timestamp,
+        actor: (actor && actor.name) || 'Website Visitor',
+        role: (actor && actor.role) || 'public',
+        action: action || 'Update',
+        details: details || ''
+      });
+      if (d.activityLogs.length > 80) d.activityLogs.length = 80;
+      this.save(d);
+    },
+
     /* Authentication & Role-Based Portals */
     getSession() {
       try {
@@ -293,6 +338,7 @@
         }
         return {
           id: matched.id,
+          userCode: matched.userCode || '',
           name: matched.name,
           email: matched.email,
           role: matched.role,
@@ -303,32 +349,43 @@
       }
     },
 
-    login(email, password, options = {}) {
+    login(identifier, password, options = {}) {
       const users = this.get().users || [];
-      const normalizedEmail = (email || '').trim().toLowerCase();
+      const normalized = (identifier || '').trim().toLowerCase();
       const user = users.find(
-        (u) => u.email.trim().toLowerCase() === normalizedEmail && u.password === password
+        (u) =>
+          (u.email.trim().toLowerCase() === normalized ||
+            (u.userCode && u.userCode.trim().toLowerCase() === normalized)) &&
+          u.password === password
       );
-      if (!user) return { ok: false, error: 'Invalid email address or password.' };
+      if (!user) return { ok: false, error: 'Invalid email / ID or password.' };
+      if (user.status === 'pending') {
+        return { ok: false, error: 'Your account is pending approval from an administrator.' };
+      }
+      if (user.status === 'rejected') {
+        return { ok: false, error: 'Your access request was declined. Please contact Windalls HQ.' };
+      }
       if (user.status !== 'active') {
-        return { ok: false, error: 'Your account is pending administrator approval.' };
+        return { ok: false, error: 'This account has been deactivated by the administrator.' };
       }
       if (options.requiredRole && user.role !== options.requiredRole) {
         return {
           ok: false,
           error: options.requiredRole === 'admin'
-            ? 'Administrator login details are required for Admin CMS access.'
+            ? 'Administrator login details are required for Owner / Admin CMS access.'
             : 'Invalid portal account type.'
         };
       }
       const session = {
         id: user.id,
+        userCode: user.userCode || '',
         name: user.name,
         email: user.email,
         role: user.role,
         organisation: user.organisation || ''
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      this.logActivity('Portal Sign In', `${user.name} (${user.userCode || user.email}) signed in as ${user.role}.`, session);
       return { ok: true, user: session };
     },
 
@@ -356,31 +413,76 @@
       if (session && session.id === admin.id) {
         localStorage.setItem(SESSION_KEY, JSON.stringify({
           id: admin.id,
+          userCode: admin.userCode || 'ADM-001',
           name: admin.name,
           email: admin.email,
           role: admin.role,
           organisation: admin.organisation || ''
         }));
       }
+      this.logActivity('Admin Credentials Updated', `Owner updated administrator credentials (${cleanEmail}).`);
       return { ok: true, admin };
+    },
+
+    createAccount({ name, email, password, role, organisation, userCode, status }) {
+      const cleanEmail = (email || '').trim().toLowerCase();
+      const cleanName = (name || '').trim();
+      if (!cleanName || !cleanEmail || !password) {
+        return { ok: false, error: 'Name, email and password are required.' };
+      }
+      if (password.length < 6) {
+        return { ok: false, error: 'Password must be at least 6 characters.' };
+      }
+      const d = this.get();
+      const users = d.users || [];
+      if (users.some((u) => u.email.trim().toLowerCase() === cleanEmail)) {
+        return { ok: false, error: 'An account with this email already exists.' };
+      }
+      const validRole = ['staff', 'employee', 'client'].includes(role) ? role : 'client';
+      const prefixMap = { staff: 'STF', employee: 'EMP', client: 'CLI' };
+      const generatedCode = (userCode || '').trim().toUpperCase()
+        || `${prefixMap[validRole]}-${Math.floor(100 + Math.random() * 899)}`;
+      if (users.some((u) => u.userCode && u.userCode.toLowerCase() === generatedCode.toLowerCase())) {
+        return { ok: false, error: `ID ${generatedCode} is already assigned to another user.` };
+      }
+      const newUser = {
+        id: 'usr-' + Date.now(),
+        userCode: generatedCode,
+        name: cleanName,
+        email: cleanEmail,
+        password,
+        role: validRole,
+        status: status || 'active',
+        organisation: (organisation || '').trim()
+      };
+      users.push(newUser);
+      this.save(d);
+      this.logActivity('Account Created', `Created ${validRole} account for ${cleanName} (${generatedCode}).`);
+      return { ok: true, user: newUser };
     },
 
     registerAccount({ name, email, password, role, organisation }) {
       const users = this.get().users || [];
-      if (users.some((u) => u.email.toLowerCase() === email.trim().toLowerCase())) {
+      const cleanEmail = (email || '').trim().toLowerCase();
+      if (users.some((u) => u.email.trim().toLowerCase() === cleanEmail)) {
         return { ok: false, error: 'An account with this email already exists.' };
       }
+      const cleanRole = role === 'employee' ? 'employee' : 'client';
+      const prefix = cleanRole === 'employee' ? 'EMP' : 'CLI';
+      const generatedCode = `${prefix}-${Math.floor(200 + Math.random() * 799)}`;
       this.update((d) => {
         d.users.push({
           id: 'usr-' + Date.now(),
+          userCode: generatedCode,
           name: name.trim(),
-          email: email.trim().toLowerCase(),
+          email: cleanEmail,
           password: password,
-          role: role === 'employee' ? 'employee' : 'client',
-          status: 'pending', // Controlled approval-based provisioning per content.pdf p.70
+          role: cleanRole,
+          status: 'pending', // Controlled approval-based provisioning
           organisation: organisation.trim()
         });
       });
+      this.logActivity('Portal Access Request', `${name.trim()} requested a ${cleanRole} account (${generatedCode}).`, { name: name.trim(), role: 'visitor' });
       return { ok: true };
     },
 

@@ -9,7 +9,7 @@
   'use strict';
 
   global.WINDALLS_DEFAULT_DATA = {
-    version: '1.3.0',
+    version: '1.4.0',
     brand: {
       name: 'Windalls',
       tagline: 'A Fresh Way Forward.',
@@ -576,15 +576,68 @@
       }
     ],
 
-    // Portal Users (Admin has dedicated credentials; Client & Employee are approval-based)
+    // Portal Users (Owner/Admin, Staff, Client & Employee)
     users: [
-      { id: 'usr-admin', name: 'Windalls Administrator', email: 'admin.cms@windalls.com.au', password: 'Windalls@Admin2026', role: 'admin', status: 'active', organisation: 'Windalls HQ — Hawthorn, VIC' },
-      { id: 'usr-client', name: 'Sarah Mitchell', email: 'client@windalls.com.au', password: 'client123', role: 'client', status: 'active', organisation: 'Hawthorn Corporate Towers' },
-      { id: 'usr-emp', name: 'Liam Cooper', email: 'employee@windalls.com.au', password: 'staff123', role: 'employee', status: 'active', organisation: 'Melbourne Operations Team' }
+      { id: 'usr-admin', userCode: 'ADM-001', name: 'Windalls Administrator', email: 'admin.cms@windalls.com.au', password: 'Windalls@Admin2026', role: 'admin', status: 'active', organisation: 'Windalls HQ — Hawthorn, VIC' },
+      { id: 'usr-staff', userCode: 'STF-101', name: 'Daniel Brooks', email: 'staff@windalls.com.au', password: 'staffops123', role: 'staff', status: 'active', organisation: 'Operations & Website Maintenance' },
+      { id: 'usr-client', userCode: 'CLI-301', name: 'Sarah Mitchell', email: 'client@windalls.com.au', password: 'client123', role: 'client', status: 'active', organisation: 'Hawthorn Corporate Towers' },
+      { id: 'usr-emp', userCode: 'EMP-201', name: 'Liam Cooper', email: 'employee@windalls.com.au', password: 'staff123', role: 'employee', status: 'active', organisation: 'Melbourne Field Team' }
     ],
 
-    // Sample Portal Operational Data
+    // Live Owner Activity & Audit Tracking
+    activityLogs: [
+      {
+        id: 'log-init',
+        timestamp: '2026-12-19 09:00',
+        actor: 'Windalls Administrator',
+        role: 'admin',
+        action: 'System Initialised',
+        details: '4-role portal access & live tracking activated.'
+      }
+    ],
+
+    // Portal Operational & Project Data
     portalData: {
+      projects: [
+        {
+          id: 'PRJ-2026-01',
+          name: 'Hawthorn Corporate Towers — Level 4 & 5 Commercial Clean',
+          clientEmail: 'client@windalls.com.au',
+          clientName: 'Hawthorn Corporate Towers (Sarah Mitchell)',
+          projectHead: 'Daniel Brooks — Operations Supervisor',
+          projectHeadEmail: 'staff@windalls.com.au',
+          projectHeadPhone: '0412 880 310',
+          workersText: 'Liam Cooper (Lead Specialist), Priya Nair (Glazing & Hygiene Tech)',
+          workerEmails: 'employee@windalls.com.au',
+          startDate: '2026-11-01',
+          deadline: '2027-06-30',
+          schedule: 'Mon–Fri · 6:00 PM – 9:30 PM',
+          status: 'Active',
+          progress: 82,
+          inspectionScore: '98% Pass · 01 Dec 2026',
+          nextPeriodic: 'Carpet Steam Clean · 28 Dec 2026',
+          scope: 'Nightly workstation sanitisation, boardroom glazing, kitchen & washroom replenishment, and quarterly hot water carpet extraction.'
+        },
+        {
+          id: 'PRJ-2026-02',
+          name: 'Melbourne Medical Precinct — Clinical Hygiene Program',
+          clientEmail: 'client@windalls.com.au',
+          clientName: 'Melbourne Medical Precinct',
+          projectHead: 'Daniel Brooks — Operations Supervisor',
+          projectHeadEmail: 'staff@windalls.com.au',
+          projectHeadPhone: '0412 880 310',
+          workersText: 'Liam Cooper (Healthcare Certified Tech)',
+          workerEmails: 'employee@windalls.com.au',
+          startDate: '2026-12-01',
+          deadline: '2027-12-01',
+          schedule: 'Mon–Sat · 7:00 PM – 9:00 PM',
+          status: 'In Progress',
+          progress: 65,
+          inspectionScore: '99% Pass · 10 Dec 2026',
+          nextPeriodic: 'Antimicrobial Floor Seal · 05 Jan 2027',
+          scope: 'Colour-coded clinical microfibre disinfection, high-touch point sanitisation, and reception & waiting lounge maintenance.'
+        }
+      ],
       clientSites: [
         { name: 'Hawthorn Corporate Towers — Level 4 & 5', schedule: 'Mon–Fri · 6:00 PM – 9:30 PM', lastInspection: '98% Pass · 01 Dec 2026', nextPeriodic: 'Carpet Steam Clean · 18 Dec 2026' },
         { name: 'Southbank Client Suite', schedule: 'Mon, Wed, Fri · 6:30 PM – 8:30 PM', lastInspection: '97% Pass · 28 Nov 2026', nextPeriodic: 'Internal Glazing · 22 Dec 2026' }

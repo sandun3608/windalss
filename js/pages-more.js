@@ -836,8 +836,8 @@
               </p>
               <div class="auth-role-badges">
                 <span class="auth-role-pill">Client Portal</span>
+                <span class="auth-role-pill">Staff Operations</span>
                 <span class="auth-role-pill">Employee Portal</span>
-                <span class="auth-role-pill">Operations Support</span>
               </div>
             `}
           </div>
@@ -898,8 +898,8 @@
               <p class="body-r" style="margin-bottom:24px;">Sign in with your Windalls administrator login details to enter the CMS Admin Panel.</p>
               <form id="auth-admin-login-form" class="prose-stack" style="gap:16px;">
                 <div class="form-group">
-                  <label class="form-label">Administrator Email</label>
-                  <input type="email" name="email" id="admin-login-email" class="form-input" required autocomplete="username" placeholder="Enter administrator email" />
+                  <label class="form-label">Administrator Email or ID</label>
+                  <input type="text" name="email" id="admin-login-email" class="form-input" required autocomplete="username" placeholder="Enter administrator email or ID" />
                 </div>
                 <div class="form-group">
                   <label class="form-label">Administrator Password</label>
@@ -917,11 +917,11 @@
             ` : `
               <span class="eyebrow">Windalls Portal</span>
               <h2 class="h3-display" style="margin-bottom:10px;">Sign In</h2>
-              <p class="body-r" style="margin-bottom:24px;">Access your authorised Client or Employee dashboard.</p>
+              <p class="body-r" style="margin-bottom:24px;">Access your authorised Client, Staff, or Employee dashboard.</p>
               <form id="auth-login-form" class="prose-stack" style="gap:16px;">
                 <div class="form-group">
-                  <label class="form-label">Email Address</label>
-                  <input type="email" name="email" id="login-email" class="form-input" required autocomplete="username" placeholder="you@company.com.au" />
+                  <label class="form-label">Email Address or Staff / Member ID</label>
+                  <input type="text" name="email" id="login-email" class="form-input" required autocomplete="username" placeholder="you@company.com.au or STF-101" />
                 </div>
                 <div class="form-group">
                   <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -974,6 +974,7 @@
         }
         global.WindallsApp.toast('Welcome back, ' + res.user.name + '!', 'success');
         if (res.user.role === 'admin') location.hash = '#/admin';
+        else if (res.user.role === 'staff') location.hash = '#/portal/staff';
         else if (res.user.role === 'client') location.hash = '#/portal/client';
         else location.hash = '#/portal/employee';
       });
