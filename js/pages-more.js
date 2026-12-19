@@ -936,20 +936,8 @@
                 </button>
               </form>
 
-              <div class="auth-demo-box">
-                <div style="font-weight:600;color:var(--w-navy);">Quick Portal Access (Click to Autofill)</div>
-                <div style="color:var(--w-g500);font-size:0.78rem;margin-top:2px;">Explore the Client Portal or Employee Portal:</div>
-                <div class="auth-demo-btns">
-                  <button type="button" class="auth-demo-btn" data-demo-role="client">Client Portal</button>
-                  <button type="button" class="auth-demo-btn" data-demo-role="employee">Staff Portal</button>
-                </div>
-              </div>
-
-              <p class="body-r" style="margin-top:20px;text-align:center;">
+              <p class="body-r" style="margin-top:22px;text-align:center;">
                 Need an account? <a href="#/register" style="color:var(--w-blue);font-weight:600;">Request Portal Access</a>
-              </p>
-              <p class="body-r" style="margin-top:8px;text-align:center;font-size:0.85rem;color:var(--w-g500);">
-                Administrator? <a href="#/admin-login" style="color:var(--w-blue);font-weight:600;">Admin CMS Sign In</a>
               </p>
             `}
           </div>
@@ -976,20 +964,6 @@
 
     const loginForm = document.getElementById('auth-login-form');
     if (loginForm) {
-      document.querySelectorAll('[data-demo-role]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const role = btn.getAttribute('data-demo-role');
-          const creds = {
-            client: ['client@windalls.com.au', 'client123'],
-            employee: ['employee@windalls.com.au', 'staff123']
-          }[role];
-          if (creds) {
-            document.getElementById('login-email').value = creds[0];
-            document.getElementById('login-password').value = creds[1];
-          }
-        });
-      });
-
       loginForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const fd = new FormData(loginForm);
