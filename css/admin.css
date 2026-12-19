@@ -960,6 +960,45 @@
 .status-badge.is-confirmed { background: #CCFBF1; color: #0F766E; }
 .status-badge.is-archived { background: #E2E8F0; color: #475569; }
 
+/* Inbox Name Online-Style Status Dot */
+.cms-inbox-name-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cms-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+  background: #EF4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
+}
+
+.cms-status-dot.is-completed {
+  background: #22C55E;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+}
+
+.cms-status-dot.is-new {
+  background: #EF4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+}
+
+.cms-status-dot.is-review {
+  background: #EAB308;
+  box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.24);
+}
+
+.cms-status-dot.is-archived {
+  background: #8B5CF6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22);
+}
+
 /* Table */
 .cms-table-wrap {
   overflow-x: auto;
@@ -1487,8 +1526,15 @@
     flex: 1;
     min-width: 0;
   }
+  .cms-inbox-table td.cms-inbox-primary .cms-inbox-name-row {
+    display: flex;
+    width: 100%;
+    gap: 7px;
+  }
   .cms-inbox-table td.cms-inbox-primary strong {
     display: block;
+    flex: 1;
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

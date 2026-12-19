@@ -1190,6 +1190,10 @@
       const filteredEnquiries = (data.enquiries || []).map((e, i) => ({ item: e, idx: i })).filter(({ item }) => filterMatch(item));
       const filteredApps = (data.applications || []).map((a, i) => ({ item: a, idx: i })).filter(({ item }) => filterMatch(item));
       const archivedTotal = [...(data.proposals || []), ...(data.enquiries || []), ...(data.applications || [])].filter((x) => x.status === 'archived').length;
+      const renderInboxNameWithDot = (entry) => {
+        const st = (entry && entry.status) || 'new';
+        return `<span class="cms-inbox-name-row"><span class="cms-status-dot is-${esc(st)}" title="${esc(st)}" aria-hidden="true"></span><strong>${esc((entry && entry.name) || '')}</strong></span>`;
+      };
 
       return `
         <div class="cms-panel" style="padding:14px 18px;margin-bottom:16px;">
@@ -1216,7 +1220,7 @@
                 ${filteredProposals.map(({ item: p, idx: i }) => `
                   <tr>
                     <td class="cms-inbox-extra" data-label="Date">${esc(p.date)}</td>
-                    <td class="cms-inbox-primary" data-label="Client / Facility"><strong>${esc(p.name)}</strong><span class="cms-inbox-sub"><br><span style="color:var(--w-g500);">${esc(p.company)}</span><br><a href="mailto:${esc(p.email)}" style="color:var(--w-blue);word-break:break-word;">${esc(p.email)}</a><br>${esc(p.phone)}</span></td>
+                    <td class="cms-inbox-primary" data-label="Client / Facility">${renderInboxNameWithDot(p)}<span class="cms-inbox-sub"><br><span style="color:var(--w-g500);">${esc(p.company)}</span><br><a href="mailto:${esc(p.email)}" style="color:var(--w-blue);word-break:break-word;">${esc(p.email)}</a><br>${esc(p.phone)}</span></td>
                     <td class="cms-inbox-extra" data-label="Service & Location"><strong>${esc(p.serviceType)}</strong><br>${esc(p.facilityType)}<br><span style="color:var(--w-g500);">${esc(p.location)}</span></td>
                     <td class="cms-inbox-extra cms-td-notes" data-label="Notes">${esc(p.notes)}</td>
                     <td class="cms-inbox-extra" data-label="Status"><span class="status-badge is-${esc(p.status)}">${esc(p.status)}</span>${p.quote && p.quote.amount ? `<div style="margin-top:4px;font-size:0.72rem;color:var(--w-blue);font-weight:600;">${p.quote.sentAt ? 'Quoted' : 'Quote Draft'}: ${esc(p.quote.amount)}</div>` : ''}</td>
@@ -1245,7 +1249,7 @@
                 ${filteredEnquiries.map(({ item: e, idx: i }) => `
                   <tr>
                     <td class="cms-inbox-extra" data-label="Date">${esc(e.date)}</td>
-                    <td class="cms-inbox-primary" data-label="Sender"><strong>${esc(e.name)}</strong><span class="cms-inbox-sub"><br>${esc(e.company)}<br><a href="mailto:${esc(e.email)}" style="color:var(--w-blue);word-break:break-word;">${esc(e.email)}</a></span></td>
+                    <td class="cms-inbox-primary" data-label="Sender">${renderInboxNameWithDot(e)}<span class="cms-inbox-sub"><br>${esc(e.company)}<br><a href="mailto:${esc(e.email)}" style="color:var(--w-blue);word-break:break-word;">${esc(e.email)}</a></span></td>
                     <td class="cms-inbox-extra" data-label="Category & Subject"><strong>${esc(e.subject)}</strong><br><span style="color:var(--w-g500);">${esc(e.category)}</span></td>
                     <td class="cms-inbox-extra cms-td-notes" data-label="Message">${esc(e.message)}</td>
                     <td class="cms-inbox-extra" data-label="Status"><span class="status-badge is-${esc(e.status)}">${esc(e.status)}</span></td>
@@ -1275,7 +1279,7 @@
                   <tr>
                     <td class="cms-inbox-extra" data-label="Date">${esc(a.date)}</td>
                     <td class="cms-inbox-extra" data-label="Type"><span class="card-num-badge">${esc(a.type)}</span></td>
-                    <td class="cms-inbox-primary" data-label="Applicant / Business"><strong>${esc(a.name)}</strong><span class="cms-inbox-sub"><br><span style="word-break:break-word;">${esc(a.email)}</span><br>${esc(a.location)}</span></td>
+                    <td class="cms-inbox-primary" data-label="Applicant / Business">${renderInboxNameWithDot(a)}<span class="cms-inbox-sub"><br><span style="word-break:break-word;">${esc(a.email)}</span><br>${esc(a.location)}</span></td>
                     <td class="cms-inbox-extra cms-td-notes" data-label="Details">${esc(a.details)}</td>
                     <td class="cms-inbox-extra" data-label="Status"><span class="status-badge is-${esc(a.status)}">${esc(a.status)}</span></td>
                     <td class="cms-inbox-action-cell" data-label="Action">
