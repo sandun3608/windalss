@@ -202,11 +202,16 @@
         <div class="portal-backdrop" id="portal-backdrop"></div>
         <aside class="portal-sidebar" id="portal-sidebar">
           <div class="portal-sidebar-header">
-            <a href="#/" style="display:flex;align-items:center;gap:9px;">
-              <img src="${esc(b.logoMark || 'assets/logos/windalls-mark-blue-white.svg')}" alt="" style="width:26px;height:26px;object-fit:contain;" />
+            <a href="#/" style="display:flex;align-items:center;gap:9px;min-width:0;">
+              <img src="${esc(b.logoMark || 'assets/logos/windalls-mark-blue-white.svg')}" alt="" style="width:26px;height:26px;object-fit:contain;flex-shrink:0;" />
               <img src="${esc(b.logoWordmarkWhite || 'assets/logos/windalls-wordmark-white.svg')}" alt="Windalls" style="height:18px;width:auto;object-fit:contain;" />
             </a>
-            <span class="portal-role-tag">CMS Admin</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <span class="portal-role-tag">CMS Admin</span>
+              <button type="button" class="portal-sidebar-close" id="portal-sidebar-close" aria-label="Close Menu">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
           </div>
 
           <nav class="portal-nav">
@@ -235,13 +240,13 @@
           <header class="portal-topbar">
             <div class="portal-topbar-left">
               <button type="button" class="portal-mobile-toggle" id="portal-mobile-toggle" aria-label="Toggle Menu">${icon('menu', 20)}</button>
-              <div>
-                <div style="font-weight:700;font-size:1.02rem;color:var(--w-navy);">${esc(tabTitles[activeAdminTab] || 'Windalls CMS')}</div>
-                <div style="font-size:0.76rem;color:var(--w-g500);">${global.WindallsStore.serverSyncAvailable ? 'Live GoDaddy Server Sync Active' : 'Instant Live Preview · Upload Logos & Images Anytime'}</div>
+              <div class="portal-topbar-title-wrap">
+                <div class="portal-topbar-title">${esc(tabTitles[activeAdminTab] || 'Windalls CMS')}</div>
+                <div class="portal-topbar-sub">${global.WindallsStore.serverSyncAvailable ? 'Live GoDaddy Server Sync Active' : 'Instant Live Preview · Upload Logos & Images Anytime'}</div>
               </div>
             </div>
             <div class="portal-topbar-actions">
-              <button type="button" class="btn-sm is-ghost" id="cms-export-btn">${icon('download', 15)} <span>Export Backup</span></button>
+              <button type="button" class="btn-sm is-ghost" id="cms-export-btn" aria-label="Export Backup">${icon('download', 15)} <span>Export Backup</span></button>
               <a href="#/" class="btn-sm is-blue">${icon('eye', 15)} <span>Live Site</span></a>
             </div>
           </header>
@@ -797,17 +802,19 @@
               <tbody>
                 ${(data.proposals || []).map((p, i) => `
                   <tr>
-                    <td>${esc(p.date)}</td>
-                    <td><strong>${esc(p.name)}</strong><br><span style="color:var(--w-g500);">${esc(p.company)}</span><br><a href="mailto:${esc(p.email)}" style="color:var(--w-blue);">${esc(p.email)}</a><br>${esc(p.phone)}</td>
-                    <td><strong>${esc(p.serviceType)}</strong><br>${esc(p.facilityType)}<br><span style="color:var(--w-g500);">${esc(p.location)}</span></td>
-                    <td style="max-width:260px;">${esc(p.notes)}</td>
-                    <td><span class="status-badge is-${esc(p.status)}">${esc(p.status)}</span></td>
-                    <td>
-                      <button type="button" class="btn-sm is-success" data-cycle-status="proposals:${i}">Next Status</button>
-                      <button type="button" class="btn-sm is-danger" style="margin-top:4px;" data-del-inbox="proposals:${i}">${icon('trash', 14)}</button>
+                    <td data-label="Date">${esc(p.date)}</td>
+                    <td data-label="Client / Facility"><strong>${esc(p.name)}</strong><br><span style="color:var(--w-g500);">${esc(p.company)}</span><br><a href="mailto:${esc(p.email)}" style="color:var(--w-blue);word-break:break-word;">${esc(p.email)}</a><br>${esc(p.phone)}</td>
+                    <td data-label="Service & Location"><strong>${esc(p.serviceType)}</strong><br>${esc(p.facilityType)}<br><span style="color:var(--w-g500);">${esc(p.location)}</span></td>
+                    <td data-label="Notes" class="cms-td-notes">${esc(p.notes)}</td>
+                    <td data-label="Status"><span class="status-badge is-${esc(p.status)}">${esc(p.status)}</span></td>
+                    <td data-label="Action">
+                      <div class="cms-table-actions">
+                        <button type="button" class="btn-sm is-success" data-cycle-status="proposals:${i}">Next Status</button>
+                        <button type="button" class="btn-sm is-danger" data-del-inbox="proposals:${i}" aria-label="Delete">${icon('trash', 14)}</button>
+                      </div>
                     </td>
                   </tr>
-                `).join('') || '<tr><td colspan="6" style="color:var(--w-g500);">No proposal requests yet.</td></tr>'}
+                `).join('') || '<tr><td colspan="6" class="cms-td-empty" style="color:var(--w-g500);">No proposal requests yet.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -821,17 +828,19 @@
               <tbody>
                 ${(data.enquiries || []).map((e, i) => `
                   <tr>
-                    <td>${esc(e.date)}</td>
-                    <td><strong>${esc(e.name)}</strong><br>${esc(e.company)}<br><a href="mailto:${esc(e.email)}" style="color:var(--w-blue);">${esc(e.email)}</a></td>
-                    <td><strong>${esc(e.subject)}</strong><br><span style="color:var(--w-g500);">${esc(e.category)}</span></td>
-                    <td style="max-width:280px;">${esc(e.message)}</td>
-                    <td><span class="status-badge is-${esc(e.status)}">${esc(e.status)}</span></td>
-                    <td>
-                      <button type="button" class="btn-sm is-success" data-cycle-status="enquiries:${i}">Next Status</button>
-                      <button type="button" class="btn-sm is-danger" style="margin-top:4px;" data-del-inbox="enquiries:${i}">${icon('trash', 14)}</button>
+                    <td data-label="Date">${esc(e.date)}</td>
+                    <td data-label="Sender"><strong>${esc(e.name)}</strong><br>${esc(e.company)}<br><a href="mailto:${esc(e.email)}" style="color:var(--w-blue);word-break:break-word;">${esc(e.email)}</a></td>
+                    <td data-label="Category & Subject"><strong>${esc(e.subject)}</strong><br><span style="color:var(--w-g500);">${esc(e.category)}</span></td>
+                    <td data-label="Message" class="cms-td-notes">${esc(e.message)}</td>
+                    <td data-label="Status"><span class="status-badge is-${esc(e.status)}">${esc(e.status)}</span></td>
+                    <td data-label="Action">
+                      <div class="cms-table-actions">
+                        <button type="button" class="btn-sm is-success" data-cycle-status="enquiries:${i}">Next Status</button>
+                        <button type="button" class="btn-sm is-danger" data-del-inbox="enquiries:${i}" aria-label="Delete">${icon('trash', 14)}</button>
+                      </div>
                     </td>
                   </tr>
-                `).join('') || '<tr><td colspan="6" style="color:var(--w-g500);">No enquiries yet.</td></tr>'}
+                `).join('') || '<tr><td colspan="6" class="cms-td-empty" style="color:var(--w-g500);">No enquiries yet.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -845,17 +854,19 @@
               <tbody>
                 ${(data.applications || []).map((a, i) => `
                   <tr>
-                    <td>${esc(a.date)}</td>
-                    <td><span class="card-num-badge">${esc(a.type)}</span></td>
-                    <td><strong>${esc(a.name)}</strong><br>${esc(a.email)}<br>${esc(a.location)}</td>
-                    <td style="max-width:280px;">${esc(a.details)}</td>
-                    <td><span class="status-badge is-${esc(a.status)}">${esc(a.status)}</span></td>
-                    <td>
-                      <button type="button" class="btn-sm is-success" data-cycle-status="applications:${i}">Next Status</button>
-                      <button type="button" class="btn-sm is-danger" style="margin-top:4px;" data-del-inbox="applications:${i}">${icon('trash', 14)}</button>
+                    <td data-label="Date">${esc(a.date)}</td>
+                    <td data-label="Type"><span class="card-num-badge">${esc(a.type)}</span></td>
+                    <td data-label="Applicant / Business"><strong>${esc(a.name)}</strong><br><span style="word-break:break-word;">${esc(a.email)}</span><br>${esc(a.location)}</td>
+                    <td data-label="Details" class="cms-td-notes">${esc(a.details)}</td>
+                    <td data-label="Status"><span class="status-badge is-${esc(a.status)}">${esc(a.status)}</span></td>
+                    <td data-label="Action">
+                      <div class="cms-table-actions">
+                        <button type="button" class="btn-sm is-success" data-cycle-status="applications:${i}">Next Status</button>
+                        <button type="button" class="btn-sm is-danger" data-del-inbox="applications:${i}" aria-label="Delete">${icon('trash', 14)}</button>
+                      </div>
                     </td>
                   </tr>
-                `).join('') || '<tr><td colspan="6" style="color:var(--w-g500);">No applications yet.</td></tr>'}
+                `).join('') || '<tr><td colspan="6" class="cms-td-empty" style="color:var(--w-g500);">No applications yet.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -915,14 +926,16 @@
               <tbody>
                 ${(data.users || []).map((u, i) => `
                   <tr>
-                    <td><strong>${esc(u.name)}</strong></td>
-                    <td>${esc(u.email)}</td>
-                    <td>${esc(u.organisation || '—')}</td>
-                    <td><span class="card-num-badge">${esc(u.role)}</span></td>
-                    <td><span class="status-badge is-${esc(u.status)}">${esc(u.status)}</span></td>
-                    <td>
-                      ${u.status !== 'active' ? `<button type="button" class="btn-sm is-success" data-approve-user="${i}">Approve</button>` : ''}
-                      ${u.role !== 'admin' ? `<button type="button" class="btn-sm is-danger" data-del-user="${i}">${icon('trash', 14)}</button>` : '<span style="font-size:0.78rem;color:var(--w-g500);">Primary Admin</span>'}
+                    <td data-label="Name"><strong>${esc(u.name)}</strong></td>
+                    <td data-label="Email" style="word-break:break-word;">${esc(u.email)}</td>
+                    <td data-label="Organisation">${esc(u.organisation || '—')}</td>
+                    <td data-label="Role"><span class="card-num-badge">${esc(u.role)}</span></td>
+                    <td data-label="Status"><span class="status-badge is-${esc(u.status)}">${esc(u.status)}</span></td>
+                    <td data-label="Actions">
+                      <div class="cms-table-actions">
+                        ${u.status !== 'active' ? `<button type="button" class="btn-sm is-success" data-approve-user="${i}">Approve</button>` : ''}
+                        ${u.role !== 'admin' ? `<button type="button" class="btn-sm is-danger" data-del-user="${i}" aria-label="Delete">${icon('trash', 14)}</button>` : '<span style="font-size:0.78rem;color:var(--w-g500);">Primary Admin</span>'}
+                      </div>
                     </td>
                   </tr>
                 `).join('')}
@@ -966,6 +979,7 @@
     const sidebar = document.getElementById('portal-sidebar');
     const backdrop = document.getElementById('portal-backdrop');
     const mobToggle = document.getElementById('portal-mobile-toggle');
+    const sidebarClose = document.getElementById('portal-sidebar-close');
 
     const closeDrawer = () => {
       if (sidebar) sidebar.classList.remove('is-open');
@@ -978,6 +992,7 @@
         if (backdrop) backdrop.classList.toggle('is-open', open);
       });
     }
+    if (sidebarClose) sidebarClose.addEventListener('click', closeDrawer);
     if (backdrop) backdrop.addEventListener('click', closeDrawer);
 
     document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
@@ -1266,11 +1281,16 @@
         <div class="portal-backdrop" id="portal-backdrop"></div>
         <aside class="portal-sidebar" id="portal-sidebar">
           <div class="portal-sidebar-header">
-            <a href="#/" style="display:flex;align-items:center;gap:9px;">
-              <img src="${esc(b.logoMark || 'assets/logos/windalls-mark-blue-white.svg')}" alt="" style="width:26px;height:26px;" />
+            <a href="#/" style="display:flex;align-items:center;gap:9px;min-width:0;">
+              <img src="${esc(b.logoMark || 'assets/logos/windalls-mark-blue-white.svg')}" alt="" style="width:26px;height:26px;flex-shrink:0;" />
               <img src="${esc(b.logoWordmarkWhite || 'assets/logos/windalls-wordmark-white.svg')}" alt="Windalls" style="height:18px;width:auto;" />
             </a>
-            <span class="portal-role-tag">Client</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <span class="portal-role-tag">Client</span>
+              <button type="button" class="portal-sidebar-close" id="portal-sidebar-close" aria-label="Close Menu">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
           </div>
           <nav class="portal-nav">
             <div class="portal-nav-section">Client Dashboard</div>
@@ -1331,11 +1351,16 @@
         <div class="portal-backdrop" id="portal-backdrop"></div>
         <aside class="portal-sidebar" id="portal-sidebar">
           <div class="portal-sidebar-header">
-            <a href="#/" style="display:flex;align-items:center;gap:9px;">
-              <img src="${esc(b.logoMark || 'assets/logos/windalls-mark-blue-white.svg')}" alt="" style="width:26px;height:26px;" />
+            <a href="#/" style="display:flex;align-items:center;gap:9px;min-width:0;">
+              <img src="${esc(b.logoMark || 'assets/logos/windalls-mark-blue-white.svg')}" alt="" style="width:26px;height:26px;flex-shrink:0;" />
               <img src="${esc(b.logoWordmarkWhite || 'assets/logos/windalls-wordmark-white.svg')}" alt="Windalls" style="height:18px;width:auto;" />
             </a>
-            <span class="portal-role-tag">Staff</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <span class="portal-role-tag">Staff</span>
+              <button type="button" class="portal-sidebar-close" id="portal-sidebar-close" aria-label="Close Menu">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
           </div>
           <nav class="portal-nav">
             <div class="portal-nav-section">Employee Operations</div>
@@ -1393,18 +1418,19 @@
     const sidebar = document.getElementById('portal-sidebar');
     const backdrop = document.getElementById('portal-backdrop');
     const mobToggle = document.getElementById('portal-mobile-toggle');
+    const sidebarClose = document.getElementById('portal-sidebar-close');
+    const closeSimple = () => {
+      if (sidebar) sidebar.classList.remove('is-open');
+      if (backdrop) backdrop.classList.remove('is-open');
+    };
     if (mobToggle && sidebar) {
       mobToggle.addEventListener('click', () => {
         const open = sidebar.classList.toggle('is-open');
         if (backdrop) backdrop.classList.toggle('is-open', open);
       });
     }
-    if (backdrop) {
-      backdrop.addEventListener('click', () => {
-        if (sidebar) sidebar.classList.remove('is-open');
-        backdrop.classList.remove('is-open');
-      });
-    }
+    if (sidebarClose) sidebarClose.addEventListener('click', closeSimple);
+    if (backdrop) backdrop.addEventListener('click', closeSimple);
     const logoutBtn = document.getElementById('portal-logout-btn');
     if (logoutBtn) {
       logoutBtn.addEventListener('click', () => {
