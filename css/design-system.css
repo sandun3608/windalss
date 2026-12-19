@@ -3746,9 +3746,11 @@ body.is-home-route .footer-portal-bar {
     line-height: 1.4;
   }
 
-  /* Interactive Services ("What We Do") — Centered Mobile Layout & 2+1 Pill Grid */
+  /* Interactive Services ("What We Do") — Mobile Eyebrow Above Visual & 2-Column Pills */
   .service-tabs-grid {
-    gap: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
   }
   .service-tabs-grid > *,
   .service-tabs-controls {
@@ -3757,19 +3759,39 @@ body.is-home-route .footer-portal-bar {
     max-width: 100%;
   }
   .service-tabs-controls {
-    align-items: center;
-    text-align: center;
+    display: contents;
+    opacity: 1 !important;
+    transform: none !important;
   }
   .service-tabs-controls .eyebrow {
+    order: 1;
+    align-self: flex-start;
     display: inline-flex;
-    justify-content: center;
-    padding: 5px 13px;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
     border-radius: 99px;
-    background: var(--w-glass-blue);
-    border: 1px solid rgba(8, 118, 248, 0.16);
-    margin-bottom: 14px;
+    background: linear-gradient(135deg, rgba(8, 118, 248, 0.11) 0%, rgba(8, 118, 248, 0.04) 100%);
+    border: 1px solid rgba(8, 118, 248, 0.22);
+    color: var(--w-blue);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    box-shadow: 0 6px 16px rgba(8, 118, 248, 0.08);
+    margin-bottom: 0;
+  }
+  .service-tabs-controls .eyebrow::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--w-blue);
+    box-shadow: 0 0 0 3px rgba(8, 118, 248, 0.18);
   }
   .service-tab-visual {
+    order: 2;
+    width: 100%;
     aspect-ratio: 4 / 3;
     border-radius: 22px;
     border: 1px solid rgba(8, 118, 248, 0.12);
@@ -3785,6 +3807,7 @@ body.is-home-route .footer-portal-bar {
     border-radius: 12px;
   }
   .service-tab-triggers {
+    order: 3;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
@@ -3792,7 +3815,7 @@ body.is-home-route .footer-portal-bar {
     min-width: 0;
     overflow: visible;
     gap: 8px;
-    margin-bottom: 18px;
+    margin-bottom: 0;
     padding-bottom: 0;
   }
   .service-tab-btn {
@@ -3836,30 +3859,56 @@ body.is-home-route .footer-portal-bar {
     color: rgba(255, 255, 255, 0.85);
   }
   .service-tab-panel {
+    order: 4;
     width: 100%;
     min-height: auto;
-    margin-bottom: 18px;
-    padding: 16px 14px;
+    margin-bottom: 0;
+    padding: 16px 15px;
     border-radius: 18px;
     background: #F6F9FE;
     border: 1px solid rgba(8, 118, 248, 0.12);
-    text-align: center;
+    text-align: left;
   }
   .service-tab-desc {
-    font-size: 0.9rem;
-    line-height: 1.56;
-    margin: 0 auto 14px;
-    text-align: center;
+    font-size: 0.89rem;
+    line-height: 1.58;
+    margin: 0 0 14px;
+    text-align: left;
   }
   .service-pill-list {
-    justify-content: center;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+    gap: 8px;
   }
   .service-pill {
+    display: flex;
+    align-items: center;
+    gap: 7px;
     font-size: 0.74rem;
-    padding: 5px 11px;
+    font-weight: 600;
+    line-height: 1.25;
+    padding: 9px 10px;
+    border-radius: 11px;
     background: var(--w-white);
-    border-color: rgba(8, 118, 248, 0.14);
+    border: 1px solid rgba(8, 118, 248, 0.15);
+    color: var(--w-navy);
+    text-align: left;
+    box-shadow: 0 3px 10px rgba(3, 16, 36, 0.035);
+  }
+  .service-pill::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--w-blue);
+    flex-shrink: 0;
+  }
+  .service-pill:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .service-tabs-controls .button-l {
+    order: 5;
   }
 
   /* Section Headers, Industries (Vibrant Photos), Swipeable Process, Quality & Insights */
@@ -4389,6 +4438,7 @@ body.is-home-route .footer-portal-bar {
 
 @media (max-width: 340px) {
   .service-tab-triggers,
+  .service-pill-list,
   .industries-home-grid,
   .metrics-bento.is-mobile-after-process,
   .footer-dir-top {
