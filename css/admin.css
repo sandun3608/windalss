@@ -364,12 +364,16 @@
   align-items: center;
   justify-content: center;
   padding: 18px;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: none;
 }
 
 .cms-modal-card {
   width: 100%;
   max-width: 720px;
   max-height: 90dvh;
+  min-width: 0;
   background: var(--w-white);
   border-radius: 22px;
   border: 1px solid rgba(8, 118, 248, 0.16);
@@ -377,6 +381,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   animation: cmsModalPop 0.26s var(--ease-expo) both;
 }
 
@@ -414,11 +420,17 @@
 .cms-modal-body {
   padding: 20px 24px;
   overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 16px;
   background: #F4F7FC;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .cms-modal-section {
@@ -427,6 +439,10 @@
   border-radius: 16px;
   padding: 16px;
   box-shadow: 0 4px 14px rgba(3, 16, 36, 0.03);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .cms-modal-section.is-customer {
@@ -1275,23 +1291,53 @@
     flex: 1;
   }
   .cms-modal-backdrop {
-    padding: 10px;
+    padding: 8px;
     align-items: flex-end;
   }
   .cms-modal-card {
     max-height: 92dvh;
+    width: 100%;
+    max-width: 100%;
     border-radius: 20px 20px 16px 16px;
   }
   .cms-modal-header {
     padding: 16px 16px 12px;
   }
   .cms-modal-body {
-    padding: 14px 14px;
+    padding: 14px 12px;
     gap: 12px;
+    overflow-x: hidden;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
   }
   .cms-modal-section {
-    padding: 14px;
+    padding: 14px 12px;
     border-radius: 14px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .cms-modal-card .form-input,
+  .cms-modal-card .form-select,
+  .cms-modal-card .form-textarea {
+    min-width: 0 !important;
+    width: 100%;
+    max-width: 100%;
+    font-size: 16px !important;
+    box-sizing: border-box;
+  }
+  .cms-modal-tile,
+  .cms-modal-message,
+  .cms-creds-grid > div {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .cms-modal-note-row {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+  .cms-modal-note-row .btn-sm {
+    width: 100%;
   }
   .cms-modal-grid {
     grid-template-columns: 1fr;

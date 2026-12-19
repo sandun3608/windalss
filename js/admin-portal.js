@@ -1512,8 +1512,8 @@
                   <h4 class="h6-body cms-modal-sec-title">Staff / Owner Follow-up</h4>
                 </div>
               </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <input type="text" id="cms-modal-note-input" class="form-input" style="flex:1;min-width:200px;" value="${esc(item.internalNote || '')}" placeholder="e.g. Contacted on WhatsApp, confirmed start date..." />
+              <div class="cms-modal-note-row" style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input type="text" id="cms-modal-note-input" class="form-input" style="flex:1;min-width:0;" value="${esc(item.internalNote || '')}" placeholder="e.g. Contacted on WhatsApp, confirmed start date..." />
                 <button type="button" class="btn-sm is-ghost" id="cms-modal-save-note">${icon('check', 14)} Save Note</button>
               </div>
             </section>
