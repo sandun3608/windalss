@@ -3929,6 +3929,10 @@ body.is-home-route .footer-portal-bar {
   }
   .service-pill:last-child:nth-child(odd) {
     grid-column: 1 / -1;
+    justify-self: center;
+    justify-content: center;
+    width: calc(50% - 4px);
+    min-width: 160px;
   }
   .service-tabs-controls .button-l {
     order: 5;
@@ -4470,6 +4474,12 @@ body.is-home-route .footer-portal-bar {
   .service-tab-btn:nth-child(3) {
     width: 100%;
     min-width: 0;
+  }
+  .service-pill:last-child:nth-child(odd) {
+    width: 100%;
+    min-width: 0;
+    justify-self: stretch;
+    justify-content: flex-start;
   }
   .footer-portal-links {
     grid-template-columns: 1fr;
