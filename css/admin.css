@@ -394,6 +394,7 @@
   padding: 20px 24px 16px;
   border-bottom: 1px solid rgba(3, 16, 36, 0.08);
   background: linear-gradient(180deg, #F6F9FF 0%, var(--w-white) 100%);
+  flex-shrink: 0;
 }
 
 .cms-modal-close {
@@ -419,6 +420,8 @@
 
 .cms-modal-body {
   padding: 20px 24px;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
@@ -439,10 +442,10 @@
   border-radius: 16px;
   padding: 16px;
   box-shadow: 0 4px 14px rgba(3, 16, 36, 0.03);
+  flex-shrink: 0;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
-  overflow: hidden;
 }
 
 .cms-modal-section.is-customer {
@@ -600,6 +603,7 @@
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
 .cms-modal-footer-left,
@@ -716,11 +720,12 @@
 }
 
 .cms-modal-section.is-quote {
-  margin-top: 14px;
+  margin-top: 0;
   padding: 16px;
   border-radius: 16px;
   background: linear-gradient(180deg, #FFFDF7 0%, #FFFFFF 100%);
   border: 1.5px solid rgba(245, 158, 11, 0.25);
+  border-top: 3px solid #F59E0B;
 }
 
 .cms-quote-preview {
@@ -732,11 +737,12 @@
 }
 
 .cms-modal-details {
-  margin-top: 14px;
+  margin-top: 0;
+  flex-shrink: 0;
   border-radius: 16px;
   border: 1px solid rgba(3, 16, 36, 0.09);
   background: #F8FAFD;
-  padding: 4px 14px 12px;
+  padding: 4px 14px 10px;
 }
 
 .cms-modal-details-summary {

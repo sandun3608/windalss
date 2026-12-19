@@ -1759,7 +1759,15 @@
                 ` : ''}
               </section>
 
-              ${isOwner ? renderProjectOnboardSection('03', '04') : ''}
+              ${isOwner ? `
+                <details class="cms-modal-details" ${(linkedProj || hasCredentials || item.status === 'completed') ? 'open' : ''}>
+                  <summary class="cms-modal-details-summary">
+                    <span>03 &middot; Quote Accepted? Schedule Project &amp; Portal Access</span>
+                    <span class="cms-sec-chip">${linkedProj ? esc(linkedProj.id) : 'Click when accepted'}</span>
+                  </summary>
+                  ${renderProjectOnboardSection('03', '04')}
+                </details>
+              ` : ''}
             ` : `
               <section class="cms-modal-section is-quote">
                 <div class="cms-modal-sec-head">
