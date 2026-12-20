@@ -518,6 +518,15 @@
 
       this.renderHeader();
       this.updateActiveNav();
+      if (typeof global.gtag === 'function' && !o.skipServerPull) {
+        if (this._lastGaPath && this._lastGaPath !== path) {
+          global.gtag('event', 'page_view', {
+            page_title: document.title,
+            page_path: path
+          });
+        }
+        this._lastGaPath = path;
+      }
       if (!o.preserveScroll) {
         global.WindallsMotion.scrollToTop();
       }
