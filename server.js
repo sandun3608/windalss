@@ -35,7 +35,265 @@ const NOTIFY_EMAIL = (process.env.NOTIFY_EMAIL || '').trim();
 const DEFAULT_BUSINESS_EMAIL = 'service@windalls.com.au';
 const ENQUIRY_WEBHOOK_URL = process.env.ENQUIRY_WEBHOOK_URL || '';
 
-function sendSmtpEmail({ to, subject, text }) {
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function encodeMimeSubject(subject) {
+  const s = String(subject || '').replace(/[\r\n]+/g, ' ').trim();
+  return /[^\x20-\x7E]/.test(s)
+    ? `=?UTF-8?B?${Buffer.from(s, 'utf8').toString('base64')}?=`
+    : s;
+}
+
+function chunkBase64(text) {
+  const b64 = Buffer.from(String(text || ''), 'utf8').toString('base64');
+  const lines = [];
+  for (let i = 0; i < b64.length; i += 76) {
+    lines.push(b64.slice(i, i + 76));
+  }
+  return lines.join('\r\n');
+}
+
+function formatQuotePriceLine(q) {
+  if (!q || !String(q.amount || '').trim()) return 'To be confirmed upon inspection';
+  const clean = String(q.amount).trim();
+  const withDollar = /^\$/.test(clean) ? clean : `$${clean}`;
+  return [withDollar, q.basis, q.gst].filter(Boolean).join(' ');
+}
+
+function buildBrandEmailShell({ badge, title, refLabel, bodyHtml, brand }) {
+  const b = brand || {};
+  const brandName = b.name || 'Windalls';
+  const tagline = b.tagline || 'A Fresh Way Forward.';
+  const subtitle = b.subtitle || 'Commercial Cleaning & Facilities Management';
+  const brandEmail = b.email || DEFAULT_BUSINESS_EMAIL;
+  const domain = (b.domain || 'www.windalls.com.au').replace(/^https?:\/\//i, '');
+  const siteUrl = `https://${domain}`;
+  const copyright = b.copyright || '© 2026 Windalls. All Rights Reserved.';
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(title)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F3F5F8;font-family:'Plus Jakarta Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F3F5F8;padding:28px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="640" cellspacing="0" cellpadding="0" border="0" style="max-width:640px;width:100%;background-color:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E4E8EF;box-shadow:0 8px 28px rgba(3,16,36,0.06);">
+          <tr>
+            <td style="height:5px;background:linear-gradient(90deg,#0876F8 0%,#3E8BF2 60%,#1C45C8 100%);font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td style="background-color:#031024;padding:26px 28px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td valign="middle">
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td valign="middle" style="padding-right:12px;">
+                          <img src="${escapeHtml(siteUrl)}/assets/icons/icon-192.png" width="38" height="38" alt="${escapeHtml(brandName)}" style="display:block;border-radius:999px;border:1px solid rgba(255,255,255,0.18);" />
+                        </td>
+                        <td valign="middle">
+                          <div style="font-size:20px;font-weight:800;letter-spacing:0.06em;color:#FFFFFF;line-height:1.1;text-transform:uppercase;">${escapeHtml(brandName)}</div>
+                          <div style="font-size:12px;color:#93C5FD;margin-top:3px;font-weight:500;">${escapeHtml(tagline)} &middot; ${escapeHtml(subtitle)}</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td align="right" valign="middle">
+                    <div style="display:inline-block;background-color:#0876F8;color:#FFFFFF;font-size:10px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;padding:6px 11px;border-radius:999px;">${escapeHtml(badge)}</div>
+                    ${refLabel ? `<div style="font-size:12px;color:#CBD5E1;margin-top:6px;font-weight:600;">${escapeHtml(refLabel)}</div>` : ''}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px;">
+              ${bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color:#06142B;padding:22px 28px;color:#CBD5E1;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td style="font-size:12px;line-height:1.6;">
+                    <div style="font-weight:700;color:#FFFFFF;font-size:13px;">${escapeHtml(brandName)} &mdash; ${escapeHtml(subtitle)}</div>
+                    <div style="color:#94A3B8;margin-top:4px;">Melbourne HQ (Hawthorn, VIC) &amp; Sydney, NSW &middot; Australia</div>
+                    <div style="margin-top:6px;">
+                      <a href="mailto:${escapeHtml(brandEmail)}" style="color:#60A5FA;text-decoration:none;font-weight:600;">${escapeHtml(brandEmail)}</a>
+                      <span style="color:#475569;"> &nbsp;&middot;&nbsp; </span>
+                      <a href="${escapeHtml(siteUrl)}" style="color:#60A5FA;text-decoration:none;font-weight:600;">${escapeHtml(domain)}</a>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding-top:14px;border-top:1px solid rgba(255,255,255,0.1);margin-top:14px;font-size:11px;color:#64748B;">
+                    ${escapeHtml(copyright)}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+function buildQuotationEmailHtml({ clientName, quoteRef, subject, textBody, quoteDetails, brand }) {
+  const b = brand || {};
+  const brandEmail = b.email || DEFAULT_BUSINESS_EMAIL;
+  const q = quoteDetails && typeof quoteDetails === 'object' ? quoteDetails : null;
+  const feeDisplay = q ? formatQuotePriceLine(q) : '';
+  const safeClient = clientName || 'Valued Client';
+
+  const metaRows = q ? [
+    ['Prepared For', safeClient],
+    q.company ? ['Organisation', q.company] : null,
+    q.location ? ['Site Location', q.location] : null,
+    q.facilityType ? ['Facility Type', q.facilityType] : null,
+    q.serviceType ? ['Service Category', q.serviceType] : null,
+    q.frequency ? ['Cleaning Frequency', q.frequency] : null,
+    q.inspectionDate ? ['Site Inspection', q.inspectionDate] : null,
+    q.validUntil ? ['Valid Until', q.validUntil] : null
+  ].filter(Boolean) : [];
+
+  const metaGridHtml = metaRows.length ? `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:18px 0;border:1px solid #E4E8EF;border-radius:12px;overflow:hidden;border-collapse:separate;">
+      <tr>
+        <td colspan="2" style="background-color:#F8FAFC;padding:10px 14px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#1C45C8;border-bottom:1px solid #E4E8EF;">
+          Client &amp; Facility Summary
+        </td>
+      </tr>
+      ${Array.from({ length: Math.ceil(metaRows.length / 2) }, (_, rowIdx) => {
+        const left = metaRows[rowIdx * 2];
+        const right = metaRows[rowIdx * 2 + 1];
+        const borderBottom = rowIdx < Math.ceil(metaRows.length / 2) - 1 ? 'border-bottom:1px solid #EEF2F7;' : '';
+        return `
+          <tr>
+            <td width="50%" valign="top" style="padding:10px 14px;${borderBottom}border-right:1px solid #EEF2F7;">
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#858585;">${escapeHtml(left[0])}</div>
+              <div style="font-size:13px;font-weight:600;color:#031024;margin-top:3px;">${escapeHtml(left[1])}</div>
+            </td>
+            <td width="50%" valign="top" style="padding:10px 14px;${borderBottom}">
+              ${right ? `
+                <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#858585;">${escapeHtml(right[0])}</div>
+                <div style="font-size:13px;font-weight:600;color:#031024;margin-top:3px;">${escapeHtml(right[1])}</div>
+              ` : '&nbsp;'}
+            </td>
+          </tr>`;
+      }).join('')}
+    </table>` : '';
+
+  const priceBannerHtml = q ? `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:18px 0;background-color:#F4F8FF;border:1.5px solid #BFDBFE;border-left:5px solid #0876F8;border-radius:12px;">
+      <tr>
+        <td style="padding:16px 18px;">
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:#1C45C8;">Quoted Service Investment (AUD)</div>
+          <div style="font-size:24px;font-weight:800;color:#031024;margin-top:4px;line-height:1.2;">${escapeHtml(feeDisplay)}</div>
+          <div style="font-size:12px;color:#4B5565;margin-top:6px;">
+            Quote Reference: <strong style="color:#031024;">${escapeHtml(quoteRef)}</strong>
+            ${q.validUntil ? ` &nbsp;&middot;&nbsp; Valid Until: <strong style="color:#031024;">${escapeHtml(q.validUntil)}</strong>` : ''}
+          </div>
+        </td>
+      </tr>
+    </table>` : '';
+
+  const scopeSource = (q && q.scope) ? q.scope : textBody;
+  const scopeHtml = `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:18px 0;background-color:#FFFFFF;border:1px solid #E4E8EF;border-radius:12px;">
+      <tr>
+        <td style="background-color:#F8FAFC;padding:10px 14px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#031024;border-bottom:1px solid #E4E8EF;">
+          ${q ? 'Scope of Works &amp; Commercial Terms' : 'Quotation Details'}
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:14px 16px;font-size:13.5px;line-height:1.68;color:#2C3545;white-space:pre-line;">${escapeHtml(scopeSource)}</td>
+      </tr>
+    </table>`;
+
+  const standardsHtml = `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:18px 0;background-color:#F8FAFC;border:1px solid #E4E8EF;border-radius:12px;">
+      <tr>
+        <td style="padding:14px 16px;">
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#0876F8;margin-bottom:8px;">Windalls Service &amp; Quality Standards</div>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+            <tr>
+              <td width="50%" valign="top" style="font-size:12px;color:#2C3545;padding:3px 8px 3px 0;">&#10003; Industry heritage since 2017</td>
+              <td width="50%" valign="top" style="font-size:12px;color:#2C3545;padding:3px 0;">&#10003; Site-specific cleaning specifications</td>
+            </tr>
+            <tr>
+              <td width="50%" valign="top" style="font-size:12px;color:#2C3545;padding:3px 8px 3px 0;">&#10003; WHS, SWMS &amp; SDS compliant operations</td>
+              <td width="50%" valign="top" style="font-size:12px;color:#2C3545;padding:3px 0;">&#10003; Active oversight &amp; Client Portal access</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>`;
+
+  const acceptMailto = `mailto:${encodeURIComponent(brandEmail)}?subject=${encodeURIComponent(`Acceptance of Quotation ${quoteRef}`)}&body=${encodeURIComponent(`Hi Windalls Team,\n\nWe would like to proceed with Quotation ${quoteRef}.\n\nKind regards,\n${safeClient}`)}`;
+
+  const bodyHtml = `
+    <p style="margin:0 0 12px 0;font-size:15px;font-weight:700;color:#031024;">Hi ${escapeHtml(safeClient)},</p>
+    <p style="margin:0 0 14px 0;font-size:14px;line-height:1.65;color:#2C3545;">
+      Thank you for the opportunity to assess your facility requirements. Please find our tailored Windalls commercial cleaning quotation below.
+    </p>
+    ${priceBannerHtml}
+    ${metaGridHtml}
+    ${scopeHtml}
+    ${standardsHtml}
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:20px;">
+      <tr>
+        <td style="font-size:13.5px;line-height:1.6;color:#2C3545;padding-bottom:14px;">
+          Once you are ready to proceed, please reply to this email or click below to confirm. Upon acceptance, we will schedule your commencement date and issue your Client Portal login credentials.
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <a href="${escapeHtml(acceptMailto)}" style="display:inline-block;background-color:#0876F8;color:#FFFFFF;font-size:13.5px;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px;">Confirm &amp; Proceed with Quotation</a>
+        </td>
+      </tr>
+    </table>
+    <p style="margin:22px 0 0 0;font-size:13.5px;line-height:1.6;color:#2C3545;">
+      Kind regards,<br />
+      <strong style="color:#031024;">Windalls Operations Team</strong>
+    </p>`;
+
+  return buildBrandEmailShell({
+    badge: 'Official Quotation',
+    title: subject || `Windalls Quotation — ${quoteRef}`,
+    refLabel: quoteRef ? `Ref: ${quoteRef}` : '',
+    bodyHtml,
+    brand
+  });
+}
+
+function buildReplyEmailHtml({ subject, textBody, brand }) {
+  const bodyHtml = `
+    <div style="font-size:14px;line-height:1.7;color:#111827;white-space:pre-line;">${escapeHtml(textBody)}</div>
+  `;
+  return buildBrandEmailShell({
+    badge: 'Operations Desk',
+    title: subject || 'Windalls Operations Update',
+    refLabel: '',
+    bodyHtml,
+    brand
+  });
+}
+
+function sendSmtpEmail({ to, subject, text, html }) {
   return new Promise((resolve, reject) => {
     if (!SMTP_USER || !SMTP_PASS) {
       return reject(new Error('SMTP credentials not configured'));
@@ -47,15 +305,47 @@ function sendSmtpEmail({ to, subject, text }) {
     let step = 0;
     const b64User = Buffer.from(SMTP_USER).toString('base64');
     const b64Pass = Buffer.from(SMTP_PASS).toString('base64');
-    const mailBody = [
-      `From: "Windalls Operations" <${SMTP_USER}>`,
-      `To: <${to}>`,
-      `Subject: ${subject}`,
-      'Content-Type: text/plain; charset=utf-8',
-      '',
-      text.replace(/^\./gm, '..'),
-      '.'
-    ].join('\r\n');
+    const encodedSubject = encodeMimeSubject(subject);
+    let mimeHeadersAndBody;
+
+    if (html) {
+      const boundary = `----=_Windalls_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+      mimeHeadersAndBody = [
+        `From: "Windalls Operations" <${SMTP_USER}>`,
+        `To: <${to}>`,
+        `Subject: ${encodedSubject}`,
+        'MIME-Version: 1.0',
+        `Content-Type: multipart/alternative; boundary="${boundary}"`,
+        '',
+        `--${boundary}`,
+        'Content-Type: text/plain; charset=utf-8',
+        'Content-Transfer-Encoding: base64',
+        '',
+        chunkBase64(text),
+        '',
+        `--${boundary}`,
+        'Content-Type: text/html; charset=utf-8',
+        'Content-Transfer-Encoding: base64',
+        '',
+        chunkBase64(html),
+        '',
+        `--${boundary}--`,
+        '.'
+      ].join('\r\n');
+    } else {
+      mimeHeadersAndBody = [
+        `From: "Windalls Operations" <${SMTP_USER}>`,
+        `To: <${to}>`,
+        `Subject: ${encodedSubject}`,
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset=utf-8',
+        'Content-Transfer-Encoding: base64',
+        '',
+        chunkBase64(text),
+        '.'
+      ].join('\r\n');
+    }
+    const mailBody = mimeHeadersAndBody;
 
     const fail = (err) => {
       try { socket.destroy(); } catch (e) {}
@@ -351,10 +641,10 @@ async function notifyNewSubmission(kind, entry, state) {
   });
 }
 
-async function sendClientEmail({ toEmail, subject, textBody }) {
+async function sendClientEmail({ toEmail, subject, textBody, htmlBody }) {
   if (SMTP_USER && SMTP_PASS) {
     try {
-      await sendSmtpEmail({ to: toEmail, subject, text: textBody });
+      await sendSmtpEmail({ to: toEmail, subject, text: textBody, html: htmlBody });
       return { ok: true, sentVia: 'smtp' };
     } catch (smtpErr) {
       console.warn('SMTP send warning:', smtpErr.message);
@@ -362,18 +652,20 @@ async function sendClientEmail({ toEmail, subject, textBody }) {
   }
 
   if (RESEND_API_KEY && typeof fetch === 'function') {
+    const resendPayload = {
+      from: RESEND_FROM,
+      to: [toEmail],
+      subject,
+      text: textBody
+    };
+    if (htmlBody) resendPayload.html = htmlBody;
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${RESEND_API_KEY}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
-        from: RESEND_FROM,
-        to: [toEmail],
-        subject,
-        text: textBody
-      })
+      body: JSON.stringify(resendPayload)
     });
     if (r.ok) {
       return { ok: true, sentVia: 'resend' };
@@ -703,7 +995,19 @@ const server = http.createServer(async (req, res) => {
 
       const state = await getState();
       const isReply = payload && payload.kind === 'reply';
-      const delivered = await sendClientEmail({ toEmail, subject, textBody });
+      const htmlBody = String(payload.htmlBody || '').trim() || (
+        isReply
+          ? buildReplyEmailHtml({ subject, textBody, brand: state.brand })
+          : buildQuotationEmailHtml({
+              clientName,
+              quoteRef,
+              subject,
+              textBody,
+              quoteDetails: payload.quoteDetails || null,
+              brand: state.brand
+            })
+      );
+      const delivered = await sendClientEmail({ toEmail, subject, textBody, htmlBody });
       if (delivered.ok) {
         appendLog(
           state,

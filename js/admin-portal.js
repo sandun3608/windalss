@@ -1669,6 +1669,416 @@
     ].filter((l) => l !== null).join('\n');
   }
 
+  function buildQuotationDetailsPayload(item, quote) {
+    const q = quote || {};
+    return {
+      ref: q.ref || `QT-${new Date().getFullYear()}`,
+      amount: q.amount || '',
+      basis: q.basis || 'Per Month (Ongoing)',
+      gst: q.gst || '+ GST',
+      inspectionDate: q.inspectionDate || '',
+      validUntil: q.validUntil || '',
+      scope: q.scope || '',
+      company: item.company || '',
+      location: item.location || '',
+      facilityType: item.facilityType || '',
+      serviceType: item.serviceType || 'Commercial Cleaning',
+      frequency: item.frequency || 'As agreed'
+    };
+  }
+
+  function buildQuotationTemplatePreviewHtml(item, quote, data) {
+    const b = (data && data.brand) || {};
+    const q = quote || {};
+    const feeLine = formatQuoteAmountDisplay(q.amount, q.basis, q.gst);
+    const ref = q.ref || `QT-${new Date().getFullYear()}`;
+    const issuedDate = q.savedAt || new Date().toISOString().slice(0, 10);
+    const logoMark = b.logoMark || 'assets/logos/windalls-mark-blue-white.svg';
+    const wordmark = b.logoWordmarkWhite || 'assets/logos/windalls-wordmark-white.svg';
+    const scopeText = (q.scope || '').trim() || [
+      item.serviceType || 'Commercial Cleaning Service',
+      item.facilityType ? `for ${item.facilityType}` : '',
+      item.frequency ? `(${item.frequency})` : ''
+    ].filter(Boolean).join(' ');
+
+    const metaPairs = [
+      ['Prepared For', item.name || 'Valued Client'],
+      item.company ? ['Organisation', item.company] : null,
+      item.location ? ['Site Location', item.location] : null,
+      item.facilityType ? ['Facility Type', item.facilityType] : null,
+      ['Service Category', item.serviceType || 'Commercial Cleaning'],
+      ['Cleaning Frequency', item.frequency || 'As agreed'],
+      q.inspectionDate ? ['Site Inspection', q.inspectionDate] : null,
+      q.validUntil ? ['Valid Until', q.validUntil] : null
+    ].filter(Boolean);
+
+    return `
+      <div class="wquote-sheet">
+        <div class="wquote-top-bar"></div>
+        <div class="wquote-head">
+          <div class="wquote-brand">
+            <img class="wquote-logo-mark" src="${esc(logoMark)}" alt="Windalls" />
+            <div>
+              <img class="wquote-logo-wordmark" src="${esc(wordmark)}" alt="${esc(b.name || 'Windalls')}" />
+              <div class="wquote-tagline">${esc(b.tagline || 'A Fresh Way Forward.')} &middot; ${esc(b.subtitle || 'Commercial Cleaning & Facilities Management')}</div>
+            </div>
+          </div>
+          <div class="wquote-head-meta">
+            <span class="wquote-doc-badge">Official Quotation</span>
+            <div class="wquote-ref">${esc(ref)}</div>
+            <div class="wquote-date">Issued: ${esc(issuedDate)}</div>
+          </div>
+        </div>
+
+        <div class="wquote-body">
+          <div class="wquote-invest-box">
+            <div>
+              <div class="wquote-invest-label">Quoted Service Investment (AUD)</div>
+              <div class="wquote-invest-price">${esc(feeLine)}</div>
+            </div>
+            ${q.validUntil ? `<div class="wquote-valid-pill">Valid Until ${esc(q.validUntil)}</div>` : ''}
+          </div>
+
+          <div class="wquote-meta-grid">
+            ${metaPairs.map(([label, val]) => `
+              <div class="wquote-meta-cell">
+                <span>${esc(label)}</span>
+                <strong>${esc(val)}</strong>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="wquote-scope-card">
+            <div class="wquote-sec-title">Scope of Works &amp; Commercial Terms</div>
+            <div class="wquote-scope-text">${esc(scopeText)}</div>
+          </div>
+
+          <div class="wquote-standards">
+            <div class="wquote-sec-title" style="color:var(--w-blue);margin-bottom:6px;">Windalls Quality &amp; Compliance Standards</div>
+            <div class="wquote-standards-grid">
+              <span>&#10003; Industry heritage since 2017</span>
+              <span>&#10003; Site-specific cleaning specifications</span>
+              <span>&#10003; WHS, SWMS &amp; SDS compliant</span>
+              <span>&#10003; Active oversight &amp; Client Portal</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="wquote-foot">
+          <div><strong>${esc(b.name || 'Windalls')}</strong> &middot; Melbourne HQ (Hawthorn, VIC) &amp; Sydney, NSW</div>
+          <div>${esc(b.email || 'service@windalls.com.au')} &middot; ${esc(b.domain || 'www.windalls.com.au')}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function openQuotationPrintWindow(item, quote, data) {
+    const b = (data && data.brand) || {};
+    const q = quote || {};
+    const ref = q.ref || `QT-${new Date().getFullYear()}`;
+    const issuedDate = q.savedAt || new Date().toISOString().slice(0, 10);
+    const feeLine = formatQuoteAmountDisplay(q.amount, q.basis, q.gst);
+    const resolveAsset = (p) => {
+      try {
+        return location.protocol.startsWith('http') ? new URL(p, location.href).href : p;
+      } catch (e) {
+        return p;
+      }
+    };
+    const logoMarkUrl = resolveAsset(b.logoMark || 'assets/logos/windalls-mark-blue-white.svg');
+    const wordmarkUrl = resolveAsset(b.logoWordmarkWhite || 'assets/logos/windalls-wordmark-white.svg');
+    const scopeText = (q.scope || '').trim() || [
+      item.serviceType || 'Commercial Cleaning Service',
+      item.facilityType ? `for ${item.facilityType}` : '',
+      item.frequency ? `(${item.frequency})` : ''
+    ].filter(Boolean).join(' ');
+    const metaPairs = [
+      ['Prepared For', item.name || 'Valued Client'],
+      item.company ? ['Organisation', item.company] : null,
+      item.email ? ['Client Email', item.email] : null,
+      item.phone ? ['Client Phone', item.phone] : null,
+      item.location ? ['Site Location', item.location] : null,
+      item.facilityType ? ['Facility Type', item.facilityType] : null,
+      ['Service Category', item.serviceType || 'Commercial Cleaning'],
+      ['Cleaning Frequency', item.frequency || 'As agreed'],
+      q.inspectionDate ? ['Site Inspection', q.inspectionDate] : null,
+      q.validUntil ? ['Valid Until', q.validUntil] : null
+    ].filter(Boolean);
+
+    const html = `<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8" />
+  <title>Windalls Quotation — ${esc(ref)}</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: #111827; background: #F3F5F8; padding: 24px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .page { max-width: 780px; margin: 0 auto; background: #FFFFFF; border-radius: 16px; overflow: hidden; border: 1px solid #E4E8EF; box-shadow: 0 12px 32px rgba(3,16,36,0.08); }
+    .bar { height: 6px; background: linear-gradient(90deg, #0876F8 0%, #3E8BF2 60%, #1C45C8 100%); }
+    .head { background: #031024; color: #FFFFFF; padding: 26px 30px; display: flex; justify-content: space-between; align-items: center; gap: 18px; }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand img.mark { width: 42px; height: 42px; object-fit: contain; }
+    .brand img.word { height: 22px; width: auto; object-fit: contain; display: block; margin-bottom: 4px; }
+    .tagline { font-size: 12px; color: #93C5FD; font-weight: 500; }
+    .head-right { text-align: right; }
+    .badge { display: inline-block; background: #0876F8; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; }
+    .ref { font-size: 15px; font-weight: 800; margin-top: 7px; color: #FFFFFF; }
+    .date { font-size: 11.5px; color: #CBD5E1; margin-top: 2px; }
+    .body { padding: 26px 30px; }
+    .invest { background: #F4F8FF; border: 1.5px solid #BFDBFE; border-left: 5px solid #0876F8; border-radius: 12px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .invest-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #1C45C8; }
+    .invest-val { font-size: 24px; font-weight: 800; color: #031024; margin-top: 4px; }
+    .valid { background: #FFFFFF; border: 1px solid #BFDBFE; color: #1C45C8; font-size: 11.5px; font-weight: 700; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #E4E8EF; border-radius: 12px; overflow: hidden; margin-bottom: 20px; }
+    .cell { padding: 11px 14px; border-bottom: 1px solid #EEF2F7; border-right: 1px solid #EEF2F7; }
+    .cell:nth-child(2n) { border-right: none; }
+    .cell span { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #858585; }
+    .cell strong { display: block; font-size: 13px; color: #031024; margin-top: 3px; }
+    .card { border: 1px solid #E4E8EF; border-radius: 12px; overflow: hidden; margin-bottom: 18px; }
+    .card-h { background: #F8FAFC; padding: 10px 16px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #031024; border-bottom: 1px solid #E4E8EF; }
+    .card-b { padding: 14px 16px; font-size: 13px; line-height: 1.65; color: #2C3545; white-space: pre-line; }
+    .std { background: #F8FAFC; border: 1px solid #E4E8EF; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; }
+    .std-t { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #0876F8; margin-bottom: 8px; }
+    .std-g { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 14px; font-size: 12px; color: #2C3545; font-weight: 500; }
+    .next { font-size: 12.5px; line-height: 1.6; color: #4B5565; padding: 12px 14px; background: #FFFDF7; border: 1px solid #FDE68A; border-radius: 10px; }
+    .foot { background: #06142B; color: #CBD5E1; padding: 18px 30px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 11.5px; flex-wrap: wrap; }
+    .foot strong { color: #FFFFFF; }
+    .print-bar { max-width: 780px; margin: 0 auto 14px; display: flex; justify-content: flex-end; gap: 8px; }
+    .print-btn { background: #0876F8; color: #fff; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    @media print { body { background: #FFFFFF; padding: 0; } .page { box-shadow: none; border: none; border-radius: 0; } .print-bar { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="print-bar">
+    <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+  <div class="page">
+    <div class="bar"></div>
+    <div class="head">
+      <div class="brand">
+        <img class="mark" src="${esc(logoMarkUrl)}" alt="" />
+        <div>
+          <img class="word" src="${esc(wordmarkUrl)}" alt="${esc(b.name || 'Windalls')}" />
+          <div class="tagline">${esc(b.tagline || 'A Fresh Way Forward.')} &middot; ${esc(b.subtitle || 'Commercial Cleaning & Facilities Management')}</div>
+        </div>
+      </div>
+      <div class="head-right">
+        <span class="badge">Official Quotation</span>
+        <div class="ref">${esc(ref)}</div>
+        <div class="date">Issued: ${esc(issuedDate)}</div>
+      </div>
+    </div>
+    <div class="body">
+      <div class="invest">
+        <div>
+          <div class="invest-lbl">Quoted Service Investment (AUD)</div>
+          <div class="invest-val">${esc(feeLine)}</div>
+        </div>
+        ${q.validUntil ? `<div class="valid">Valid Until ${esc(q.validUntil)}</div>` : ''}
+      </div>
+      <div class="grid">
+        ${metaPairs.map(([k, v]) => `<div class="cell"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('')}
+      </div>
+      <div class="card">
+        <div class="card-h">Scope of Works &amp; Commercial Terms</div>
+        <div class="card-b">${esc(scopeText)}</div>
+      </div>
+      <div class="std">
+        <div class="std-t">Windalls Quality &amp; Compliance Standards</div>
+        <div class="std-g">
+          <div>&#10003; Industry heritage since 2017 (VIC &amp; NSW)</div>
+          <div>&#10003; Tailored site-specific cleaning specifications</div>
+          <div>&#10003; WHS, SWMS &amp; SDS compliant chemical handling</div>
+          <div>&#10003; Active quality oversight &amp; Client Portal access</div>
+        </div>
+      </div>
+      <div class="next">
+        <strong>Next Steps:</strong> Reply to <strong>${esc(b.email || 'service@windalls.com.au')}</strong> referencing <strong>${esc(ref)}</strong> to confirm commencement. Once accepted, we will schedule your start date and activate your Client Portal account.
+      </div>
+    </div>
+    <div class="foot">
+      <div><strong>${esc(b.name || 'Windalls')}</strong> &mdash; Melbourne HQ (Hawthorn, VIC) &amp; Sydney, NSW</div>
+      <div>${esc(b.email || 'service@windalls.com.au')} &middot; ${esc(b.domain || 'www.windalls.com.au')}</div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    const win = window.open('', '_blank', 'width=860,height=920');
+    if (!win) {
+      global.WindallsApp.toast('Pop-up blocked — downloading PDF directly instead.', 'info');
+      downloadBrandedQuotationPdf(item, quote, data);
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+  }
+
+  function downloadBrandedQuotationPdf(item, quote, data) {
+    const b = (data && data.brand) || {};
+    const q = quote || {};
+    const ref = q.ref || `QT-${new Date().getFullYear()}`;
+    const issuedDate = q.savedAt || new Date().toISOString().slice(0, 10);
+    const feeLine = formatQuoteAmountDisplay(q.amount, q.basis, q.gst);
+    const safeAscii = (s) => String(s || '')
+      .replace(/[\u2013\u2014\u2022\u00b7]/g, '-')
+      .replace(/[^\x20-\x7E\n]/g, '-')
+      .trim();
+    const escPdf = (s) => safeAscii(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+    const wrapLines = (text, maxChars) => {
+      const out = [];
+      String(text || '').split('\n').forEach((raw) => {
+        const line = safeAscii(raw);
+        if (!line) { out.push(''); return; }
+        let rest = line;
+        while (rest.length > maxChars) {
+          let cut = rest.lastIndexOf(' ', maxChars);
+          if (cut < Math.floor(maxChars * 0.45)) cut = maxChars;
+          out.push(rest.slice(0, cut));
+          rest = rest.slice(cut).trimStart();
+        }
+        if (rest) out.push(rest);
+      });
+      return out;
+    };
+
+    const scopeText = (q.scope || '').trim() || [
+      item.serviceType || 'Commercial Cleaning Service',
+      item.facilityType ? `for ${item.facilityType}` : '',
+      item.frequency ? `(${item.frequency})` : ''
+    ].filter(Boolean).join(' ');
+
+    const metaPairs = [
+      ['PREPARED FOR', item.name || 'Valued Client'],
+      ['ORGANISATION', item.company || 'Commercial Client'],
+      ['SITE LOCATION', item.location || 'Melbourne / Sydney'],
+      ['FACILITY TYPE', item.facilityType || 'Commercial Premises'],
+      ['SERVICE CATEGORY', item.serviceType || 'Commercial Cleaning'],
+      ['FREQUENCY', item.frequency || 'As agreed'],
+      ['SITE INSPECTION', q.inspectionDate || 'Upon arrangement'],
+      ['VALID UNTIL', q.validUntil || '14 Days from Issue']
+    ];
+
+    let s = '';
+    // Core Navy Header (595 x 842 A4)
+    s += '0.012 0.063 0.141 rg\n0 732 595 110 re f\n';
+    // Windalls Blue top accent bar
+    s += '0.031 0.463 0.973 rg\n0 836 595 6 re f\n';
+    // Minimal vector brand badge (blue circle + white crossbars)
+    s += '0.031 0.463 0.973 rg\n46 770 30 30 re f\n';
+    s += '1 1 1 rg\n59 775 4 20 re f\n51 783 20 4 re f\n';
+    // Brand Header Typography
+    s += 'BT /F2 20 Tf 1 1 1 rg 88 788 Td (WINDALLS) Tj ET\n';
+    s += 'BT /F1 9.5 Tf 0.576 0.773 0.992 rg 88 772 Td (A Fresh Way Forward.  |  Commercial Cleaning & Facilities Management) Tj ET\n';
+    // Right Header Badge & Ref
+    s += '0.031 0.463 0.973 rg\n435 786 118 20 re f\n';
+    s += 'BT /F2 8.5 Tf 1 1 1 rg 449 793 Td (OFFICIAL QUOTATION) Tj ET\n';
+    s += `BT /F2 11 Tf 1 1 1 rg 435 768 Td (${escPdf(ref)}) Tj ET\n`;
+    s += `BT /F1 8.5 Tf 0.796 0.835 0.882 rg 435 754 Td (Issued: ${escPdf(issuedDate)}) Tj ET\n`;
+
+    // Investment Highlight Card
+    s += '0.957 0.973 1 rg\n42 648 511 66 re f\n';
+    s += '0.749 0.859 0.996 RG\n1 w\n42 648 511 66 re S\n';
+    s += '0.031 0.463 0.973 rg\n42 648 5 66 re f\n';
+    s += 'BT /F2 8.5 Tf 0.110 0.271 0.784 rg 60 695 Td (QUOTED SERVICE INVESTMENT \\(AUD\\)) Tj ET\n';
+    s += `BT /F2 18 Tf 0.012 0.063 0.141 rg 60 672 Td (${escPdf(feeLine)}) Tj ET\n`;
+    s += `BT /F1 9 Tf 0.294 0.333 0.396 rg 60 657 Td (Quote Ref: ${escPdf(ref)}   |   Valid Until: ${escPdf(q.validUntil || '14 Days')}) Tj ET\n`;
+
+    // Client & Facility 2-Column Summary Grid (4 rows x 2 cols)
+    const gridTop = 632;
+    const rowH = 34;
+    const gridH = rowH * 4;
+    s += `0.894 0.910 0.937 RG\n0.8 w\n42 ${gridTop - gridH} 511 ${gridH} re S\n`;
+    s += `297 ${gridTop - gridH} m 297 ${gridTop} l S\n`;
+    for (let r = 1; r < 4; r++) {
+      const ry = gridTop - r * rowH;
+      s += `42 ${ry} m 553 ${ry} l S\n`;
+    }
+    metaPairs.forEach(([lbl, val], i) => {
+      const row = Math.floor(i / 2);
+      const col = i % 2;
+      const x = col === 0 ? 54 : 309;
+      const yTop = gridTop - row * rowH;
+      s += `BT /F2 7.5 Tf 0.522 0.522 0.522 rg ${x} ${yTop - 12} Td (${escPdf(lbl)}) Tj ET\n`;
+      s += `BT /F2 9.5 Tf 0.012 0.063 0.141 rg ${x} ${yTop - 25} Td (${escPdf(String(val).slice(0, 38))}) Tj ET\n`;
+    });
+
+    // Scope of Works Card
+    const scopeLines = wrapLines(scopeText, 84).slice(0, 12);
+    const scopeBoxTop = 478;
+    const scopeHeaderH = 24;
+    const scopeBodyH = Math.max(82, scopeLines.length * 14 + 22);
+    const scopeBottom = scopeBoxTop - scopeHeaderH - scopeBodyH;
+    s += `0.973 0.980 0.988 rg\n42 ${scopeBoxTop - scopeHeaderH} 511 ${scopeHeaderH} re f\n`;
+    s += `0.894 0.910 0.937 RG\n0.8 w\n42 ${scopeBottom} 511 ${scopeHeaderH + scopeBodyH} re S\n`;
+    s += `42 ${scopeBoxTop - scopeHeaderH} m 553 ${scopeBoxTop - scopeHeaderH} l S\n`;
+    s += `BT /F2 8.5 Tf 0.012 0.063 0.141 rg 54 ${scopeBoxTop - 16} Td (SCOPE OF WORKS & COMMERCIAL TERMS) Tj ET\n`;
+    let sy = scopeBoxTop - scopeHeaderH - 18;
+    scopeLines.forEach((ln) => {
+      if (sy > scopeBottom + 8) {
+        s += `BT /F1 9.5 Tf 0.173 0.208 0.271 rg 54 ${sy} Td (${escPdf(ln)}) Tj ET\n`;
+        sy -= 14;
+      }
+    });
+
+    // Windalls Standards Strip (if space permits)
+    const stdTop = scopeBottom - 14;
+    if (stdTop > 130) {
+      const stdH = 60;
+      const stdBottom = stdTop - stdH;
+      s += `0.973 0.980 0.988 rg\n42 ${stdBottom} 511 ${stdH} re f\n`;
+      s += `0.894 0.910 0.937 RG\n0.8 w\n42 ${stdBottom} 511 ${stdH} re S\n`;
+      s += `BT /F2 8 Tf 0.031 0.463 0.973 rg 54 ${stdTop - 15} Td (WINDALLS SERVICE & QUALITY STANDARDS) Tj ET\n`;
+      s += `BT /F1 8.5 Tf 0.173 0.208 0.271 rg 54 ${stdTop - 31} Td (+ Industry heritage since 2017 (VIC & NSW)) Tj ET\n`;
+      s += `BT /F1 8.5 Tf 0.173 0.208 0.271 rg 305 ${stdTop - 31} Td (+ Site-specific cleaning specifications) Tj ET\n`;
+      s += `BT /F1 8.5 Tf 0.173 0.208 0.271 rg 54 ${stdTop - 46} Td (+ WHS, SWMS & SDS compliant operations) Tj ET\n`;
+      s += `BT /F1 8.5 Tf 0.173 0.208 0.271 rg 305 ${stdTop - 46} Td (+ Active oversight & Client Portal access) Tj ET\n`;
+
+      if (stdBottom - 44 > 54) {
+        s += `BT /F1 8.5 Tf 0.294 0.333 0.396 rg 42 ${stdBottom - 20} Td (To accept this quotation, reply to ${escPdf(b.email || 'service@windalls.com.au')} quoting ${escPdf(ref)}.) Tj ET\n`;
+      }
+    }
+
+    // Corporate Navy Footer
+    s += '0.024 0.078 0.169 rg\n0 0 595 48 re f\n';
+    s += `BT /F2 9 Tf 1 1 1 rg 42 26 Td (${escPdf(b.name || 'Windalls')} - Commercial Cleaning & Facilities Management) Tj ET\n`;
+    s += `BT /F1 8 Tf 0.580 0.639 0.722 rg 42 13 Td (Melbourne HQ (Hawthorn, VIC) & Sydney, NSW  |  ${escPdf(b.email || 'service@windalls.com.au')}  |  ${escPdf(b.domain || 'www.windalls.com.au')}) Tj ET\n`;
+
+    const objs = [
+      '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n',
+      '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n',
+      '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >> endobj\n',
+      `4 0 obj << /Length ${s.length} >> stream\n${s}endstream endobj\n`,
+      '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n',
+      '6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj\n'
+    ];
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    objs.forEach((o) => {
+      offsets.push(pdf.length);
+      pdf += o;
+    });
+    const xrefPos = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+    for (let k = 1; k <= objs.length; k++) {
+      pdf += `${String(offsets[k]).padStart(10, '0')} 00000 n \n`;
+    }
+    pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+    const safeName = (item.company || item.name || 'Client').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+    const blob = new Blob([pdf], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Windalls-Quotation-${safeName || 'Quote'}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   function buildReplyDefaultText(col, item) {
     if (col === 'applications') {
       const label = item.type || 'expression of interest';
@@ -2071,17 +2481,22 @@
                   <div class="cms-quote-preview" id="cms-quote-share-card">
                     <div class="cms-modal-sec-head" style="margin-bottom:10px;">
                       <div>
-                        <span class="cms-sec-pill is-green">Quotation Ready to Share</span>
+                        <span class="cms-sec-pill is-green">Branded Quotation Template Preview</span>
                         <div class="cms-modal-sec-title" style="font-size:0.95rem;">${esc(savedQuote.ref)} &mdash; ${esc(formatQuoteAmountDisplay(savedQuote.amount, savedQuote.basis, savedQuote.gst))}</div>
                       </div>
                       <span class="status-badge is-${savedQuote.sentAt ? 'completed' : 'review'}">${savedQuote.sentAt ? 'Sent' : 'Draft Ready'}</span>
                     </div>
-                    <textarea id="cms-quote-msg-box" class="form-textarea cms-welcome-text">${esc(quoteMessageText)}</textarea>
-                    <div class="cms-share-heading">Send Quotation to Client (Marks status In Review)</div>
-                    <div class="cms-action-bar-3">
-                      <button type="button" class="btn-sm is-success" id="cms-modal-quote-wa">${icon('chat', 14)} <span>Send WhatsApp</span></button>
+                    ${buildQuotationTemplatePreviewHtml(item, savedQuote, data)}
+                    <details class="wquote-raw-toggle">
+                      <summary>Edit Plain-Text Message (used for WhatsApp / Gmail Compose)</summary>
+                      <textarea id="cms-quote-msg-box" class="form-textarea cms-welcome-text" style="margin-top:8px;">${esc(quoteMessageText)}</textarea>
+                    </details>
+                    <div class="cms-share-heading">Send Branded Quotation to Client (Marks status In Review)</div>
+                    <div class="cms-action-bar-4">
+                      <button type="button" class="btn-sm is-success" id="cms-modal-quote-wa">${icon('chat', 14)} <span>WhatsApp</span></button>
                       <button type="button" class="btn-sm is-blue" id="cms-modal-quote-email">${icon('mail', 14)} <span>Send Email</span></button>
                       <button type="button" class="btn-sm is-ghost" id="cms-modal-quote-pdf">${icon('download', 14)} <span>Quote PDF</span></button>
+                      <button type="button" class="btn-sm is-ghost" id="cms-modal-quote-print">${icon('eye', 14)} <span>Print View</span></button>
                     </div>
                   </div>
                 ` : ''}
@@ -2719,14 +3134,14 @@
         global.WindallsStore.logActivity('Quotation Sent', `Sent quotation ${ref} to ${targetName} via ${channel}.`);
       };
 
-      const sendPostEmail = async ({ toEmail, clientName, quoteRef, subject, messageText, kind, onDelivered }) => {
+      const sendPostEmail = async ({ toEmail, clientName, quoteRef, subject, messageText, kind, quoteDetails, onDelivered }) => {
         let sentServer = false;
         if (location.protocol.startsWith('http')) {
           try {
             const resp = await fetch('api/send-quotation', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ toEmail, clientName, quoteRef, subject, messageText, kind })
+              body: JSON.stringify({ toEmail, clientName, quoteRef, subject, messageText, kind, quoteDetails })
             });
             const json = await resp.json();
             if (json && json.ok) {
@@ -2762,11 +3177,13 @@
       if (quoteEmailBtn) {
         quoteEmailBtn.addEventListener('click', async () => {
           const { col, idx } = activeInboxModal;
-          const curItem = (global.WindallsStore.get()[col] || [])[idx];
+          const st = global.WindallsStore.get();
+          const curItem = (st[col] || [])[idx];
           const msgBox = document.getElementById('cms-quote-msg-box');
           if (!curItem || !curItem.email || !msgBox || !msgBox.value.trim()) return;
           const ref = (curItem.quote && curItem.quote.ref) || 'Quotation';
           const subject = `Windalls Commercial Cleaning Quotation — ${ref}${curItem.company ? ' (' + curItem.company + ')' : ''}`;
+          const quoteDetails = buildQuotationDetailsPayload(curItem, curItem.quote);
           quoteEmailBtn.disabled = true;
           await sendPostEmail({
             toEmail: curItem.email,
@@ -2775,11 +3192,12 @@
             subject,
             messageText: msgBox.value.trim(),
             kind: 'quotation',
+            quoteDetails,
             onDelivered: (sentServer) => {
               markQuoteSent('Email');
               global.WindallsApp.toast(
                 sentServer
-                  ? `Quotation emailed to ${curItem.email} — status In Review!`
+                  ? `Branded HTML quotation emailed to ${curItem.email} — status In Review!`
                   : 'Opened Gmail compose with quotation — status In Review!',
                 'success'
               );
@@ -2794,19 +3212,25 @@
       if (quotePdfBtn) {
         quotePdfBtn.addEventListener('click', () => {
           const { col, idx } = activeInboxModal;
-          const curItem = (global.WindallsStore.get()[col] || [])[idx];
-          const msgBox = document.getElementById('cms-quote-msg-box');
-          if (!curItem || !msgBox) return;
-          const safeName = (curItem.company || curItem.name || 'Client').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
-          const ref = (curItem.quote && curItem.quote.ref) || 'Quote';
-          downloadWindallsPdf({
-            subtitle: `Commercial Cleaning Quotation (${ref})`,
-            text: msgBox.value,
-            headings: ['QUOTATION SUMMARY', 'SCOPE & INCLUSIONS', 'NEXT STEPS'],
-            filename: `Windalls-Quotation-${safeName}.pdf`
-          });
+          const st = global.WindallsStore.get();
+          const curItem = (st[col] || [])[idx];
+          if (!curItem || !curItem.quote) return;
+          downloadBrandedQuotationPdf(curItem, curItem.quote, st);
           markQuoteSent('PDF Download');
-          global.WindallsApp.toast('Quotation PDF downloaded!', 'success');
+          global.WindallsApp.toast('Branded Windalls Quotation PDF downloaded!', 'success');
+          rerenderFn();
+        });
+      }
+
+      const quotePrintBtn = document.getElementById('cms-modal-quote-print');
+      if (quotePrintBtn) {
+        quotePrintBtn.addEventListener('click', () => {
+          const { col, idx } = activeInboxModal;
+          const st = global.WindallsStore.get();
+          const curItem = (st[col] || [])[idx];
+          if (!curItem || !curItem.quote) return;
+          openQuotationPrintWindow(curItem, curItem.quote, st);
+          markQuoteSent('Print View');
           rerenderFn();
         });
       }
